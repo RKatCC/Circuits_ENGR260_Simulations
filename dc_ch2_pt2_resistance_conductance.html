@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — Ch 2.1–2.5 Interactive Charge, Current, Voltage & Power Lab</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.4rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 330px 1fr; gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 14px; }
+    label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.9rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — Lesson 1: Charge, Current, Voltage & Power Explorer</h1>
+      <div class="subtitle">Cañada College | Interactive Waveform & PV-Load Energy Balance Simulator (Ch. 2 Sec 2.1–2.5)</div>
+    </div>
+    <span class="badge" id="seedBadge">Session Seed: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Circuit & Waveform Controls</h2>
+
+      <div class="control-group">
+        <label>Operating Mode</label>
+        <select id="modeSelect">
+          <option value="charge_slope">Mode A: Piecewise Charge q(t) → Current i(t) = dq/dt</option>
+          <option value="pv_energy">Mode B: PV/Load v(t) & i(t) → Power p(t) & Energy W</option>
+        </select>
+      </div>
+
+      <div id="modeAControls">
+        <div class="control-group">
+          <label>Peak Charge Q<sub>peak</sub> (mC) <span class="val" id="qPeakVal">30</span></label>
+          <input type="range" id="qPeak" min="10" max="100" step="5" value="30" />
+        </div>
+        <div class="control-group">
+          <label>Rise Time t<sub>1</sub> (ms) <span class="val" id="t1Val">2</span></label>
+          <input type="range" id="t1" min="1" max="5" step="1" value="2" />
+        </div>
+        <div class="control-group">
+          <label>Hold End Time t<sub>2</sub> (ms) <span class="val" id="t2Val">8</span></label>
+          <input type="range" id="t2" min="6" max="10" step="1" value="8" />
+        </div>
+        <div class="control-group">
+          <label>Fall End Time t<sub>3</sub> (ms) <span class="val" id="t3Val">12</span></label>
+          <input type="range" id="t3" min="11" max="16" step="1" value="12" />
+        </div>
+      </div>
+
+      <div id="modeBControls" style="display:none;">
+        <div class="control-group">
+          <label>Peak Current I<sub>peak</sub> (mA) <span class="val" id="iPeakVal">60</span></label>
+          <input type="range" id="iPeak" min="20" max="120" step="10" value="60" />
+        </div>
+        <div class="control-group">
+          <label>Interval 1 Voltage V<sub>1</sub> (V) <span class="val" id="v1Val">5</span></label>
+          <input type="range" id="v1" min="-10" max="10" step="1" value="5" />
+        </div>
+        <div class="control-group">
+          <label>Interval 2 Voltage V<sub>2</sub> (V) <span class="val" id="v2Val">-5</span></label>
+          <input type="range" id="v2" min="-10" max="10" step="1" value="-5" />
+        </div>
+        <div class="control-group">
+          <label>Midpoint Time t<sub>mid</sub> (s) <span class="val" id="tMidVal">2</span></label>
+          <input type="range" id="tMid" min="1" max="3" step="1" value="2" />
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Cursor Inspection Time t<sub>probe</sub> <span class="val" id="tProbeVal">1.0</span></label>
+        <input type="range" id="tProbe" min="0" max="12" step="0.1" value="1.0" />
+      </div>
+
+      <button id="randomPresetBtn">Generate Randomized Validation Preset</button>
+
+      <div class="readout-box" id="readouts"></div>
+      <div class="note">
+        <strong>Passive Sign Convention Check:</strong> When <em>p(t) = v(t)·i(t) &gt; 0</em>, the element absorbs power. When <em>p(t) &lt; 0</em>, the element delivers power to the circuit.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="plotTitle">2. Real-Time Waveform & Derivative / Integral Plots</h2>
+      <canvas id="canvasTop" height="230"></canvas>
+      <canvas id="canvasBottom" height="230"></canvas>
+      <canvas id="canvasThird" height="190" style="display:none;"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  const modeSelect = document.getElementById('modeSelect');
+  const modeAControls = document.getElementById('modeAControls');
+  const modeBControls = document.getElementById('modeBControls');
+  const tProbe = document.getElementById('tProbe');
+  const readouts = document.getElementById('readouts');
+  const canvasTop = document.getElementById('canvasTop');
+  const canvasBottom = document.getElementById('canvasBottom');
+  const canvasThird = document.getElementById('canvasThird');
+
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+
+  const inputs = ['qPeak','t1','t2','t3','iPeak','v1','v2','tMid','tProbe'];
+  inputs.forEach(id => {
+    document.getElementById(id).addEventListener('input', update);
+  });
+
+  modeSelect.addEventListener('change', () => {
+    const isA = modeSelect.value === 'charge_slope';
+    modeAControls.style.display = isA ? 'block' : 'none';
+    modeBControls.style.display = isA ? 'none' : 'block';
+    canvasThird.style.display = isA ? 'none' : 'block';
+    tProbe.max = isA ? document.getElementById('t3').value : (2 * document.getElementById('tMid').value);
+    tProbe.value = isA ? 1.0 : 1.0;
+    update();
+  });
+
+  document.getElementById('randomPresetBtn').addEventListener('click', () => {
+    if (modeSelect.value === 'charge_slope') {
+      const qp = (Math.floor(Math.random() * 15) + 3) * 5;
+      const t1 = Math.floor(Math.random() * 4) + 1;
+      const t2 = t1 + Math.floor(Math.random() * 4) + 2;
+      const t3 = t2 + Math.floor(Math.random() * 4) + 2;
+      document.getElementById('qPeak').value = qp;
+      document.getElementById('t1').value = t1;
+      document.getElementById('t2').value = t2;
+      document.getElementById('t3').value = t3;
+      tProbe.max = t3;
+      tProbe.value = (t1 / 2).toFixed(1);
+    } else {
+      const ip = (Math.floor(Math.random() * 10) + 2) * 10;
+      const v1 = Math.floor(Math.random() * 9) + 2;
+      const v2 = -(Math.floor(Math.random() * 9) + 1);
+      const tm = Math.floor(Math.random() * 3) + 1;
+      document.getElementById('iPeak').value = ip;
+      document.getElementById('v1').value = v1;
+      document.getElementById('v2').value = v2;
+      document.getElementById('tMid').value = tm;
+      tProbe.max = 2 * tm;
+      tProbe.value = (tm / 2).toFixed(1);
+    }
+    update();
+  });
+
+  function drawAxes(ctx, w, h, xMax, yMin, yMax, xLabel, yLabel, title) {
+    ctx.clearRect(0, 0, w, h);
+    const padL = 58, padR = 20, padT = 28, padB = 34;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+
+    const toX = x => padL + (x / xMax) * pw;
+    const toY = y => padT + ph - ((y - yMin) / (yMax - yMin)) * ph;
+
+    // Grid
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+      const yv = yMin + (i / 5) * (yMax - yMin);
+      const yp = toY(yv);
+      ctx.beginPath(); ctx.moveTo(padL, yp); ctx.lineTo(w - padR, yp); ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(yv.toFixed(1), padL - 6, yp + 4);
+    }
+
+    // Zero line
+    if (yMin <= 0 && yMax >= 0) {
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, toY(0)); ctx.lineTo(w - padR, toY(0)); ctx.stroke();
+    }
+
+    // X ticks
+    const step = xMax <= 6 ? 1 : 2;
+    ctx.textAlign = 'center';
+    for (let xv = 0; xv <= xMax; xv += step) {
+      const xp = toX(xv);
+      ctx.beginPath(); ctx.moveTo(xp, padT); ctx.lineTo(xp, h - padB); ctx.strokeStyle = '#1e293b'; ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(xv.toString(), xp, h - padB + 15);
+    }
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(title, padL, 17);
+    ctx.textAlign = 'right';
+    ctx.fillText(xLabel, w - padR, h - 6);
+
+    return { toX, toY, padL, padR, padT, padB };
+  }
+
+  function update() {
+    const mode = modeSelect.value;
+    if (mode === 'charge_slope') {
+      const qPeak = parseFloat(document.getElementById('qPeak').value);
+      const t1 = parseFloat(document.getElementById('t1').value);
+      const t2 = parseFloat(document.getElementById('t2').value);
+      const t3 = parseFloat(document.getElementById('t3').value);
+      tProbe.max = t3;
+      const tp = Math.min(parseFloat(tProbe.value), t3);
+
+      document.getElementById('qPeakVal').textContent = qPeak;
+      document.getElementById('t1Val').textContent = t1;
+      document.getElementById('t2Val').textContent = t2;
+      document.getElementById('t3Val').textContent = t3;
+      document.getElementById('tProbeVal').textContent = `${tp.toFixed(1)} ms`;
+
+      const i1 = qPeak / t1; // mC / ms = A
+      const i2 = 0;
+      const i3 = -qPeak / (t3 - t2);
+
+      let qNow = 0, iNow = 0;
+      if (tp <= t1) { qNow = (qPeak / t1) * tp; iNow = i1; }
+      else if (tp <= t2) { qNow = qPeak; iNow = 0; }
+      else { qNow = qPeak + i3 * (tp - t2); iNow = i3; }
+
+      const electrons = (qNow * 1e-3) / 1.602e-19;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Charge q(t<sub>probe</sub>):</span><strong>${qNow.toFixed(2)} mC</strong></div>
+        <div class="readout-row"><span>Equivalent Electrons:</span><strong>${electrons.toExponential(3)} e⁻</strong></div>
+        <div class="readout-row"><span>Current i(t<sub>probe</sub>) = dq/dt:</span><strong>${iNow.toFixed(2)} A</strong></div>
+        <div class="readout-row"><span>Interval 1 Current [0, ${t1} ms]:</span><strong>+${i1.toFixed(2)} A</strong></div>
+        <div class="readout-row"><span>Interval 3 Current [${t2}, ${t3} ms]:</span><strong>${i3.toFixed(2)} A</strong></div>
+      `;
+
+      // Draw q(t)
+      canvasTop.width = canvasTop.clientWidth;
+      const ctx1 = canvasTop.getContext('2d');
+      const ax1 = drawAxes(ctx1, canvasTop.width, canvasTop.height, t3, 0, qPeak * 1.15, 't (ms)', 'q (mC)', 'Charge Waveform q(t) [mC]');
+      ctx1.strokeStyle = '#38bdf8';
+      ctx1.lineWidth = 3;
+      ctx1.beginPath();
+      ctx1.moveTo(ax1.toX(0), ax1.toY(0));
+      ctx1.lineTo(ax1.toX(t1), ax1.toY(qPeak));
+      ctx1.lineTo(ax1.toX(t2), ax1.toY(qPeak));
+      ctx1.lineTo(ax1.toX(t3), ax1.toY(0));
+      ctx1.stroke();
+
+      // Probe marker
+      ctx1.strokeStyle = '#fbbf24';
+      ctx1.setLineDash([4,4]);
+      ctx1.beginPath(); ctx1.moveTo(ax1.toX(tp), ax1.padT); ctx1.lineTo(ax1.toX(tp), canvasTop.height - ax1.padB); ctx1.stroke();
+      ctx1.setLineDash([]);
+
+      // Draw i(t)
+      canvasBottom.width = canvasBottom.clientWidth;
+      const ctx2 = canvasBottom.getContext('2d');
+      const yMaxI = Math.max(Math.abs(i1), Math.abs(i3)) * 1.25;
+      const ax2 = drawAxes(ctx2, canvasBottom.width, canvasBottom.height, t3, -yMaxI, yMaxI, 't (ms)', 'i (A)', 'Derived Current i(t) = dq/dt [A]');
+      ctx2.strokeStyle = '#4ade80';
+      ctx2.lineWidth = 3;
+      ctx2.beginPath();
+      ctx2.moveTo(ax2.toX(0), ax2.toY(i1));
+      ctx2.lineTo(ax2.toX(t1), ax2.toY(i1));
+      ctx2.lineTo(ax2.toX(t1), ax2.toY(0));
+      ctx2.lineTo(ax2.toX(t2), ax2.toY(0));
+      ctx2.lineTo(ax2.toX(t2), ax2.toY(i3));
+      ctx2.lineTo(ax2.toX(t3), ax2.toY(i3));
+      ctx2.stroke();
+
+      ctx2.strokeStyle = '#fbbf24';
+      ctx2.setLineDash([4,4]);
+      ctx2.beginPath(); ctx2.moveTo(ax2.toX(tp), ax2.padT); ctx2.lineTo(ax2.toX(tp), canvasBottom.height - ax2.padB); ctx2.stroke();
+      ctx2.setLineDash([]);
+
+    } else {
+      const iPeak = parseFloat(document.getElementById('iPeak').value);
+      const v1 = parseFloat(document.getElementById('v1').value);
+      const v2 = parseFloat(document.getElementById('v2').value);
+      const tMid = parseFloat(document.getElementById('tMid').value);
+      const tEnd = 2 * tMid;
+      tProbe.max = tEnd;
+      const tp = Math.min(parseFloat(tProbe.value), tEnd);
+
+      document.getElementById('iPeakVal').textContent = iPeak;
+      document.getElementById('v1Val').textContent = v1;
+      document.getElementById('v2Val').textContent = v2;
+      document.getElementById('tMidVal').textContent = tMid;
+      document.getElementById('tProbeVal').textContent = `${tp.toFixed(1)} s`;
+
+      const iAt = t => (t <= tMid) ? (iPeak / tMid) * t : (iPeak / tMid) * (tEnd - t);
+      const vAt = t => (t < tMid) ? v1 : v2;
+      const pAt = t => vAt(t) * iAt(t); // mW
+
+      // Energy in interval 1 (triangle area: 0.5 * base * height) and interval 2
+      const pPeak1 = v1 * iPeak; // mW
+      const pPeak2 = v2 * iPeak; // mW
+      const w1 = 0.5 * tMid * pPeak1; // mJ
+      const w2 = 0.5 * tMid * pPeak2; // mJ
+      const wTotal = w1 + w2;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Instantaneous Power p(t<sub>probe</sub>):</span><strong>${pAt(tp).toFixed(1)} mW</strong></div>
+        <div class="readout-row"><span>Energy [0, ${tMid} s] (W<sub>1</sub>):</span><strong>${w1.toFixed(1)} mJ</strong></div>
+        <div class="readout-row"><span>Energy [${tMid}, ${tEnd} s] (W<sub>2</sub>):</span><strong>${w2.toFixed(1)} mJ</strong></div>
+        <div class="readout-row"><span>Total Net Energy Absorbed (W<sub>net</sub>):</span><strong>${wTotal.toFixed(1)} mJ</strong></div>
+      `;
+
+      // Plot i(t)
+      canvasTop.width = canvasTop.clientWidth;
+      const ctx1 = canvasTop.getContext('2d');
+      const ax1 = drawAxes(ctx1, canvasTop.width, canvasTop.height, tEnd, 0, iPeak * 1.2, 't (s)', 'i (mA)', 'Element Current i(t) [mA]');
+      ctx1.strokeStyle = '#38bdf8';
+      ctx1.lineWidth = 3;
+      ctx1.beginPath();
+      ctx1.moveTo(ax1.toX(0), ax1.toY(0));
+      ctx1.lineTo(ax1.toX(tMid), ax1.toY(iPeak));
+      ctx1.lineTo(ax1.toX(tEnd), ax1.toY(0));
+      ctx1.stroke();
+
+      // Plot v(t)
+      canvasBottom.width = canvasBottom.clientWidth;
+      const ctx2 = canvasBottom.getContext('2d');
+      const vBound = Math.max(Math.abs(v1), Math.abs(v2), 2) * 1.25;
+      const ax2 = drawAxes(ctx2, canvasBottom.width, canvasBottom.height, tEnd, -vBound, vBound, 't (s)', 'v (V)', 'Element Voltage v(t) [V]');
+      ctx2.strokeStyle = '#fb7185';
+      ctx2.lineWidth = 3;
+      ctx2.beginPath();
+      ctx2.moveTo(ax2.toX(0), ax2.toY(v1));
+      ctx2.lineTo(ax2.toX(tMid), ax2.toY(v1));
+      ctx2.lineTo(ax2.toX(tMid), ax2.toY(v2));
+      ctx2.lineTo(ax2.toX(tEnd), ax2.toY(v2));
+      ctx2.stroke();
+
+      // Plot p(t)
+      canvasThird.width = canvasThird.clientWidth;
+      const ctx3 = canvasThird.getContext('2d');
+      const pBound = Math.max(Math.abs(pPeak1), Math.abs(pPeak2), 50) * 1.25;
+      const ax3 = drawAxes(ctx3, canvasThird.width, canvasThird.height, tEnd, -pBound, pBound, 't (s)', 'p (mW)', 'Instantaneous Power p(t) = v(t)·i(t) [mW]');
+      ctx3.strokeStyle = '#4ade80';
+      ctx3.lineWidth = 3;
+      ctx3.beginPath();
+      ctx3.moveTo(ax3.toX(0), ax3.toY(0));
+      ctx3.lineTo(ax3.toX(tMid), ax3.toY(pPeak1));
+      ctx3.lineTo(ax3.toX(tMid), ax3.toY(pPeak2));
+      ctx3.lineTo(ax3.toX(tEnd), ax3.toY(0));
+      ctx3.stroke();
+    }
+  }
+
+  update();
+</script>
+</body>
+</html>
