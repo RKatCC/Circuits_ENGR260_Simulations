@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — Ch 6 (Pt 1): Linearity, Superposition &amp; Source Transformation</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.30rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — Ch 6 (Pt 1): Linearity, Superposition &amp; Source Transformation</h1>
+      <div class="subtitle">Cañada College | Interactive Superposition Stepper, Source Equivalence &amp; Dependent-Source Simulator</div>
+    </div>
+    <span class="badge" id="seedBadge">Session ID: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Theorem Module &amp; Source Controls</h2>
+      <div class="control-group">
+        <label>Analysis Technique</label>
+        <select id="modeSelect">
+          <option value="superpos">Module A: Superposition Principle (Example 2 Topology)</option>
+          <option value="srctrans">Module B: Source Transformation Equivalence (v_s = i_s R)</option>
+          <option value="ex4">Module C: Dependent-Source Transformation (Example 4, Slide 33)</option>
+        </select>
+      </div>
+
+      <div id="modA">
+        <div class="control-group">
+          <label>Active Source View</label>
+          <select id="supView">
+            <option value="both">Both Sources Active (Total Response v = v1 + v2)</option>
+            <option value="v_only">Step 1: V_s Active Only (I_s = 0 A → Open Circuit)</option>
+            <option value="i_only">Step 2: I_s Active Only (V_s = 0 V → Short Circuit)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Voltage Source V<sub>s</sub> (V) <span class="val" id="vsAVal">6.0</span></label>
+          <input type="range" id="vsASlider" min="0" max="30" step="1" value="6" />
+        </div>
+        <div class="control-group">
+          <label>Current Source I<sub>s</sub> (A) <span class="val" id="isAVal">3.0</span></label>
+          <input type="range" id="isASlider" min="0" max="10" step="0.5" value="3" />
+        </div>
+        <div class="control-group">
+          <label>Series Resistor R<sub>1</sub> (&Omega;) <span class="val" id="r1AVal">8.0</span></label>
+          <input type="range" id="r1ASlider" min="2" max="20" step="1" value="8" />
+        </div>
+        <div class="control-group">
+          <label>Shunt Resistor R<sub>2</sub> (&Omega;) <span class="val" id="r2AVal">4.0</span></label>
+          <input type="range" id="r2ASlider" min="2" max="20" step="1" value="4" />
+        </div>
+      </div>
+
+      <div id="modB" style="display:none;">
+        <div class="control-group">
+          <label>Thevenin Voltage V<sub>s</sub> (V) <span class="val" id="vsBVal">24.0</span></label>
+          <input type="range" id="vsBSlider" min="6" max="48" step="2" value="24" />
+        </div>
+        <div class="control-group">
+          <label>Internal Resistance R (&Omega;) <span class="val" id="rBVal">6.0</span></label>
+          <input type="range" id="rBSlider" min="2" max="20" step="1" value="6" />
+        </div>
+        <div class="control-group">
+          <label>External Load Resistance R<sub>L</sub> (&Omega;) <span class="val" id="rlBVal">6.0</span></label>
+          <input type="range" id="rlBSlider" min="1" max="30" step="1" value="6" />
+        </div>
+      </div>
+
+      <div id="modC" style="display:none;">
+        <div class="control-group">
+          <label>Left Independent Source V<sub>1</sub> (V) <span class="val" id="v1CVal">6.0</span></label>
+          <input type="range" id="v1CSlider" min="2" max="24" step="1" value="6" />
+        </div>
+        <div class="control-group">
+          <label>Right Independent Source V<sub>2</sub> (V) <span class="val" id="v2CVal">18.0</span></label>
+          <input type="range" id="v2CSlider" min="4" max="36" step="2" value="18" />
+        </div>
+      </div>
+
+      <button id="randBtn">Generate Randomized Validation Preset</button>
+      <div class="readout-box" id="readouts"></div>
+      <div class="note" id="moduleNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Circuit Topology &amp; Decomposition Bar Comparison</h2>
+      <canvas id="canvasTop" height="270"></canvas>
+      <canvas id="canvasBottom" height="230"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+  const modeSelect = document.getElementById('modeSelect');
+  const modA = document.getElementById('modA'), modB = document.getElementById('modB'), modC = document.getElementById('modC');
+  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
+  const canvasTop = document.getElementById('canvasTop'), canvasBottom = document.getElementById('canvasBottom');
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
+  modeSelect.addEventListener('change', () => {
+    const m = modeSelect.value;
+    modA.style.display = m === 'superpos' ? 'block' : 'none';
+    modB.style.display = m === 'srctrans' ? 'block' : 'none';
+    modC.style.display = m === 'ex4' ? 'block' : 'none';
+    update();
+  });
+
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const m = modeSelect.value;
+    if (m === 'superpos') {
+      document.getElementById('vsASlider').value = (Math.floor(Math.random()*12)+2)*2;
+      document.getElementById('isASlider').value = (Math.floor(Math.random()*8)+1)*0.5;
+    } else if (m === 'srctrans') {
+      document.getElementById('vsBSlider').value = (Math.floor(Math.random()*10)+3)*4;
+      document.getElementById('rBSlider').value = (Math.floor(Math.random()*8)+2)*2;
+      document.getElementById('rlBSlider').value = (Math.floor(Math.random()*10)+1)*2;
+    } else {
+      document.getElementById('v1CSlider').value = (Math.floor(Math.random()*8)+2)*2;
+      document.getElementById('v2CSlider').value = (Math.floor(Math.random()*10)+3)*2;
+    }
+    update();
+  });
+
+  function update() {
+    const m = modeSelect.value;
+    canvasTop.width = canvasTop.clientWidth;
+    canvasBottom.width = canvasBottom.clientWidth;
+    const ctx1 = canvasTop.getContext('2d'), ctx2 = canvasBottom.getContext('2d');
+    ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
+    ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
+
+    if (m === 'superpos') {
+      const view = document.getElementById('supView').value;
+      const vs = parseFloat(document.getElementById('vsASlider').value);
+      const isrc = parseFloat(document.getElementById('isASlider').value);
+      const r1 = parseFloat(document.getElementById('r1ASlider').value);
+      const r2 = parseFloat(document.getElementById('r2ASlider').value);
+
+      document.getElementById('vsAVal').textContent = vs.toFixed(1);
+      document.getElementById('isAVal').textContent = isrc.toFixed(1);
+      document.getElementById('r1AVal').textContent = r1.toFixed(1);
+      document.getElementById('r2AVal').textContent = r2.toFixed(1);
+
+      const v1 = vs * (r2 / (r1 + r2));
+      const v2 = isrc * ((r1 * r2) / (r1 + r2));
+      const vtot = v1 + v2;
+      const vActive = view === 'v_only' ? v1 : (view === 'i_only' ? v2 : vtot);
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Step 1 (V<sub>s</sub> alone, I<sub>s</sub> Open) v<sub>1</sub>:</span><strong>${v1.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Step 2 (I<sub>s</sub> alone, V<sub>s</sub> Short) v<sub>2</sub>:</span><strong>${v2.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Total Superposed Voltage v = v<sub>1</sub> + v<sub>2</sub>:</span><strong style="color:#fbbf24">${vtot.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Currently Displayed Sub-Circuit Voltage:</span><strong>${vActive.toFixed(3)} V</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Superposition Principle (Slides 14–18):</strong> Turn OFF independent V-sources (<strong>short circuit</strong>) and I-sources (<strong>open circuit</strong>) one at a time, then sum algebraically.`;
+
+      const w = canvasTop.width, xL = w*0.18, xM = w*0.52, xR = w*0.82, yT = 65, yB = 205;
+      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
+      ctx1.beginPath(); ctx1.moveTo(xL,yB); ctx1.lineTo(xL,yT); ctx1.lineTo(xM,yT); ctx1.lineTo(xM,yB); ctx1.lineTo(xL,yB);
+      if (view !== 'v_only') {
+        ctx1.moveTo(xM,yT); ctx1.lineTo(xR,yT); ctx1.lineTo(xR,yB); ctx1.lineTo(xM,yB);
+      }
+      ctx1.stroke();
+
+      ctx1.font = 'bold 13px sans-serif';
+      if (view === 'i_only') {
+        ctx1.strokeStyle = '#4ade80'; ctx1.lineWidth = 4;
+        ctx1.beginPath(); ctx1.moveTo(xL,yT); ctx1.lineTo(xL,yB); ctx1.stroke();
+        ctx1.fillStyle = '#4ade80'; ctx1.fillText('SHORT (0 V)', xL-36, 140);
+      } else {
+        ctx1.fillStyle = '#1e3a8a'; ctx1.beginPath(); ctx1.arc(xL,135,22,0,2*Math.PI); ctx1.fill(); ctx1.stroke();
+        ctx1.fillStyle = '#fff'; ctx1.fillText(`Vs=${vs}V`, xL-26, 139);
+      }
+      if (view !== 'v_only') {
+        ctx1.fillStyle = '#1e3a8a'; ctx1.beginPath(); ctx1.arc(xR,135,22,0,2*Math.PI); ctx1.fill(); ctx1.stroke();
+        ctx1.fillStyle = '#fff'; ctx1.fillText(`Is=${isrc}A`, xR-25, 139);
+      } else {
+        ctx1.fillStyle = '#fb7185'; ctx1.fillText('Is OPEN (0 A)', xM+35, 140);
+      }
+      ctx1.fillStyle = '#fbbf24';
+      ctx1.fillText(`R1=${r1}Ω`, (xL+xM)/2 - 25, yT-10);
+      ctx1.fillText(`R2=${r2}Ω`, xM+10, 140);
+
+      // Bar breakdown
+      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
+      ctx2.fillText('Linear Superposition Decomposition: v = v1 + v2', 20, 24);
+      const bars = [{ lbl: 'v1 (Vs only)', val: v1, col: '#38bdf8' }, { lbl: 'v2 (Is only)', val: v2, col: '#4ade80' }, { lbl: 'Total v', val: vtot, col: '#fbbf24' }];
+      const maxV = Math.max(vtot, 5);
+      bars.forEach((b, idx) => {
+        const bx = 95 + idx * ((canvasBottom.width - 190)/3), bh = (b.val / maxV) * 130;
+        ctx2.fillStyle = b.col; ctx2.fillRect(bx, 185 - bh, 68, bh);
+        ctx2.fillText(`${b.val.toFixed(2)} V`, bx+8, 185 - bh - 7);
+        ctx2.fillStyle = '#94a3b8'; ctx2.fillText(b.lbl, bx+4, 206);
+      });
+
+    } else if (m === 'srctrans') {
+      const vs = parseFloat(document.getElementById('vsBSlider').value);
+      const r = parseFloat(document.getElementById('rBSlider').value);
+      const rl = parseFloat(document.getElementById('rlBSlider').value);
+
+      document.getElementById('vsBVal').textContent = vs.toFixed(1);
+      document.getElementById('rBVal').textContent = r.toFixed(1);
+      document.getElementById('rlBVal').textContent = rl.toFixed(1);
+
+      const isrc = vs / r;
+      const vl = vs * (rl / (r + rl));
+      const il = vl / rl;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Equivalent Norton Current i<sub>s</sub> = V<sub>s</sub> / R:</span><strong>${isrc.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Terminal Load Voltage V<sub>L</sub> (Both Circuits):</span><strong>${vl.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Terminal Load Current I<sub>L</sub> (Both Circuits):</span><strong>${il.toFixed(3)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Terminal Equivalence (Slides 25–31):</strong> Both networks produce the exact same terminal <em>i–v</em> behavior across load <em>R<sub>L</sub></em>.`;
+
+      const w = canvasTop.width;
+      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
+      ctx1.strokeRect(55, 70, w*0.34, 130);
+      ctx1.strokeRect(w*0.54, 70, w*0.38, 130);
+      ctx1.beginPath(); ctx1.moveTo(w*0.73, 70); ctx1.lineTo(w*0.73, 200); ctx1.stroke();
+      ctx1.fillStyle = '#38bdf8'; ctx1.font = 'bold 13px sans-serif';
+      ctx1.fillText(`Thevenin: Vs=${vs}V, R=${r}Ω`, 60, 48);
+      ctx1.fillText(`Norton: Is=${isrc.toFixed(2)}A || R=${r}Ω`, w*0.54, 48);
+      ctx1.fillStyle = '#fbbf24';
+      ctx1.fillText(`RL=${rl}Ω (VL=${vl.toFixed(2)}V)`, 95, 140);
+      ctx1.fillText(`RL=${rl}Ω (VL=${vl.toFixed(2)}V)`, w*0.75, 140);
+
+      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
+      ctx2.fillText('Identical Load V-I Operating Point Across Terminals a–b', 20, 24);
+      ctx2.fillStyle = '#4ade80'; ctx2.font = '14px sans-serif';
+      ctx2.fillText(`V_oc = ${vs.toFixed(1)} V   |   I_sc = ${isrc.toFixed(2)} A   |   Load Operating Point: (${il.toFixed(2)} A, ${vl.toFixed(2)} V)`, 40, 115);
+
+    } else {
+      const v1 = parseFloat(document.getElementById('v1CSlider').value);
+      const v2 = parseFloat(document.getElementById('v2CSlider').value);
+      document.getElementById('v1CVal').textContent = v1.toFixed(1);
+      document.getElementById('v2CVal').textContent = v2.toFixed(1);
+
+      // Slide 33-36 formulas: vx = (2*v1 + v2)/4; i = v1/2 - vx
+      const vx = (2 * v1 + v2) / 4.0;
+      const iloop = (v1 / 2.0) - vx;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Transformed Left Source (V<sub>1</sub>/2 in series with 1 &Omega;):</span><strong>${(v1/2).toFixed(2)} V</strong></div>
+        <div class="readout-row"><span>Transformed Dependent Branch (v<sub>x</sub> in series with 4 &Omega;):</span><strong>${vx.toFixed(2)} V</strong></div>
+        <div class="readout-row"><span>Single-Loop Clockwise Current i:</span><strong>${iloop.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Solved Control Voltage v<sub>x</sub>:</span><strong style="color:#fbbf24">${vx.toFixed(3)} V</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Example 4 (Slides 33–36):</strong> Transforming <em>0.25v<sub>x</sub> || 4 &Omega;</em> into a dependent voltage source <em>v<sub>x</sub></em> in series with <em>4 &Omega;</em> collapses the network into a single loop.`;
+
+      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
+      ctx1.fillText('Reduced Single-Loop Equivalent Circuit (Slide 35b)', 25, 30);
+      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
+      ctx1.strokeRect(90, 75, canvasTop.width - 180, 130);
+      ctx1.fillStyle = '#fbbf24';
+      ctx1.fillText(`Left: ${(v1/2).toFixed(1)}V + 1Ω`, 110, 62);
+      ctx1.fillText(`Node vx = ${vx.toFixed(2)}V`, canvasTop.width*0.44, 62);
+      ctx1.fillText(`Right: 4Ω + vx + V2=${v2}V`, canvasTop.width - 285, 62);
+
+      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
+      ctx2.fillText('KVL Loop Equations (Slide 36)', 20, 24);
+      ctx2.fillStyle = '#38bdf8'; ctx2.font = '13px sans-serif';
+      ctx2.fillText(`• Outer Loop KVL:  -${(v1/2).toFixed(1)} + 5i + vx + ${v2} = 0`, 35, 75);
+      ctx2.fillText(`• Left Branch KVL: -${(v1/2).toFixed(1)} + 1i + vx = 0   ⇒   i = ${iloop.toFixed(2)} A,  vx = ${vx.toFixed(2)} V`, 35, 115);
+    }
+  }
+  update();
+</script>
+</body>
+</html>
