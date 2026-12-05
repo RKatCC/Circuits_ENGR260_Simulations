@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — Op-Amps (Pt 3): Non-Inverting, Summing, Difference &amp; 4-Bit DAC Lab</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.32rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .bit-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+    .bit-btn { margin-top: 0; background: #0f172a; border: 1px solid var(--border); font-family: monospace; font-size: 0.95rem; }
+    .bit-btn.active { background: #16a34a; border-color: #4ade80; color: #fff; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #e2e8f0; overflow-x: auto; margin: 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — Op-Amps (Pt 3): Non-Inverting, Summing, Difference &amp; 4-Bit DAC Lab</h1>
+      <div class="subtitle">Cañada College | Alexander &amp; Sadiku Ch 3 &amp; Ch 10 Topologies &amp; LTspice <code>.lib opamp.sub</code> Analyzer</div>
+    </div>
+    <span class="badge" id="seedBadge">Session ID: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Op-Amp Topology &amp; Inputs</h2>
+      <div class="control-group">
+        <label>Select Circuit Topology</label>
+        <select id="modeSelect">
+          <option value="noninv">Module A: Non-Inverting Amp &amp; Voltage Follower (Slides 5–8)</option>
+          <option value="sum">Module B: 3-Input Weighted Summing Amp (Slides 9–10)</option>
+          <option value="diff">Module C: Difference Amplifier &amp; CMRR (Slides 11–13)</option>
+          <option value="dac">Module D: 4-Bit Binary-Weighted DAC (Slides 14–19)</option>
+        </select>
+      </div>
+
+      <div id="modA">
+        <div class="control-group">
+          <label>Feedback Resistor R<sub>f</sub> (k&Omega;) [0 = Follower] <span class="val" id="rfAVal">30</span></label>
+          <input type="range" id="rfASlider" min="0" max="100" step="5" value="30" />
+        </div>
+        <div class="control-group">
+          <label>Ground Resistor R<sub>1</sub> (k&Omega;) <span class="val" id="r1AVal">10</span></label>
+          <input type="range" id="r1ASlider" min="2" max="50" step="2" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Input Voltage v<sub>i</sub> (V) <span class="val" id="viAVal">+2.0</span></label>
+          <input type="range" id="viASlider" min="-5.0" max="5.0" step="0.5" value="2.0" />
+        </div>
+      </div>
+
+      <div id="modB" style="display:none;">
+        <div class="control-group">
+          <label>Feedback Resistor R<sub>f</sub> (k&Omega;) <span class="val" id="rfBVal">20</span></label>
+          <input type="range" id="rfBSlider" min="10" max="60" step="10" value="20" />
+        </div>
+        <div class="control-group">
+          <label>v<sub>1</sub> (V) [R<sub>1</sub> = 10 k&Omega;] <span class="val" id="v1BVal">+1.0</span></label>
+          <input type="range" id="v1BSlider" min="-4.0" max="4.0" step="0.5" value="1.0" />
+        </div>
+        <div class="control-group">
+          <label>v<sub>2</sub> (V) [R<sub>2</sub> = 20 k&Omega;] <span class="val" id="v2BVal">+2.0</span></label>
+          <input type="range" id="v2BSlider" min="-4.0" max="4.0" step="0.5" value="2.0" />
+        </div>
+        <div class="control-group">
+          <label>v<sub>3</sub> (V) [R<sub>3</sub> = 40 k&Omega;] <span class="val" id="v3BVal">+4.0</span></label>
+          <input type="range" id="v3BSlider" min="-4.0" max="4.0" step="0.5" value="4.0" />
+        </div>
+      </div>
+
+      <div id="modC" style="display:none;">
+        <div class="control-group">
+          <label>R<sub>1</sub> = R<sub>3</sub> (k&Omega;) <span class="val" id="r1CVal">10</span></label>
+          <input type="range" id="r1CSlider" min="5" max="30" step="5" value="10" />
+        </div>
+        <div class="control-group">
+          <label>R<sub>2</sub> = R<sub>4</sub> (k&Omega;) <span class="val" id="r2CVal">30</span></label>
+          <input type="range" id="r2CSlider" min="10" max="60" step="10" value="30" />
+        </div>
+        <div class="control-group">
+          <label>Inverting Input v<sub>1</sub> (V) <span class="val" id="v1CVal">+1.5</span></label>
+          <input type="range" id="v1CSlider" min="-4.0" max="4.0" step="0.5" value="1.5" />
+        </div>
+        <div class="control-group">
+          <label>Non-Inverting Input v<sub>2</sub> (V) <span class="val" id="v2CVal">+3.5</span></label>
+          <input type="range" id="v2CSlider" min="-4.0" max="4.0" step="0.5" value="3.5" />
+        </div>
+      </div>
+
+      <div id="modD" style="display:none;">
+        <div class="control-group">
+          <label>Toggle 4-Bit Binary Word (MSB b<sub>1</sub> &rarr; LSB b<sub>4</sub>)</label>
+          <div class="bit-row">
+            <button type="button" class="bit-btn active" id="b1Btn">b1=1</button>
+            <button type="button" class="bit-btn" id="b2Btn">b2=0</button>
+            <button type="button" class="bit-btn active" id="b3Btn">b3=1</button>
+            <button type="button" class="bit-btn active" id="b4Btn">b4=1</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <label>Feedback Resistor R<sub>f</sub> (k&Omega;) <span class="val" id="rfDVal">10</span></label>
+          <input type="range" id="rfDSlider" min="10" max="40" step="10" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Logic '1' Input Voltage V<sub>high</sub> (V) <span class="val" id="vhDVal">1.0</span></label>
+          <input type="range" id="vhDSlider" min="1.0" max="5.0" step="1.0" value="1.0" />
+        </div>
+      </div>
+
+      <button id="randBtn">Generate Randomized Validation Preset</button>
+      <div class="readout-box" id="readouts"></div>
+      <div class="note" id="moduleNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Circuit Visualization / Staircase Transfer &amp; LTspice Netlist</h2>
+      <canvas id="visCanvas" height="265"></canvas>
+      <pre id="eqOutput"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+  const modeSelect = document.getElementById('modeSelect');
+  const panels = { noninv: document.getElementById('modA'), sum: document.getElementById('modB'), diff: document.getElementById('modC'), dac: document.getElementById('modD') };
+  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
+  const visCanvas = document.getElementById('visCanvas'), eqOutput = document.getElementById('eqOutput');
+  let bits = [1, 0, 1, 1];
+
+  ['b1Btn','b2Btn','b3Btn','b4Btn'].forEach((id, idx) => {
+    document.getElementById(id).addEventListener('click', (e) => {
+      bits[idx] = bits[idx] ? 0 : 1;
+      e.target.textContent = `b${idx+1}=${bits[idx]}`;
+      e.target.classList.toggle('active', bits[idx] === 1);
+      update();
+    });
+  });
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
+  modeSelect.addEventListener('change', () => {
+    Object.keys(panels).forEach(k => panels[k].style.display = (k === modeSelect.value) ? 'block' : 'none');
+    update();
+  });
+
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const m = modeSelect.value;
+    if (m === 'noninv') document.getElementById('rfASlider').value = Math.floor(Math.random()*12)*5;
+    else if (m === 'sum') document.getElementById('v1BSlider').value = (Math.floor(Math.random()*9)-4)*0.5;
+    else if (m === 'diff') document.getElementById('v2CSlider').value = (Math.floor(Math.random()*9)-4)*0.5;
+    else {
+      bits = [Math.round(Math.random()), Math.round(Math.random()), Math.round(Math.random()), Math.round(Math.random())];
+      ['b1Btn','b2Btn','b3Btn','b4Btn'].forEach((id, idx) => {
+        const b = document.getElementById(id);
+        b.textContent = `b${idx+1}=${bits[idx]}`;
+        b.classList.toggle('active', bits[idx] === 1);
+      });
+    }
+    update();
+  });
+
+  function update() {
+    const m = modeSelect.value;
+    visCanvas.width = visCanvas.clientWidth;
+    const ctx = visCanvas.getContext('2d');
+    const w = visCanvas.width, h = visCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (m === 'noninv') {
+      const rf = parseFloat(document.getElementById('rfASlider').value);
+      const r1 = parseFloat(document.getElementById('r1ASlider').value);
+      const vi = parseFloat(document.getElementById('viASlider').value);
+      document.getElementById('rfAVal').textContent = `${rf} kΩ`; document.getElementById('r1AVal').textContent = `${r1} kΩ`;
+      document.getElementById('viAVal').textContent = (vi >= 0 ? '+' : '') + vi.toFixed(1);
+
+      const av = 1.0 + rf / r1;
+      const vo = av * vi;
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Closed-Loop Gain A<sub>v</sub> = 1 + R<sub>f</sub>/R<sub>1</sub>:</span><strong style="color:#fbbf24">+${av.toFixed(3)} V/V</strong></div>
+        <div class="readout-row"><span>Output Voltage v<sub>o</sub>:</span><strong style="color:#4ade80">${vo >= 0 ? '+' : ''}${vo.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Inverting Node v<sub>1</sub> = v<sub>2</sub>:</span><strong>${vi >= 0 ? '+' : ''}${vi.toFixed(3)} V</strong></div>
+      `;
+      moduleNote.innerHTML = rf === 0
+        ? `<strong>Voltage Follower Mode (Slide 20):</strong> R<sub>f</sub> = 0 &Omega; yields unity gain v<sub>o</sub> = v<sub>i</sub> with infinite input impedance.`
+        : `<strong>Non-Inverting Amplifier (Slides 5–8):</strong> Input v<sub>i</sub> drives V<sub>in+</sub> directly (R<sub>in</sub> = &infin; &Omega;), and v<sub>o</sub> = (1 + R<sub>f</sub>/R<sub>1</sub>)v<sub>i</sub>.`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      const tx = w * 0.48, ty = 115;
+      ctx.beginPath(); ctx.moveTo(tx, ty - 40); ctx.lineTo(tx, ty + 40); ctx.lineTo(tx + 80, ty); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 15px sans-serif';
+      ctx.fillText('+', tx + 8, ty - 12); ctx.fillText('−', tx + 8, ty + 22);
+      ctx.beginPath(); ctx.moveTo(110, ty - 18); ctx.lineTo(tx, ty - 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx + 80, ty); ctx.lineTo(w - 100, ty); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx - 30, ty + 18); ctx.lineTo(tx, ty + 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx - 30, ty + 18); ctx.lineTo(tx - 30, 225); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx - 30, 185); ctx.lineTo(tx + 110, 185); ctx.lineTo(tx + 110, ty); ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`vi = ${vi >= 0 ? '+' : ''}${vi.toFixed(1)} V`, 35, ty - 14);
+      ctx.fillText(`Rf = ${rf} kΩ`, tx + 20, 175); ctx.fillText(`R1 = ${r1} kΩ (to GND)`, tx - 145, 212);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`vo = ${vo >= 0 ? '+' : ''}${vo.toFixed(2)} V`, w - 120, ty - 12);
+
+      eqOutput.textContent =
+`NON-INVERTING AMPLIFIER (Slides 5–8 & 20):
+v1 = v2 = vi = ${vi.toFixed(2)} V   =>   Av = 1 + Rf/R1 = 1 +${rf}/${r1} = +${av.toFixed(4)} V/V
+vo = Av * vi = ${av.toFixed(4)} * (${vi.toFixed(2)} V) = ${vo.toFixed(4)} V`;  } else if (m === 'sum') { const rf = parseFloat(document.getElementById('rfBSlider').value); const v1 = parseFloat(document.getElementById('v1BSlider').value); const v2 = parseFloat(document.getElementById('v2BSlider').value); const v3 = parseFloat(document.getElementById('v3BSlider').value); document.getElementById('rfBVal').textContent = `${rf} kΩ`;
+      document.getElementById('v1BVal').textContent = (v1 >= 0 ? '+' : '') + v1.toFixed(1);
+      document.getElementById('v2BVal').textContent = (v2 >= 0 ? '+' : '') + v2.toFixed(1);
+      document.getElementById('v3BVal').textContent = (v3 >= 0 ? '+' : '') + v3.toFixed(1);
+
+      const c1 = -(rf / 10.0) * v1, c2 = -(rf / 20.0) * v2, c3 = -(rf / 40.0) * v3;
+      const vo = c1 + c2 + c3;
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Weighted Contributions:</span><strong>${c1.toFixed(2)}V, ${c2.toFixed(2)}V,${c3.toFixed(2)}V</strong></div>
+        <div class="readout-row"><span>Total Output Voltage v<sub>o</sub>:</span><strong style="color:#4ade80">${vo >= 0 ? '+' : ''}${vo.toFixed(3)} V</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Weighted Summing Amplifier (Slides 9–10):</strong> Node a is a virtual ground (0 V), so v<sub>o</sub> = &minus;[(R<sub>f</sub>/R<sub>1</sub>)v<sub>1</sub> + (R<sub>f</sub>/R<sub>2</sub>)v<sub>2</sub> + (R<sub>f</sub>/R<sub>3</sub>)v<sub>3</sub>].`;
+
+      // Bar chart of weighted terms and sum
+      const labels = ['-(Rf/R1)v1', '-(Rf/R2)v2', '-(Rf/R3)v3', 'Total vo'];
+      const vals = [c1, c2, c3, vo];
+      const colors = ['#38bdf8', '#fbbf24', '#c084fc', '#4ade80'];
+      const cy = h * 0.52;
+      ctx.strokeStyle = '#334155'; ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(w - 40, cy); ctx.stroke();
+      vals.forEach((val, idx) => {
+        const bw = 75;
+        const bx = 85 + idx * ((w - 170) / 4);
+        const bh = (val / 15.0) * 105;
+        ctx.fillStyle = colors[idx];
+        ctx.fillRect(bx, bh >= 0 ? cy - bh : cy, bw, Math.abs(bh));
+        ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(labels[idx], bx, 22);
+        ctx.fillText(`${val >= 0 ? '+' : ''}${val.toFixed(2)} V`, bx + 8, bh >= 0 ? cy - bh - 6 : cy + Math.abs(bh) + 15);
+      });
+
+      eqOutput.textContent =
+`3-INPUT WEIGHTED SUMMING AMPLIFIER (Slide 10):
+vo = -[(Rf/R1)*v1 + (Rf/R2)*v2 + (Rf/R3)*v3]
+vo = -[ (${rf}/10)*(${v1.toFixed(1)}) + (${rf}/20)*(${v2.toFixed(1)}) + (${rf}/40)*(${v3.toFixed(1)}) ]
+vo = (${c1.toFixed(3)}) + (${c2.toFixed(3)}) + (${c3.toFixed(3)}) =${vo.toFixed(4)} V`;
+
+    } else if (m === 'diff') {
+      const r1 = parseFloat(document.getElementById('r1CSlider').value);
+      const r2 = parseFloat(document.getElementById('r2CSlider').value);
+      const v1 = parseFloat(document.getElementById('v1CSlider').value);
+      const v2 = parseFloat(document.getElementById('v2CSlider').value);
+      document.getElementById('r1CVal').textContent = `${r1} kΩ`; document.getElementById('r2CVal').textContent = `${r2} kΩ`;
+      document.getElementById('v1CVal').textContent = (v1 >= 0 ? '+' : '') + v1.toFixed(1);
+      document.getElementById('v2CVal').textContent = (v2 >= 0 ? '+' : '') + v2.toFixed(1);
+
+      const ad = r2 / r1;
+      const vdiff = v2 - v1;
+      const vo = ad * vdiff;
+      const vb = (r2 / (r1 + r2)) * v2;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Differential Gain A<sub>d</sub> = R<sub>2</sub> / R<sub>1</sub>:</span><strong style="color:#fbbf24">${ad.toFixed(2)} V/V</strong></div>
+        <div class="readout-row"><span>Input Difference (v<sub>2</sub> &minus; v<sub>1</sub>):</span><strong>${vdiff >= 0 ? '+' : ''}${vdiff.toFixed(2)} V</strong></div>
+        <div class="readout-row"><span>Output Voltage v<sub>o</sub> = (R<sub>2</sub>/R<sub>1</sub>)(v<sub>2</sub> &minus; v<sub>1</sub>):</span><strong style="color:#4ade80">${vo >= 0 ? '+' : ''}${vo.toFixed(3)} V</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Common-Mode Rejection (Slides 11–13):</strong> With R<sub>1</sub>/R<sub>2</sub> = R<sub>3</sub>/R<sub>4</sub>, any common-mode signal cancels completely and v<sub>o</sub> = (R<sub>2</sub>/R<sub>1</sub>)(v<sub>2</sub> &minus; v<sub>1</sub>).`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2;
+      const tx = w * 0.48, ty = 125;
+      ctx.beginPath(); ctx.moveTo(tx, ty - 40); ctx.lineTo(tx, ty + 40); ctx.lineTo(tx + 75, ty); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('−', tx + 8, ty - 12); ctx.fillText('+', tx + 8, ty + 22);
+      ctx.beginPath(); ctx.moveTo(110, ty - 18); ctx.lineTo(tx, ty - 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(110, ty + 18); ctx.lineTo(tx, ty + 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx - 35, ty + 18); ctx.lineTo(tx - 35, 225); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx - 55, ty - 18); ctx.lineTo(tx - 55, 50); ctx.lineTo(tx + 105, 50); ctx.lineTo(tx + 105, ty); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx + 75, ty); ctx.lineTo(w - 100, ty); ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(`v1 = ${v1.toFixed(1)}V (R1=${r1}k)`, 25, ty - 24); ctx.fillText(`v2 = ${v2.toFixed(1)}V (R3=${r1}k)`, 25, ty + 34); ctx.fillText(`R2 = ${r2}k`, tx + 5, 40);
+      ctx.fillText(`R4 = ${r2}k (vb =${vb.toFixed(2)}V)`, tx - 20, 215);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`vo = ${vo >= 0 ? '+' : ''}${vo.toFixed(2)} V`, w - 115, ty - 12);
+
+      eqOutput.textContent =
+`BALANCED DIFFERENCE AMPLIFIER (Slides 11–13):
+Balance Condition: R1/R2 = R3/R4 = ${r1
