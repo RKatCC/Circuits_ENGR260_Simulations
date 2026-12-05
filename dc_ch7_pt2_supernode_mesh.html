@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — Ch 7 (Pt 2): Supernode &amp; Mesh Analysis Simulator</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.30rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #e2e8f0; overflow-x: auto; margin: 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — Ch 7 (Pt 2): Supernode &amp; Mesh Analysis Simulator</h1>
+      <div class="subtitle">Cañada College | Interactive Supernode Boundary KCL/KVL Solver &amp; Planar Mesh KVL Analyzer</div>
+    </div>
+    <span class="badge" id="seedBadge">Session ID: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Analysis Mode &amp; Circuit Controls</h2>
+      <div class="control-group">
+        <label>Circuit Technique</label>
+        <select id="modeSelect">
+          <option value="supernode">Module A: Supernode Nodal Analysis (Slides 6–16)</option>
+          <option value="mesh2">Module B: 2-Mesh Planar KVL Circuit (Slides 23–28)</option>
+          <option value="mesh3">Module C: 3-Mesh Symmetric Wheel Circuit (Example 2, Slides 29–30)</option>
+        </select>
+      </div>
+
+      <div id="modA">
+        <div class="control-group">
+          <label>Left Grounded Source V<sub>1</sub> (V) <span class="val" id="v1AVal">10.0</span></label>
+          <input type="range" id="v1ASlider" min="4" max="30" step="1" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Floating Supernode Source V<sub>sup</sub> (v<sub>2</sub> &minus; v<sub>3</sub>) (V) <span class="val" id="vsupAVal">5.0</span></label>
+          <input type="range" id="vsupASlider" min="-10" max="15" step="1" value="5" />
+        </div>
+      </div>
+
+      <div id="modB" style="display:none;">
+        <div class="control-group">
+          <label>Left Voltage Source V<sub>1</sub> (V) <span class="val" id="v1BVal">15.0</span></label>
+          <input type="range" id="v1BSlider" min="5" max="40" step="1" value="15" />
+        </div>
+        <div class="control-group">
+          <label>Right Voltage Source V<sub>2</sub> (V) <span class="val" id="v2BVal">10.0</span></label>
+          <input type="range" id="v2BSlider" min="0" max="40" step="1" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Left Resistor R<sub>1</sub> (&Omega;) <span class="val" id="r1BVal">5.0</span></label>
+          <input type="range" id="r1BSlider" min="1" max="20" step="1" value="5" />
+        </div>
+        <div class="control-group">
+          <label>Right Resistor R<sub>2</sub> (&Omega;) <span class="val" id="r2BVal">6.0</span></label>
+          <input type="range" id="r2BSlider" min="1" max="20" step="1" value="6" />
+        </div>
+        <div class="control-group">
+          <label>Shared Center Resistor R<sub>3</sub> (&Omega;) <span class="val" id="r3BVal">10.0</span></label>
+          <input type="range" id="r3BSlider" min="1" max="20" step="1" value="10" />
+        </div>
+      </div>
+
+      <div id="modC" style="display:none;">
+        <div class="control-group">
+          <label>Central Vertical Source V<sub>s</sub> (V) <span class="val" id="vsCVal">120.0</span></label>
+          <input type="range" id="vsCSlider" min="20" max="240" step="10" value="120" />
+        </div>
+        <div class="control-group">
+          <label>Outer Rim Resistors R<sub>out</sub> (&Omega;) <span class="val" id="routCVal">30.0</span></label>
+          <input type="range" id="routCSlider" min="10" max="60" step="5" value="30" />
+        </div>
+        <div class="control-group">
+          <label>Inner Spoke Resistors R<sub>in</sub> (&Omega;) <span class="val" id="rinCVal">10.0</span></label>
+          <input type="range" id="rinCSlider" min="5" max="30" step="5" value="10" />
+        </div>
+      </div>
+
+      <button id="randBtn">Generate Randomized Validation Preset</button>
+      <div class="readout-box" id="readouts"></div>
+      <div class="note" id="moduleNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Annotated Circuit &amp; Simultaneous KCL/KVL System Equations</h2>
+      <canvas id="netCanvas" height="270"></canvas>
+      <pre id="eqOutput"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+  const modeSelect = document.getElementById('modeSelect');
+  const modA = document.getElementById('modA'), modB = document.getElementById('modB'), modC = document.getElementById('modC');
+  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
+  const netCanvas = document.getElementById('netCanvas'), eqOutput = document.getElementById('eqOutput');
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
+  modeSelect.addEventListener('change', () => {
+    const m = modeSelect.value;
+    modA.style.display = m === 'supernode' ? 'block' : 'none';
+    modB.style.display = m === 'mesh2' ? 'block' : 'none';
+    modC.style.display = m === 'mesh3' ? 'block' : 'none';
+    update();
+  });
+
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const m = modeSelect.value;
+    if (m === 'supernode') {
+      document.getElementById('v1ASlider').value = Math.floor(Math.random()*16)+6;
+      document.getElementById('vsupASlider').value = Math.floor(Math.random()*12)-2;
+    } else if (m === 'mesh2') {
+      document.getElementById('v1BSlider').value = (Math.floor(Math.random()*6)+2)*5;
+      document.getElementById('v2BSlider').value = (Math.floor(Math.random()*5)+1)*5;
+    } else {
+      document.getElementById('vsCSlider').value = (Math.floor(Math.random()*10)+2)*20;
+    }
+    update();
+  });
+
+  function update() {
+    const m = modeSelect.value;
+    netCanvas.width = netCanvas.clientWidth;
+    const ctx = netCanvas.getContext('2d');
+    const w = netCanvas.width, h = netCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (m === 'supernode') {
+      const v1 = parseFloat(document.getElementById('v1ASlider').value);
+      const vsup = parseFloat(document.getElementById('vsupASlider').value);
+      document.getElementById('v1AVal').textContent = v1.toFixed(1);
+      document.getElementById('vsupAVal').textContent = vsup.toFixed(1);
+
+      // Slide 6-15 resistors: 2 ohm (1-2), 4 ohm (1-3), 8 ohm (2-gnd), 6 ohm (3-gnd)
+      // 15 v2 + 10 v3 = 18 v1; v2 - v3 = vsup
+      const v2 = (18*v1 + 10*vsup) / 25.0;
+      const v3 = v2 - vsup;
+      const i1 = (v1 - v2)/2.0, i4 = (v1 - v3)/4.0, i2 = v2/8.0, i3 = v3/6.0;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Fixed Node 1 Voltage v<sub>1</sub>:</span><strong>${v1.toFixed(2)} V</strong></div>
+        <div class="readout-row"><span>Supernode Left Voltage v<sub>2</sub>:</span><strong style="color:#fbbf24">${v2.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Supernode Right Voltage v<sub>3</sub>:</span><strong>${v3.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>KCL Check (i<sub>1</sub>+i<sub>4</sub> vs i<sub>2</sub>+i<sub>3</sub>):</span><strong>${(i1+i4).toFixed(3)} A = ${(i2+i3).toFixed(3)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Supernode Rules (Slides 10–16):</strong> Enclose the floating V-source between non-reference nodes 2 &amp; 3; combine boundary KCL with internal KVL (v<sub>2</sub> &minus; v<sub>3</sub> = ${vsup} V).`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(100, 48, w - 200, 175);
+      ctx.beginPath(); ctx.moveTo(100, 120); ctx.lineTo(w - 100, 120); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w*0.45, 120); ctx.lineTo(w*0.45, 223); ctx.stroke();
+
+      // Dashed supernode oval
+      ctx.strokeStyle = '#fb7185'; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.ellipse(w*0.68, 120, w*0.24, 28, 0, 0, 2*Math.PI); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`v1 = ${v1.toFixed(1)} V`, 108, 108);
+      ctx.fillText(`v2 = ${v2.toFixed(2)} V`, w*0.44, 105);
+      ctx.fillText(`v3 = ${v3.toFixed(2)} V`, w - 185, 105);
+      ctx.fillStyle = '#fb7185'; ctx.fillText(`Supernode (Vsup = ${vsup} V)`, w*0.56, 80);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`4 Ω (i4=${i4.toFixed(2)}A)`, w*0.45, 38);
+      ctx.fillText(`2 Ω (i1=${i1.toFixed(2)}A)`, w*0.24, 138);
+      ctx.fillText(`8 Ω`, w*0.45 + 8, 175);
+      ctx.fillText(`6 Ω`, w - 92, 175);
+
+      eqOutput.textContent =
+`SUPERNODE EQUATIONS (Slides 14–16):
+1. Grounded Source:   v1 = ${v1.toFixed(2)} V
+2. Boundary KCL:      (v1 - v2)/2 + (v1 - v3)/4 = v2/8 + v3/6   =>  15 v2 + 10 v3 = ${(18*v1).toFixed(2)}
+3. Internal KVL:      -v2 + (${vsup}) + v3 = 0                    =>  v2 - v3 = ${vsup.toFixed(2)}
+Solution:             v2 = ${v2.toFixed(3)} V,   v3 = ${v3.toFixed(3)} V`;
+
+    } else if (m === 'mesh2') {
+      const v1 = parseFloat(document.getElementById('v1BSlider').value);
+      const v2 = parseFloat(document.getElementById('v2BSlider').value);
+      const r1 = parseFloat(document.getElementById('r1BSlider').value);
+      const r2 = parseFloat(document.getElementById('r2BSlider').value);
+      const r3 = parseFloat(document.getElementById('r3BSlider').value);
+
+      document.getElementById('v1BVal').textContent = v1.toFixed(1);
+      document.getElementById('v2BVal').textContent = v2.toFixed(1);
+      document.getElementById('r1BVal').textContent = r1.toFixed(1);
+      document.getElementById('r2BVal').textContent = r2.toFixed(1);
+      document.getElementById('r3BVal').textContent = r3.toFixed(1);
+
+      const det = (r1 + r3)*(r2 + r3) - r3*r3;
+      const i1 = (v1*(r2 + r3) - v2*r3) / det;
+      const i2 = ((r1 + r3)*(-v2) + r3*v1) / det;
+      const i3_down = i1 - i2;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Clockwise Mesh 1 Current i<sub>1</sub>:</span><strong style="color:#fbbf24">${i1.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Clockwise Mesh 2 Current i<sub>2</sub>:</span><strong>${i2.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Center Branch Current I<sub>3</sub> = i<sub>1</sub> &minus; i<sub>2</sub> (down):</span><strong style="color:#38bdf8">${i3_down.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Resistance Matrix Determinant &Delta;:</span><strong>${det.toFixed(1)} &Omega;&sup2;</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>2-Mesh Planar KVL (Slides 23–28):</strong> Diagonal resistance entries sum all resistors around each mesh; off-diagonal entries are negative shared resistance (&minus;R<sub>3</sub>).`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(110, 55, w - 220, 165);
+      ctx.beginPath(); ctx.moveTo(w*0.5, 55); ctx.lineTo(w*0.5, 220); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`Mesh 1 (CW): i1 = ${i1.toFixed(3)} A`, w*0.24, 140);
+      ctx.fillText(`Mesh 2 (CW): i2 = ${i2.toFixed(3)} A`, w*0.58, 140);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`V1 = ${v1} V`, 35, 140);
+      ctx.fillText(`V2 = ${v2} V`, w - 98, 140);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`R1 = ${r1} Ω`, w*0.28, 45);
+      ctx.fillText(`R2 = ${r2} Ω`, w*0.64, 45);
+      ctx.fillText(`R3 = ${r3} Ω (I3=${i3_down.toFixed(2)}A ↓)`, w*0.5 + 8, 185);
+
+      eqOutput.textContent =
+`MESH KVL MATRIX FORMULATION (Slide 28):
+[ ${r1+r3}   ${-r3} ] [ i1 ]   [ ${v1} ]
+[ ${-r3}   ${r2+r3} ] [ i2 ] = [ ${-v2} ]
+
+i1 = ${i1.toFixed(4)} A,   i2 = ${i2.toFixed(4)} A,   I3 (down) = i1 - i2 = ${i3_down.toFixed(4)} A`;
+
+    } else {
+      const vs = parseFloat(document.getElementById('vsCSlider').value);
+      const rout = parseFloat(document.getElementById('routCSlider').value);
+      const rin = parseFloat(document.getElementById('rinCSlider').value);
+
+      document.getElementById('vsCVal').textContent = vs.toFixed(1);
+      document.getElementById('routCVal').textContent = rout.toFixed(1);
+      document.getElementById('rinCVal').textContent = rin.toFixed(1);
+
+      // Symmetric 3-mesh wheel (Slide 29-30):
+      // Mesh 1 (bottom-left): (rout + rin) i1 - rin i2 = -vs
+      // Mesh 2 (top):         -rin i1 + (rout + 2*rin) i2 - rin i3 = 0
+      // Mesh 3 (bottom-right): -rin i2 + (rout + rin) i3 = +vs
+      // By symmetry i2 = 0, i1 = -vs / (rout + rin), i3 = +vs / (rout + rin)
+      const i1 = -vs / (rout + rin);
+      const i2 = 0.0;
+      const i3 = vs / (rout + rin);
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Mesh 1 Current i<sub>1</sub> (Bottom-Left CW):</span><strong style="color:#fb7185">${i1.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Mesh 2 Current i<sub>2</sub> (Top CW):</span><strong>${i2.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Mesh 3 Current i<sub>3</sub> (Bottom-Right CW):</span><strong style="color:#4ade80">${i3.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Total Source Current Supplied by V<sub>s</sub> (i<sub>3</sub> &minus; i<sub>1</sub>):</span><strong style="color:#fbbf24">${(i3 - i1).toFixed(3)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Example 2 Symmetric Wheel (Slides 29–30):</strong> At V<sub>s</sub> = 120 V, R<sub>out</sub> = 30 &Omega;, R<sub>in</sub> = 10 &Omega;, i<sub>1</sub> = &minus;3.00 A, i<sub>2</sub> = 0.00 A, and i<sub>3</sub> = +3.00 A.`;
+
+      const cx = w*0.5, cy = h*0.52, rad = 98;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 2*Math.PI); ctx.stroke();
+      // Three spokes from center
+      const angles = [-Math.PI*5/6, -Math.PI/6, Math.PI/2];
+      angles.forEach(a => {
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rad*Math.cos(a), cy + rad*Math.sin(a)); ctx.stroke();
+      });
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`i2 = ${i2.toFixed(2)} A`, cx - 32, cy - 45);
+      ctx.fillStyle = '#fb7185'; ctx.fillText(`i1 = ${i1.toFixed(2)} A`, cx - 88, cy + 35);
+      ctx.fillStyle = '#4ade80'; ctx.fillText(`i3 = +${i3.toFixed(2)} A`, cx + 18, cy + 35);
+      ctx.fillStyle = '#fbbf24'; ctx.fillText(`Vs = ${vs} V (+ top)`, cx + 10, cy + 78);
+
+      eqOutput.textContent =
+`3-MESH WHEEL KVL SYSTEM (Slide 30):
+Mesh 1:  ${rout+rin} i1 - ${rin} i2          = ${-vs}
+Mesh 2: -${rin} i1 + ${rout+2*rin} i2 - ${rin} i3 = 0
+Mesh 3:       -${rin} i2 + ${rout+rin} i3 = +${vs}
+Solution: i1 = ${i1.toFixed(3)} A,   i2 = 0.000 A,   i3 = +${i3.toFixed(3)} A`;
+    }
+  }
+  update();
+</script>
+</body>
+</html>
