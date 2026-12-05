@@ -3,110 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260: Interactive Circuit Simulators — Cañada College</title>
+  <title>ENGR 260: Interactive Circuit Simulators | Cañada College</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent2: #10b981;
-      --warn: #f59e0b;
-      --purple: #a855f7;
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --accent2: #10b981; --warn: #f59e0b; --purple: #a855f7;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
     header {
-      background: #020617;
-      border-bottom: 1px solid var(--border);
-      padding: 32px 24px;
-      text-align: center;
+      background: #020617; border-bottom: 1px solid var(--border);
+      padding: 32px 24px; text-align: center;
     }
-    header h1 { margin: 0; font-size: 1.7rem; color: var(--accent); }
+    header h1 { margin: 0; font-size: 1.75rem; color: var(--accent); }
     header p { margin: 8px 0 0; color: var(--muted); font-size: 0.96rem; }
     .nav-pills {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 18px;
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px;
     }
     .nav-pills a {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      text-decoration: none;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      text-decoration: none; padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
       transition: border-color 0.15s ease, color 0.15s ease;
     }
     .nav-pills a:hover { border-color: var(--accent); color: var(--accent); }
     main { max-width: 1160px; margin: 28px auto; padding: 0 20px; }
     .section-title {
-      font-size: 1.08rem;
-      color: var(--accent2);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-      margin: 36px 0 18px;
-      scroll-margin-top: 20px;
+      font-size: 1.08rem; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border); padding-bottom: 8px; margin: 36px 0 18px; scroll-margin-top: 20px;
     }
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px;
     }
     .card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px;
-      text-decoration: none;
-      color: var(--text);
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px;
+      text-decoration: none; color: var(--text);
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .card:hover {
-      transform: translateY(-3px);
-      border-color: var(--accent);
+      transform: translateY(-3px); border-color: var(--accent);
       box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
     }
     .badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 3px 9px;
-      border-radius: 4px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      margin-bottom: 10px;
-      width: fit-content;
+      display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 4px; background: rgba(56, 189, 248, 0.15);
+      color: var(--accent); margin-bottom: 10px; width: fit-content;
     }
     .badge.opamp { background: rgba(168, 85, 247, 0.16); color: #c084fc; }
     .badge.transient { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
     .badge.ac { background: rgba(16, 185, 129, 0.16); color: #34d399; }
     .card h2 { margin: 0 0 8px; font-size: 1.08rem; }
     .card p { margin: 0 0 16px; font-size: 0.87rem; color: var(--muted); }
-    .launch {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--accent2);
-    }
+    .launch { font-size: 0.84rem; font-weight: 700; color: var(--accent2); }
     footer {
-      text-align: center;
-      padding: 28px 20px;
-      color: var(--muted);
-      font-size: 0.84rem;
-      border-top: 1px solid var(--border);
-      margin-top: 54px;
+      text-align: center; padding: 28px 20px; color: var(--muted); font-size: 0.84rem;
+      border-top: 1px solid var(--border); margin-top: 54px;
     }
     footer a { color: var(--accent); text-decoration: none; }
   </style>
@@ -115,7 +67,7 @@
 
 <header>
   <h1>ENGR 260: Introduction to Electrical Circuits</h1>
-  <p>Cañada College Engineering • Complete HTML5 Interactive Circuit Simulators &amp; Canvas Lab Suite</p>
+  <p>Cañada College Engineering &bull; Complete HTML5 Interactive Circuit Simulators &amp; Canvas Lab Suite</p>
   <nav class="nav-pills">
     <a href="#dc-circuits">1. DC Circuit Analysis</a>
     <a href="#op-amps">2. Operational Amplifiers</a>
@@ -130,7 +82,7 @@
   <div class="grid">
     <a class="card" href="dc_ch2_pt2_resistance_conductance.html">
       <div>
-        <span class="badge">DC Chapter 2 • Part 2</span>
+        <span class="badge">DC Chapter 2 &bull; Part 2</span>
         <h2>Resistance, Conductance &amp; Battery Capacity</h2>
         <p>Wire geometry (<i>R = &rho;L/A</i>, <i>G = 1/R</i>), 4-band resistor color-code tolerance comparator, and Peukert-derated battery lifespan curves.</p>
       </div>
@@ -141,7 +93,7 @@
       <div>
         <span class="badge">DC Lesson 3</span>
         <h2>Circuit Conventions, Dependent Sources &amp; DMMs</h2>
-        <p>Passive sign convention (<i>p = &plusmn;vi</i>) and charge flow, diamond CCVS dependent-source power conservation (&Sigma;<i>P<sub>k</sub></i> = 0), and DMM voltmeter loading / ammeter fault lab.</p>
+        <p>Passive sign convention (<i>p = &plusmn;vi</i>), diamond CCVS power conservation (<i>&Sigma;P = 0</i>), and DMM voltmeter/ammeter loading.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
@@ -184,7 +136,7 @@
 
     <a class="card" href="dc_ch6_pt1_theorems.html">
       <div>
-        <span class="badge">DC Chapter 6 • Part 1</span>
+        <span class="badge">DC Chapter 6 &bull; Part 1</span>
         <h2>Linearity, Superposition &amp; Source Transformation</h2>
         <p>Step-by-step independent source deactivation for Superposition and bidirectional Thévenin/Norton source transformations.</p>
       </div>
@@ -193,17 +145,17 @@
 
     <a class="card" href="dc_ch6_pt2_thevenin_norton.html">
       <div>
-        <span class="badge">DC Chapter 6 • Part 2</span>
+        <span class="badge">DC Chapter 6 &bull; Part 2</span>
         <h2>Thévenin, Norton &amp; Max Power Transfer</h2>
-        <p>Independent and dependent-source test excitation (<i>R<sub>Th</sub> = v<sub>o</sub>/i<sub>o</sub></i>) plus live load power <i>P<sub>L</sub></i> vs. <i>R<sub>L</sub></i> curve plotting.</p>
+        <p>Independent and dependent-source test excitation (<i>R<sub>Th</sub> = v<sub>oc</sub> / i<sub>sc</sub></i>) plus live load power <i>P<sub>L</sub></i> vs. <i>R<sub>L</sub></i> curve plotting.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="dc_ch7_pt1_nodal_analysis.html">
       <div>
-        <span class="badge">DC Chapter 7 • Part 1</span>
-        <h2>Nodal Analysis &amp; Cramer’s Rule Solver</h2>
+        <span class="badge">DC Chapter 7 &bull; Part 1</span>
+        <h2>Nodal Analysis &amp; Cramer's Rule Solver</h2>
         <p>Conductance matrix (<b>Gv = i</b>) builder, dependent-source nodal equations, and step-by-step determinant (&Delta;, &Delta;<sub>1</sub>, &Delta;<sub>2</sub>, &Delta;<sub>3</sub>) solver.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
@@ -211,7 +163,7 @@
 
     <a class="card" href="dc_ch7_pt2_supernode_mesh.html">
       <div>
-        <span class="badge">DC Chapter 7 • Part 2</span>
+        <span class="badge">DC Chapter 7 &bull; Part 2</span>
         <h2>Supernodes &amp; Planar Mesh Analysis</h2>
         <p>Floating voltage source supernode KCL + constraint equations alongside clockwise mesh current matrix formulation.</p>
       </div>
@@ -220,7 +172,7 @@
 
     <a class="card" href="dc_ch7_pt3_supermesh_inspection.html">
       <div>
-        <span class="badge">DC Chapter 7 • Part 3</span>
+        <span class="badge">DC Chapter 7 &bull; Part 3</span>
         <h2>Supermesh &amp; Analysis by Inspection</h2>
         <p>Shared current-source supermesh KVL loops and direct symmetric matrix assembly by inspection.</p>
       </div>
@@ -233,16 +185,16 @@
   <div class="grid">
     <a class="card" href="opamps_pt1_comparator.html">
       <div>
-        <span class="badge opamp">Op-Amps • Part 1</span>
+        <span class="badge opamp">Op-Amps &bull; Part 1</span>
         <h2>Equivalent Circuit, Gain (dB) &amp; Comparators</h2>
-        <p>Open-loop gain in dB, LF411 saturation rails, CdS darkroom light detector alarm, and sinusoid-to-square-wave zero-crossing scope.</p>
+        <p>Open-loop gain in dB, LF411 saturation rails, CdS darkroom light detector alarm, and sinusoid-to-square zero-crossing scope.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="opamps_pt2_feedback_inverting.html">
       <div>
-        <span class="badge opamp">Op-Amps • Part 2</span>
+        <span class="badge opamp">Op-Amps &bull; Part 2</span>
         <h2>Negative Feedback &amp; Inverting Amplifier</h2>
         <p>Closed-loop gain <i>A = A<sub>ol</sub>/(1 + &beta;A<sub>ol</sub>)</i>, virtual ground verification, and AC inverting sinusoid saturation clipping scope.</p>
       </div>
@@ -251,7 +203,7 @@
 
     <a class="card" href="opamps_pt3_topologies_dac.html">
       <div>
-        <span class="badge opamp">Op-Amps • Part 3</span>
+        <span class="badge opamp">Op-Amps &bull; Part 3</span>
         <h2>Non-Inverting, Summing, Difference &amp; 4-Bit DAC</h2>
         <p>Voltage follower, 3-input weighted summer, common-mode rejection difference amplifier, and 4-bit binary-weighted R-2R/ladder DAC.</p>
       </div>
@@ -275,56 +227,56 @@
       <div>
         <span class="badge transient">Chapter 9</span>
         <h2>Inductors, Magnetic Energy &amp; RL Combinations</h2>
-        <p>Inductive voltage <i>v<sub>L</sub> = L di/dt</i> waveform differentiator, stored energy <i>w = &frac12;Li<sup>2</sup></i>, DC short-circuit behavior, and series/parallel <i>L<sub>eq</sub></i>.</p>
+        <p>Inductive voltage <i>v<sub>L</sub> = L di/dt</i> waveform differentiator, stored energy <i>w = &frac12;Li<sup>2</sup></i>, and series/parallel <i>L<sub>eq</sub></i>.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="fo_transients_1_lab.html">
       <div>
-        <span class="badge transient">First-Order Transients • Part 1</span>
+        <span class="badge transient">First-Order Transients &bull; Part 1</span>
         <h2>Source-Free RC &amp; RL Natural Response</h2>
-        <p>Time constant <i>&tau; = RC</i> and <i>&tau; = L/R</i> decay curves, 5&tau; settling markers, energy dissipation, and dependent-source Thévenin <i>R<sub>Th</sub></i>.</p>
+        <p>Time constants (<i>&tau; = RC</i>, <i>&tau; = L/R</i>), Thévenin <i>R<sub>eq</sub></i> reduction, dependent-source RL networks, and exponential energy dissipation.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="fo_transients_2_lab.html">
       <div>
-        <span class="badge transient">First-Order Transients • Part 2</span>
-        <h2>Step-Driven RC/RL &amp; LTspice <code>.tran</code> Workbench</h2>
-        <p>LTspice <code>.tran</code> / <code>.ic</code> setup, unit step/pulse/ramp singularity functions, and complete response <i>x(&infin;) + [x(0) &minus; x(&infin;)]e<sup>&minus;t/&tau;</sup></i>.</p>
+        <span class="badge transient">First-Order Transients &bull; Part 2</span>
+        <h2>Step Response &amp; LTspice <code>.tran</code> Workbench</h2>
+        <p>LTspice <code>.tran</code> / <code>.ic</code> setup, unit step/pulse singularity functions, and complete step-driven RC &amp; RL circuit responses.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
   </div>
 
-  <!-- SECTION 4: AC CIRCUITS & POWER -->
+  <!-- SECTION 4: AC CIRCUITS, PHASORS, RLC & AC POWER -->
   <h2 id="ac-circuits" class="section-title">4. AC Phasors, RLC Networks &amp; AC Power</h2>
   <div class="grid">
     <a class="card" href="ac_ch1_pt1_sinusoids_rms.html">
       <div>
-        <span class="badge ac">AC Chapter 1 • Part 1</span>
-        <h2>Sinusoids, RMS Equivalence &amp; Complex Numbers</h2>
-        <p>Amplitude/frequency/phase oscilloscope, RMS heating equivalence, Fourier harmonic synthesis, and rectangular &harr; polar complex arithmetic.</p>
+        <span class="badge ac">AC Chapter 1 &bull; Part 1</span>
+        <h2>Sinusoids, True RMS &amp; Fourier Harmonics</h2>
+        <p>DC-offset sinusoids, true RMS resistor power, graphical cosine/sine vector combiner, and square/triangle Fourier synthesis.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="ac_ch1_pt2_phasors.html">
       <div>
-        <span class="badge ac">AC Chapter 1 • Part 2</span>
-        <h2>Phasors &amp; Time/Frequency Transformations</h2>
-        <p>Rotating sinor vector projection, mixed sine/cosine phasor addition, and <i>R</i>, <i>j&omega;L</i>, and <i>1/(j&omega;C)</i> element phase-shift visualizer.</p>
+        <span class="badge ac">AC Chapter 1 &bull; Part 2</span>
+        <h2>Phasor Transformations &amp; R/L/C Phase</h2>
+        <p>Time-to-phasor cosine-reference conversion, tip-to-tail phasor addition, and ELI-the-ICE-man element V-I phase explorer.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="ac_ch1_pt3_impedance.html">
       <div>
-        <span class="badge ac">AC Chapter 1 • Part 3</span>
-        <h2>Impedance, Admittance &amp; AC KVL / KCL</h2>
-        <p>Frequency-dependent reactance <i>X<sub>L</sub>(&omega;)</i> &amp; <i>X<sub>C</sub>(&omega;)</i> sweep, rectangular/polar impedance combinations, and AC voltage division.</p>
+        <span class="badge ac">AC Chapter 1 &bull; Part 3</span>
+        <h2>Impedance (Z), Admittance (Y) &amp; AC Divider</h2>
+        <p>Complex impedance triangles, rectangular/polar admittance conversion (<i>Y = G + jB</i>), and phasor voltage divider diagrams.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
@@ -332,8 +284,8 @@
     <a class="card" href="ac_ch2_series_rlc.html">
       <div>
         <span class="badge ac">AC Chapter 2</span>
-        <h2>Series RLC Phasor Diagrams &amp; Crossover</h2>
-        <p>Series RLC impedance triangle, KVL phasor tip-to-tail polygon, and high-pass RC loudspeaker crossover frequency response.</p>
+        <h2>Series RLC, Phasor Polygons &amp; Crossover</h2>
+        <p>Series RLC resonance &amp; KVL phasor diagram, series RC time-domain waveforms, and loudspeaker tweeter high-pass crossover response.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
@@ -341,26 +293,26 @@
     <a class="card" href="ac_ch3_4_parallel_rlc.html">
       <div>
         <span class="badge ac">AC Chapters 3 &amp; 4</span>
-        <h2>Parallel &amp; Series-Parallel RLC Circuits</h2>
-        <p>Admittance phasor diagrams (<i>G</i>, <i>+jB<sub>C</sub></i>, <i>&minus;jB<sub>L</sub></i>), 3-branch series-parallel impedance reduction, and 3-stage RC ladder cascade.</p>
+        <h2>Parallel &amp; Series-Parallel RLC Networks</h2>
+        <p>Parallel admittance &amp; branch current phasors, series-parallel impedance reduction, and 3-stage RC phase-shift ladder attenuation.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="ac_ch7_p1_waveforms.html">
       <div>
-        <span class="badge ac">AC Chapter 7 • Part 1</span>
-        <h2>AC Power Waveforms &amp; Real / Reactive Power</h2>
-        <p>Instantaneous power <i>p(t) = v(t)i(t)</i> double-frequency ripple explorer and series RL/RC real (<i>P</i>), reactive (<i>Q</i>), and apparent (<i>S</i>) power solver.</p>
+        <span class="badge ac">AC Chapter 7 &bull; Part 1</span>
+        <h2>Instantaneous Power Waveforms &amp; P / Q / S</h2>
+        <p>Double-frequency instantaneous power <i>p(t) = v(t)i(t)</i> waveforms and series RL/RC real, reactive, and apparent power solver.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
 
     <a class="card" href="ac_ch7_p2_power_triangle.html">
       <div>
-        <span class="badge ac">AC Chapter 7 • Part 2</span>
+        <span class="badge ac">AC Chapter 7 &bull; Part 2</span>
         <h2>Power Triangle, PF Correction &amp; Efficiency</h2>
-        <p>Parallel RL power triangle analyzer and motor efficiency (<i>&eta;</i>) + parallel capacitor sizing for unity power factor correction.</p>
+        <p>Parallel RL power triangle and AC induction motor efficiency (<i>&eta;</i>) with unity power factor shunt capacitor sizing.</p>
       </div>
       <span class="launch">Launch Simulator &rarr;</span>
     </a>
@@ -368,8 +320,8 @@
 </main>
 
 <footer>
-  Prof. Ramki Kalyanaraman • Cañada College Engineering •
-  <a href="https://github.com/RKatCC/Circuits_ENGR260_Simulations" target="_blank" rel="noopener">GitHub Repository</a>
+  ENGR 260: Introduction to Electrical Circuits &bull; Cañada College Engineering &bull;
+  <a href="https://github.com/RKatCC/Circuits_ENGR260_Simulations" target="_blank">GitHub Repository</a>
 </footer>
 
 </body>
