@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — SPICE &amp; LTspice DC Operating Point (.op) &amp; Netlist Simulator</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.30rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    pre.spice-log { background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #cbd5e1; overflow-x: auto; line-height: 1.45; margin: 0; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — SPICE &amp; LTspice DC Operating Point (<code>.op</code>) &amp; Netlist Simulator</h1>
+      <div class="subtitle">Cañada College | Interactive SPICE Netlist Generator, Nodal Viewpoints &amp; Error Log Inspector</div>
+    </div>
+    <span class="badge" id="seedBadge">Session ID: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. SPICE Circuit &amp; Component Parameters</h2>
+      <div class="control-group">
+        <label>SPICE Schematic Preset</label>
+        <select id="modeSelect">
+          <option value="slide40">Module A: Multi-Source Nodal Circuit (Slide 40)</option>
+          <option value="ex2">Module B: Series Divider &amp; .op Log (Exercise 2, Slide 38)</option>
+          <option value="prefix">Module C: SPICE Prefix Decoder &amp; Ohm's Law Check (Slide 28)</option>
+        </select>
+      </div>
+
+      <div id="modA">
+        <div class="control-group">
+          <label>Left Voltage Source V<sub>1</sub> (V) <span class="val" id="v1AVal">120</span></label>
+          <input type="range" id="v1ASlider" min="10" max="200" step="5" value="120" />
+        </div>
+        <div class="control-group">
+          <label>Right Current Source I<sub>1</sub> (A) <span class="val" id="i1AVal">3.0</span></label>
+          <input type="range" id="i1ASlider" min="0" max="10" step="0.5" value="3" />
+        </div>
+        <div class="control-group">
+          <label>Resistor R<sub>1</sub> (Nodes 1–2, &Omega;) <span class="val" id="r1AVal">20</span></label>
+          <input type="range" id="r1ASlider" min="5" max="100" step="5" value="20" />
+        </div>
+        <div class="control-group">
+          <label>Resistor R<sub>2</sub> (Node 2–0, &Omega;) <span class="val" id="r2AVal">30</span></label>
+          <input type="range" id="r2ASlider" min="5" max="100" step="5" value="30" />
+        </div>
+        <div class="control-group">
+          <label>Resistor R<sub>3</sub> (Nodes 2–3, &Omega;) <span class="val" id="r3AVal">10</span></label>
+          <input type="range" id="r3ASlider" min="5" max="100" step="5" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Resistor R<sub>4</sub> (Node 3–0, &Omega;) <span class="val" id="r4AVal">40</span></label>
+          <input type="range" id="r4ASlider" min="5" max="100" step="5" value="40" />
+        </div>
+      </div>
+
+      <div id="modB" style="display:none;">
+        <div class="control-group">
+          <label>DC Supply V<sub>1</sub> (V) <span class="val" id="v1BVal">1.5</span></label>
+          <input type="range" id="v1BSlider" min="1.5" max="24" step="0.5" value="1.5" />
+        </div>
+        <div class="control-group">
+          <label>Series R<sub>1</sub> (&Omega;) <span class="val" id="r1BVal">10</span></label>
+          <input type="range" id="r1BSlider" min="5" max="100" step="5" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Series R<sub>2</sub> (&Omega;) <span class="val" id="r2BVal">10</span></label>
+          <input type="range" id="r2BSlider" min="5" max="100" step="5" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Series R<sub>3</sub> (&Omega;) <span class="val" id="r3BVal">10</span></label>
+          <input type="range" id="r3BSlider" min="5" max="100" step="5" value="10" />
+        </div>
+      </div>
+
+      <div id="modC" style="display:none;">
+        <div class="control-group">
+          <label>SPICE Prefix String (Case-Insensitive)</label>
+          <select id="prefixSelect">
+            <option value="1K,1e3">1K (1 Kilo = 1,000 Ω)</option>
+            <option value="1M,1e-3">1M (1 Milli = 0.001 Ω — Watch out!)</option>
+            <option value="1MEG,1e6">1MEG (1 Mega = 1,000,000 Ω)</option>
+            <option value="4.7U,4.7e-6">4.7U (4.7 Micro = 4.7 × 10⁻⁶ Ω)</option>
+            <option value="220N,220e-9">220N (220 Nano = 2.2 × 10⁻⁷ Ω)</option>
+            <option value="10G,1e10">10G (10 Giga = 10¹⁰ Ω)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Test Source V<sub>1</sub> (V) <span class="val" id="v1CVal">5.0</span></label>
+          <input type="range" id="v1CSlider" min="1" max="20" step="1" value="5" />
+        </div>
+      </div>
+
+      <button id="randBtn">Generate Randomized Validation Preset</button>
+      <div class="readout-box" id="readouts"></div>
+      <div class="note" id="moduleNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. LTspice Schematic Viewpoints &amp; Generated Netlist / <code>.op</code> Log</h2>
+      <canvas id="schemCanvas" height="255"></canvas>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+        <div>
+          <div style="font-size:0.84rem; font-weight:600; color:#38bdf8; margin-bottom:6px;">SPICE Input Netlist (<code>.cir</code>)</div>
+          <pre class="spice-log" id="netlistBox"></pre>
+        </div>
+        <div>
+          <div style="font-size:0.84rem; font-weight:600; color:#4ade80; margin-bottom:6px;">LTspice Operating Point Log (<code>.op</code>)</div>
+          <pre class="spice-log" id="oplogBox"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+  const modeSelect = document.getElementById('modeSelect');
+  const modA = document.getElementById('modA'), modB = document.getElementById('modB'), modC = document.getElementById('modC');
+  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
+  const netlistBox = document.getElementById('netlistBox'), oplogBox = document.getElementById('oplogBox');
+  const schemCanvas = document.getElementById('schemCanvas');
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
+  modeSelect.addEventListener('change', () => {
+    const m = modeSelect.value;
+    modA.style.display = m === 'slide40' ? 'block' : 'none';
+    modB.style.display = m === 'ex2' ? 'block' : 'none';
+    modC.style.display = m === 'prefix' ? 'block' : 'none';
+    update();
+  });
+
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const m = modeSelect.value;
+    if (m === 'slide40') {
+      document.getElementById('v1ASlider').value = (Math.floor(Math.random()*16)+4)*10;
+      document.getElementById('i1ASlider').value = (Math.floor(Math.random()*10)+1)*0.5;
+    } else if (m === 'ex2') {
+      document.getElementById('v1BSlider').value = (Math.floor(Math.random()*12)+3)*1.5;
+      document.getElementById('r1BSlider').value = (Math.floor(Math.random()*8)+1)*5;
+      document.getElementById('r2BSlider').value = (Math.floor(Math.random()*8)+1)*5;
+      document.getElementById('r3BSlider').value = (Math.floor(Math.random()*8)+1)*5;
+    } else {
+      document.getElementById('v1CSlider').value = Math.floor(Math.random()*15)+2;
+    }
+    update();
+  });
+
+  function update() {
+    const m = modeSelect.value;
+    schemCanvas.width = schemCanvas.clientWidth;
+    const ctx = schemCanvas.getContext('2d');
+    ctx.clearRect(0, 0, schemCanvas.width, schemCanvas.height);
+
+    if (m === 'slide40') {
+      const v1 = parseFloat(document.getElementById('v1ASlider').value);
+      const i1 = parseFloat(document.getElementById('i1ASlider').value);
+      const r1 = parseFloat(document.getElementById('r1ASlider').value);
+      const r2 = parseFloat(document.getElementById('r2ASlider').value);
+      const r3 = parseFloat(document.getElementById('r3ASlider').value);
+      const r4 = parseFloat(document.getElementById('r4ASlider').value);
+
+      document.getElementById('v1AVal').textContent = v1.toFixed(0);
+      document.getElementById('i1AVal').textContent = i1.toFixed(1);
+      document.getElementById('r1AVal').textContent = r1.toFixed(0);
+      document.getElementById('r2AVal').textContent = r2.toFixed(0);
+      document.getElementById('r3AVal').textContent = r3.toFixed(0);
+      document.getElementById('r4AVal').textContent = r4.toFixed(0);
+
+      // Exact 2x2 Nodal Matrix solution for Nodes 2 and 3
+      const g11 = (1/r1) + (1/r2) + (1/r3);
+      const g12 = -(1/r3);
+      const g21 = -(1/r3);
+      const g22 = (1/r3) + (1/r4);
+      const b1 = v1 / r1;
+      const b2 = i1;
+      const det = g11*g22 - g12*g21;
+      const vn1 = v1;
+      const vn2 = (b1*g22 - b2*g12) / det;
+      const vn3 = (g11*b2 - g21*b1) / det;
+
+      const ir1 = (vn1 - vn2) / r1;
+      const ir2 = vn2 / r2;
+      const ir3 = (vn2 - vn3) / r3;
+      const ir4 = vn3 / r4;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Node 1 Voltage V(1):</span><strong>${vn1.toFixed(4)} V</strong></div>
+        <div class="readout-row"><span>Node 2 Voltage V(2):</span><strong>${vn2.toFixed(4)} V</strong></div>
+        <div class="readout-row"><span>Node 3 Voltage V(3):</span><strong>${vn3.toFixed(4)} V</strong></div>
+        <div class="readout-row"><span>Branch I(R1) | I(R3):</span><strong>${ir1.toFixed(3)} A | ${ir3.toFixed(3)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Slide 40 Multi-Source Nodal Circuit:</strong> Reference node <strong>0 (GND)</strong> anchors the bottom rail; viewpoints display exact DC node voltages.`;
+
+      netlistBox.textContent = `* ENGR 260 Slide 40 Nodal Analysis\nV1 1 0 DC ${v1}\nR1 1 2 ${r1}\nR2 2 0 ${r2}\nR3 2 3 ${r3}\nR4 3 0 ${r4}\nI1 0 3 DC ${i1}\n.op\n.end`;
+      oplogBox.textContent = `Direct Newton iteration for .op succeeded.\n--- Operating Point ---\nV(1):   ${vn1.toFixed(4)}   voltage\nV(2):   ${vn2.toFixed(4)}   voltage\nV(3):   ${vn3.toFixed(4)}   voltage\nI(R1):  ${ir1.toFixed(4)}   device_current\nI(R2):  ${ir2.toFixed(4)}   device_current\nI(R3):  ${ir3.toFixed(4)}   device_current\nI(R4):  ${ir4.toFixed(4)}   device_current\nI(V1):  ${(-ir1).toFixed(4)}   device_current`;
+
+      // Draw schematic
+      const w = schemCanvas.width, x1 = w*0.14, x2 = w*0.42, x3 = w*0.68, x4 = w*0.88, yT = 65, yB = 205;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x1,yB); ctx.lineTo(x1,yT); ctx.lineTo(x4,yT); ctx.lineTo(x4,yB); ctx.lineTo(x1,yB);
+      ctx.moveTo(x2,yT); ctx.lineTo(x2,yB); ctx.moveTo(x3,yT); ctx.lineTo(x3,yB);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.arc(x1,135,20,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x4,135,20,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(`V1=${v1}V`, x1-24, 172); ctx.fillText(`I1=${i1}A`, x4-22, 172);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`R1=${r1}Ω`, (x1+x2)/2 - 22, yT-10);
+      ctx.fillText(`R2=${r2}Ω`, x2+8, 140);
+      ctx.fillText(`R3=${r3}Ω`, (x2+x3)/2 - 22, yT-10);
+      ctx.fillText(`R4=${r4}Ω`, x3+8, 140);
+
+      // Viewpoints
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`V(1)=${vn1.toFixed(2)}V`, x1-20, 35);
+      ctx.fillText(`V(2)=${vn2.toFixed(2)}V`, x2-28, 35);
+      ctx.fillText(`V(3)=${vn3.toFixed(2)}V`, x3-28, 35);
+      ctx.fillStyle = '#38bdf8'; ctx.fillText(`GND (Node 0)`, (x2+x3)/2 - 35, yB+22);
+
+    } else if (m === 'ex2') {
+      const v1 = parseFloat(document.getElementById('v1BSlider').value);
+      const r1 = parseFloat(document.getElementById('r1BSlider').value);
+      const r2 = parseFloat(document.getElementById('r2BSlider').value);
+      const r3 = parseFloat(document.getElementById('r3BSlider').value);
+
+      document.getElementById('v1BVal').textContent = v1.toFixed(1);
+      document.getElementById('r1BVal').textContent = r1.toFixed(0);
+      document.getElementById('r2BVal').textContent = r2.toFixed(0);
+      document.getElementById('r3BVal').textContent = r3.toFixed(0);
+
+      const rtot = r1 + r2 + r3;
+      const itot = v1 / rtot;
+      const vn1 = v1;
+      const vn2 = v1 - itot * r1;
+      const vn3 = itot * r3;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>V(n001) | V(n002) | V(n003):</span><strong>${vn1.toFixed(2)} V | ${vn2.toFixed(2)} V | ${vn3.toFixed(2)} V</strong></div>
+        <div class="readout-row"><span>Series Current I(R1)=I(R2)=I(R3):</span><strong>${itot.toFixed(4)} A</strong></div>
+        <div class="readout-row"><span>Source Current I(V1) (Passive Sign):</span><strong style="color:#fbbf24">${(-itot).toFixed(4)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Exercise 2 (Slides 38–39):</strong> Notice how <code>I(V1) = -I(R1)</code> because conventional current exits the positive terminal of <code>V1</code>.`;
+
+      netlistBox.textContent = `* Exercise 2 Series Resistors (Slide 38)\nV1 n001 0 DC ${v1}\nR1 n001 n002 ${r1}\nR2 n002 n003 ${r2}\nR3 n003 0 ${r3}\n.op\n.end`;
+      oplogBox.textContent = `--- Operating Point ---\nV(n001): ${vn1.toFixed(4)}   voltage\nV(n002): ${vn2.toFixed(4)}   voltage\nV(n003): ${vn3.toFixed(4)}   voltage\nI(R3):   ${itot.toFixed(4)}   device_current\nI(R2):   ${itot.toFixed(4)}   device_current\nI(R1):   ${itot.toFixed(4)}   device_current\nI(V1):  ${(-itot).toFixed(4)}   device_current`;
+
+      const w = schemCanvas.width, x1 = w*0.16, x2 = w*0.84, yT = 70, yB = 195;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(x1, yT, x2-x1, yB-yT);
+      ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.arc(x1,(yT+yB)/2,22,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`V1=${v1}V`, x1-24, (yT+yB)/2+4);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`R1=${r1}Ω`, x1 + (x2-x1)*0.18, yT-12);
+      ctx.fillText(`R2=${r2}Ω`, x1 + (x2-x1)*0.48, yT-12);
+      ctx.fillText(`R3=${r3}Ω`, x1 + (x2-x1)*0.78, yT-12);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`n001: ${vn1.toFixed(2)}V`, x1+10, yT+22);
+      ctx.fillText(`n002: ${vn2.toFixed(2)}V`, x1 + (x2-x1)*0.33, yT+22);
+      ctx.fillText(`n003: ${vn3.toFixed(2)}V`, x1 + (x2-x1)*0.63, yT+22);
+
+    } else {
+      const [pStr, pValStr] = document.getElementById('prefixSelect').value.split(',');
+      const rOhms = parseFloat(pValStr);
+      const v1 = parseFloat(document.getElementById('v1CSlider').value);
+      document.getElementById('v1CVal').textContent = v1.toFixed(1);
+      const iAmps = v1 / rOhms;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>SPICE Token Entered:</span><strong>${pStr}</strong></div>
+        <div class="readout-row"><span>Decoded Resistance in Ohms:</span><strong>${rOhms} &Omega;</strong></div>
+        <div class="readout-row"><span>Simulated Current I(R1) = V1 / R1:</span><strong>${iAmps.toExponential(4)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Case-Insensitive SPICE Prefixes (Slide 28):</strong> <code>M</code> = <code>m</code> = 10<sup>&minus;3</sup> (milli). Always use <code>MEG</code> for 10<sup>6</sup>.`;
+
+      netlistBox.textContent = `* Prefix Verification (Slide 28)\nV1 n001 0 DC ${v1}\nR1 n001 0 ${pStr}\n.op\n.end`;
+      oplogBox.textContent = `--- Operating Point ---\nV(n001): ${v1.toFixed(4)}   voltage\nI(R1):   ${iAmps.toExponential(4)}   device_current\nI(V1):  ${(-iAmps).toExponential(4)}   device_current`;
+
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`SPICE Prefix Decoder: "${pStr}"  →  ${rOhms} Ω`, 40, 80);
+      ctx.fillStyle = '#38bdf8'; ctx.font = '13px sans-serif';
+      ctx.fillText(`• T = 10¹² (tera)   • G = 10⁹ (giga)   • MEG = 10⁶ (mega)   • K = 10³ (kilo)`, 40, 130);
+      ctx.fillText(`• M = 10⁻³ (milli)  • U = 10⁻⁶ (micro) • N = 10⁻⁹ (nano)    • P = 10⁻¹² (pico)`, 40, 165);
+    }
+  }
+  update();
+</script>
+</body>
+</html>
