@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — AC Ch 7 (Part 1): Power Waveforms &amp; Real/Reactive Power</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: #020617; border-bottom: 1px solid var(--border);
+      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+    main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+    @media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 12px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
+    .control-group label span { color: var(--text); font-weight: 700; }
+    input[type="range"], select { width: 100%; accent-color: var(--accent); }
+    select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px; border-radius: 6px; }
+    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .metric .m-val { font-size: 1.05rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
+    canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
+    .formula-box {
+      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
+      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ENGR 260: AC Ch 7 (Part 1) — Power Waveforms &amp; P / Q / S</h1>
+    <p>Cañada College Engineering • Instantaneous Power p(t) = v(t)i(t) &amp; Series RL / RC Power Calculator</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('t1', this)">1. Instantaneous Power Waveforms</button>
+    <button class="tab-btn" onclick="switchTab('t2', this)">2. Series RL / RC Solver (Ex 7.1 &amp; 7.2)</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: INSTANTANEOUS WAVEFORMS -->
+  <section id="t1" class="tab-content active">
+    <div class="card">
+      <h2>Waveform Parameters</h2>
+      <div class="control-group">
+        <label>Voltage Peak (V<sub>p</sub>) <span id="l_vp">10 V</span></label>
+        <input type="range" id="i_vp" min="1" max="20" step="1" value="10" oninput="drawWave()">
+      </div>
+      <div class="control-group">
+        <label>Current Peak (I<sub>p</sub>) <span id="l_ip">2 A</span></label>
+        <input type="range" id="i_ip" min="1" max="10" step="1" value="2" oninput="drawWave()">
+      </div>
+      <div class="control-group">
+        <label>Phase Angle (&theta; = &theta;<sub>V</sub> &minus; &theta;<sub>I</sub>) <span id="l_th">45&deg;</span></label>
+        <input type="range" id="i_th" min="-90" max="90" step="5" value="45" oninput="drawWave()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Real Power (P<sub>avg</sub>)</div><div class="m-val" id="o_p1">7.07 W</div></div>
+        <div class="metric"><div class="m-label">Reactive Power (Q)</div><div class="m-val" id="o_q1" style="color:var(--warn);">7.07 VAR</div></div>
+        <div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s1" style="color:var(--accent);">10.00 VA</div></div>
+        <div class="metric"><div class="m-label">Power Factor</div><div class="m-val" id="o_pf1" style="color:var(--accent2);">0.707 Lag</div></div>
+      </div>
+      <div class="formula-box" id="f_w1">p(t) = 0.5·Vp·Ip·[cos(θ) + cos(2ωt - θ)]</div>
+    </div>
+    <div class="card">
+      <h2>v(t) [Red], i(t) [Green], and Instantaneous Power p(t) [Cyan]</h2>
+      <canvas id="c1" width="760" height="420"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 2: SERIES RL / RC SOLVER (EX 7.1 & 7.2) -->
+  <section id="t2" class="tab-content">
+    <div class="card">
+      <h2>Series RL / RC Circuit (Ex 7.1 &amp; 7.2)</h2>
+      <div class="control-group">
+        <label>Reactive Component Type</label>
+        <select id="i_type" onchange="drawCircuit()">
+          <option value="L">Inductor L (Example #7.1)</option>
+          <option value="C">Capacitor C (Example #7.2)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Source Peak (E<sub>peak</sub>) <span id="l_e2">10 Vp</span></label>
+        <input type="range" id="i_e2" min="2" max="50" step="1" value="10" oninput="drawCircuit()">
+      </div>
+      <div class="control-group">
+        <label>Frequency (f) <span id="l_f2">1.0 kHz</span></label>
+        <input type="range" id="i_f2" min="0.5" max="10" step="0.5" value="1.0" oninput="drawCircuit()">
+      </div>
+      <div class="control-group">
+        <label>Resistance (R) <span id="l_r2">10 &Omega;</span></label>
+        <input type="range" id="i_r2" min="2" max="50" step="1" value="10" oninput="drawCircuit()">
+      </div>
+      <div class="control-group" id="grp_l">
+        <label>Inductance (L) <span id="l_l2">1.0 mH</span></label>
+        <input type="range" id="i_l2" min="0.5" max="10" step="0.5" value="1.0" oninput="drawCircuit()">
+      </div>
+      <div class="control-group" id="grp_c" style="display:none;">
+        <label>Capacitance (C) <span id="l_c2">10 &mu;F</span></label>
+        <input type="range" id="i_c2" min="1" max="50" step="1" value="10" oninput="drawCircuit()">
+      </div>
+
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Real Power (P)</div><div class="m-val" id="o_p2">3.585 W</div></div>
+        <div class="metric"><div class="m-label">Reactive Power (Q)</div><div class="m-val" id="o_q2" style="color:var(--warn);">2.252 VAR</div></div>
+        <div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s2" style="color:var(--accent);">4.233 VA</div></div>
+        <div class="metric"><div class="m-label">RMS Current (I<sub>rms</sub>)</div><div class="m-val" id="o_i2" style="color:var(--accent2);">0.599 A</div></div>
+      </div>
+      <div class="formula-box" id="f_c2">Vrms = 7.071 V | X = 6.283 Ω | |Z| = 11.81 Ω</div>
+    </div>
+    <div class="card">
+      <h2>Series AC Circuit &amp; Element Power Breakdown</h2>
+      <canvas id="c2" width="760" height="420"></canvas>
+    </div>
+  </section>
+</main>
+
+<script>
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 't1') drawWave();
+    if (id === 't2') drawCircuit();
+  }
+
+  function drawWave() {
+    const vp = parseFloat(document.getElementById('i_vp').value);
+    const ip = parseFloat(document.getElementById('i_ip').value);
+    const th = parseFloat(document.getElementById('i_th').value);
+    const rad = (th * Math.PI) / 180;
+
+    document.getElementById('l_vp').textContent = `${vp} V`;
+    document.getElementById('l_ip').textContent = `${ip} A`;
+    document.getElementById('l_th').textContent = `${th}°`;
+
+    const S = 0.5 * vp * ip;
+    const P = S * Math.cos(rad);
+    const Q = S * Math.sin(rad);
+    const pf = Math.cos(rad);
+    const pfLabel = th === 0 ? '1.00 Unity' : `${pf.toFixed(3)} ${th > 0 ? 'Lag' : 'Lead'}`;
+
+    document.getElementById('o_p1').textContent = `${P.toFixed(2)} W`;
+    document.getElementById('o_q1').textContent = `${Math.abs(Q).toFixed(2)} VAR`;
+    document.getElementById('o_s1').textContent = `${S.toFixed(2)} VA`;
+    document.getElementById('o_pf1').textContent = pfLabel;
+
+    const canvas = document.getElementById('c1');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height, midY = H / 2;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(40, midY); ctx.lineTo(W - 20, midY); ctx.stroke();
+
+    const maxP = vp * ip;
+    const scaleY = (midY - 35) / Math.max(vp, ip, maxP * 0.65);
+
+    ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let x = 40; x <= W - 20; x++) {
+      const wt = ((x - 40) / (W - 60)) * 2 * Math.PI;
+      const y = midY - vp * Math.sin(wt) * scaleY;
+      x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let x = 40; x <= W - 20; x++) {
+      const wt = ((x - 40) / (W - 60)) * 2 * Math.PI;
+      const y = midY - ip * Math.sin(wt - rad) * scaleY;
+      x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath();
+    for (let x = 40; x <= W - 20; x++) {
+      const wt = ((x - 40) / (W - 60)) * 2 * Math.PI;
+      const p = (vp * Math.sin(wt)) * (ip * Math.sin(wt - rad));
+      const y = midY - p * (scaleY * 0.65);
+      x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    const yAvg = midY - P * (scaleY * 0.65);
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(40, yAvg); ctx.lineTo(W - 20, yAvg); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#f43f5e'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('v(t)', 50, 26);
+    ctx.fillStyle = '#10b981'; ctx.fillText('i(t)', 95, 26);
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('p(t) = v(t)·i(t)', 135, 26);
+    ctx.fillStyle = '#f59e0b'; ctx.fillText(`P_avg = ${P.toFixed(2)} W`, 255, 26);
+  }
+
+  function drawCircuit() {
+    const type = document.getElementById('i_type').value;
+    document.getElementById('grp_l').style.display = type === 'L' ? 'block' : 'none';
+    document.getElementById('grp_c').style.display = type === 'C' ? 'block' : 'none';
+
+    const ep = parseFloat(document.getElementById('i_e2').value);
+    const f = parseFloat(document.getElementById('i_f2').value) * 1e3;
+    const r = parseFloat(document.getElementById('i_r2').value);
+    const l = parseFloat(document.getElementById('i_l2').value) * 1e-3;
+    const c = parseFloat(document.getElementById('i_c2').value) * 1e-6;
+
+    document.getElementById('l_e2').textContent = `${ep} Vp`;
+    document.getElementById('l_f2').textContent = `${(f / 1e3).toFixed(1)} kHz`;
+    document.getElementById('l_r2').textContent = `${r} Ω`;
+    document.getElementById('l_l2').textContent = `${(l * 1e3).toFixed(1)} mH`;
+    document.getElementById('l_c2').textContent = `${(c * 1e6).toFixed(0)} μF`;
+
+    const X = type === 'L' ? 2 * Math.PI * f * l : 1 / (2 * Math.PI * f * c);
+    const Z = Math.hypot(r, X);
+    const vrms = ep / Math.sqrt(2);
+    const irms = vrms / Z;
+    const P = irms * irms * r;
+    const Q = irms * irms * X;
+    const S = vrms * irms;
+
+    document.getElementById('o_p2').textContent = `${P.toFixed(3)} W`;
+    document.getElementById('o_q2').textContent = `${Q.toFixed(3)} VAR`;
+    document.getElementById('o_s2').textContent = `${S.toFixed(3)} VA`;
+    document.getElementById('o_i2').textContent = `${irms.toFixed(3)} A`;
+    document.getElementById('f_c2').textContent = `Vrms = ${vrms.toFixed(3)} V | X = ${X.toFixed(2)} Ω | |Z| = ${Z.toFixed(2)} Ω`;
+
+    const canvas = document.getElementById('c2');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const maxVal = Math.max(S * 1.2, 1);
+    const bars = [
+      { label: 'Real Power P (W)', val: P, col: '#10b981', x: 140 },
+      { label: `Reactive Power Q_${type} (VAR)`, val: Q, col: '#f59e0b', x: 350 },
+      { label: 'Apparent Power S (VA)', val: S, col: '#38bdf8', x: 560 }
+    ];
+
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(80, 350); ctx.lineTo(680, 350); ctx.stroke();
+
+    bars.forEach(b => {
+      const bh = (b.val / maxVal) * 260;
+      ctx.fillStyle = b.col;
+      ctx.fillRect(b.x - 45, 350 - bh, 90, bh);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(b.val.toFixed(3), b.x, 340 - bh);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
+      ctx.fillText(b.label, b.x, 375);
+    });
+  }
+
+  drawWave();
+</script>
+</body>
+</html>
