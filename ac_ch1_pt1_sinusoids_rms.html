@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — AC Ch 1 (Pt 1): Sinusoids, RMS &amp; Fourier Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #f43f5e;
+      --accent3: #10b981;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: #020617; border-bottom: 1px solid var(--border);
+      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+    main { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+    @media (max-width: 860px) { .tab-content.active { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+    }
+    .card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; color: var(--muted); }
+    .control-group label span { color: var(--text); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select {
+      width: 100%; padding: 8px; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem;
+    }
+    .telemetry {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;
+    }
+    .metric {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    }
+    .metric .m-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+    .metric .m-val { font-size: 1.15rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
+    canvas {
+      width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block;
+    }
+    .formula-box {
+      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
+      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.95rem; color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>ENGR 260: AC Fundamentals Simulator (Ch 1 — Part 1)</h1>
+    <p>Cañada College Engineering • Sinusoids, RMS Power, Phasor Axes &amp; Fourier Series</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab1', this)">1. Waveform &amp; RMS</button>
+    <button class="tab-btn" onclick="switchTab('tab2', this)">2. Graphical Combiner</button>
+    <button class="tab-btn" onclick="switchTab('tab3', this)">3. Fourier Builder</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: WAVEFORM & RMS -->
+  <section id="tab1" class="tab-content active">
+    <div class="card">
+      <h2>Sinusoid Parameters</h2>
+      <div class="control-group">
+        <label>DC Offset (V<sub>DC</sub>) <span id="lbl_vdc">0.0 V</span></label>
+        <input type="range" id="in_vdc" min="-5" max="5" step="0.5" value="0" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Peak Amplitude (V<sub>m</sub>) <span id="lbl_vm">10.0 V</span></label>
+        <input type="range" id="in_vm" min="1" max="15" step="0.5" value="10" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Frequency (f) <span id="lbl_freq">100 Hz</span></label>
+        <input type="range" id="in_freq" min="50" max="500" step="50" value="100" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Phase Shift (&phi;) <span id="lbl_phi">0&deg;</span></label>
+        <input type="range" id="in_phi" min="-180" max="180" step="15" value="0" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Load Resistor (R) <span id="lbl_res">50 &Omega;</span></label>
+        <input type="range" id="in_res" min="10" max="200" step="10" value="50" oninput="drawTab1()">
+      </div>
+
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Period (T)</div><div class="m-val" id="out_period">10.00 ms</div></div>
+        <div class="metric"><div class="m-label">Angular (&omega;)</div><div class="m-val" id="out_omega">628.3 rad/s</div></div>
+        <div class="metric"><div class="m-label">V<sub>max</sub> / V<sub>min</sub></div><div class="m-val" id="out_peaks">+10 / -10 V</div></div>
+        <div class="metric"><div class="m-label">True RMS (V<sub>RMS</sub>)</div><div class="m-val" id="out_vrms">7.071 V</div></div>
+        <div class="metric" style="grid-column: span 2;">
+          <div class="m-label">Avg Resistor Power (P = V<sub>RMS</sub><sup>2</sup> / R)</div>
+          <div class="m-val" id="out_power" style="color: var(--warn);">1.000 W</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Oscilloscope View (Time Window: 0 to 20 ms)</h2>
+      <canvas id="canvas1" width="760" height="420"></canvas>
+      <div class="formula-box" id="eq_tab1">v(t) = 10.0 sin(2&pi;&middot;100t + 0&deg;) V</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: GRAPHICAL COMBINER -->
+  <section id="tab2" class="tab-content">
+    <div class="card">
+      <h2>A cos(&omega;t) + B sin(&omega;t)</h2>
+      <p style="font-size:0.85rem; color:var(--muted);">
+        Horizontal right = +cos(&omega;t)<br>
+        Vertical down = +sin(&omega;t)<br>
+        Angles measured counterclockwise (+)
+      </p>
+      <div class="control-group">
+        <label>Cosine Component (A) <span id="lbl_a">6</span></label>
+        <input type="range" id="in_a" min="-12" max="12" step="1" value="6" oninput="drawTab2()">
+      </div>
+      <div class="control-group">
+        <label>Sine Component (B) <span id="lbl_b">8</span></label>
+        <input type="range" id="in_b" min="-12" max="12" step="1" value="8" oninput="drawTab2()">
+      </div>
+
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Resultant C = &radic;(A<sup>2</sup>+B<sup>2</sup>)</div><div class="m-val" id="out_c">10.00</div></div>
+        <div class="metric"><div class="m-label">Angle &theta; = tan<sup>-1</sup>(B/A)</div><div class="m-val" id="out_theta">53.13&deg;</div></div>
+      </div>
+      <div class="formula-box" id="eq_tab2">10.00 cos(&omega;t - 53.13&deg;)</div>
+    </div>
+
+    <div class="card">
+      <h2>Graphical Vector Plane</h2>
+      <canvas id="canvas2" width="760" height="420"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 3: FOURIER BUILDER -->
+  <section id="tab3" class="tab-content">
+    <div class="card">
+      <h2>Fourier Harmonic Synthesis</h2>
+      <div class="control-group">
+        <label>Target Waveform</label>
