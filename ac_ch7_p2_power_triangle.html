@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — AC Ch 7 (Part 2): Power Triangle, PF Correction &amp; Efficiency</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: #020617; border-bottom: 1px solid var(--border);
+      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+    main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
+    @media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
+    .control-group label span { color: var(--text); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .metric .m-val { font-size: 1.05rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
+    canvas { width: 100%; height: 430px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
+    .formula-box {
+      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
+      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.84rem; color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ENGR 260: AC Ch 7 (Part 2) — Power Triangle, PF Correction &amp; Efficiency</h1>
+    <p>Cañada College Engineering • Parallel RL Power Triangle (Ex #7.3) &amp; Motor Efficiency + Unity PF Lab (Ex 7-4-1 &amp; 7-6)</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('p1', this)">1. Parallel RL Power Triangle (Ex #7.3)</button>
+    <button class="tab-btn" onclick="switchTab('p2', this)">2. Motor Efficiency &amp; Unity PF (Ex 7-4-1 &amp; 7-6)</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: PARALLEL RL POWER TRIANGLE (EX #7.3) -->
+  <section id="p1" class="tab-content active">
+    <div class="card">
+      <h2>Parallel RL Parameters (Ex #7.3)</h2>
+      <div class="control-group">
+        <label>Source RMS (E<sub>rms</sub>) <span id="l_e1">120 V</span></label>
+        <input type="range" id="i_e1" min="60" max="240" step="10" value="120" oninput="drawP1()">
+      </div>
+      <div class="control-group">
+        <label>Frequency (f) <span id="l_f1">60 Hz</span></label>
+        <input type="range" id="i_f1" min="50" max="400" step="10" value="60" oninput="drawP1()">
+      </div>
+      <div class="control-group">
+        <label>Parallel Resistor (R) <span id="l_r1">160 &Omega;</span></label>
+        <input type="range" id="i_r1" min="40" max="300" step="10" value="160" oninput="drawP1()">
+      </div>
+      <div class="control-group">
+        <label>Parallel Inductor (L) <span id="l_l1">150 mH</span></label>
+        <input type="range" id="i_l1" min="50" max="500" step="10" value="150" oninput="drawP1()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Real Power (P)</div><div class="m-val" id="o_p1">90.0 W</div></div>
+        <div class="metric"><div class="m-label">Reactive Power (Q<sub>L</sub>)</div><div class="m-val" id="o_q1" style="color:var(--warn);">254.6 VAR</div></div>
+        <div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s1" style="color:var(--accent);">270.1 VA</div></div>
+        <div class="metric"><div class="m-label">Power Factor</div><div class="m-val" id="o_pf1" style="color:var(--accent2);">0.333 Lag</div></div>
+      </div>
+      <div class="formula-box" id="f_p1">PF = cos(70.5°) = P / S = 0.333 lagging</div>
+    </div>
+    <div class="card">
+      <h2>Live Power Triangle (P, +jQ<sub>L</sub>, and Apparent Power S)</h2>
+      <canvas id="c1" width="760" height="430"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 2: MOTOR EFFICIENCY & UNITY PF CORRECTION (EX 7-4-1 & 7-6) -->
+  <section id="p2" class="tab-content">
+    <div class="card">
+      <h2>Motor &amp; PF Correction (Ex 7-4-1 &amp; 7-6)</h2>
+      <div class="control-group">
+        <label>Line Voltage (V<sub>rms</sub>) <span id="l_v2">120 V</span></label>
+        <input type="range" id="i_v2" min="110" max="240" step="10" value="120" oninput="drawP2()">
+      </div>
+      <div class="control-group">
+        <label>Mechanical Output (HP) <span id="l_hp2">1.2 HP</span></label>
+        <input type="range" id="i_hp2" min="0.5" max="5.0" step="0.1" value="1.2" oninput="drawP2()">
+      </div>
+      <div class="control-group">
+        <label>Motor Efficiency (&eta;) <span id="l_eff2">90%</span></label>
+        <input type="range" id="i_eff2" min="70" max="98" step="1" value="90" oninput="drawP2()">
+      </div>
+      <div class="control-group">
+        <label>Initial Lagging PF <span id="l_pf2">0.85</span></label>
+        <input type="range" id="i_pf2" min="0.60" max="0.99" step="0.01" value="0.85" oninput="drawP2()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s2">1170 VA</div></div>
+        <div class="metric"><div class="m-label">Correction Cap (C<sub>corr</sub>)</div><div class="m-val" id="o_c2" style="color:var(--warn);">113.5 &mu;F</div></div>
+        <div class="metric"><div class="m-label">Uncorrected I<sub>rms</sub></div><div class="m-val" id="o_iold2" style="color:var(--accent2);">9.75 A</div></div>
+        <div class="metric"><div class="m-label">Corrected I<sub>rms</sub> (PF=1)</div><div class="m-val" id="o_inew2" style="color:var(--accent);">8.29 A</div></div>
+      </div>
+      <div class="formula-box" id="f_p2">P_in = 994.3 W | Q_L = 616.2 VAR | Q_C = -616.2 VAR</div>
+    </div>
+    <div class="card">
+      <h2>Before vs. After Unity Power Factor Correction Triangle (60 Hz)</h2>
+      <canvas id="c2" width="760" height="430"></canvas>
+    </div>
+  </section>
+</main>
+
+<script>
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'p1') drawP1();
+    if (id === 'p2') drawP2();
+  }
+
+  function drawTriangle(ctx, W, H, P, QL, QC) {
+    ctx.clearRect(0, 0, W, H);
+    const ox = 110, oy = QC > 0 ? H * 0.56 : H - 70;
+    const maxDim = Math.max(P, QL, QC, 100);
+    const scX = (W - 220) / maxDim;
+    const scY = (QC > 0 ? 160 : 280) / maxDim;
+
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(60, oy); ctx.lineTo(W - 40, oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, 30); ctx.lineTo(ox, H - 30); ctx.stroke();
+
+    const xP = ox + P * scX;
+    const yQL = oy - QL * scY;
+
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(xP, oy); ctx.stroke();
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(`Real Power P = ${P.toFixed(1)} W`, ox + (P * scX) * 0.35, oy - 10);
+
+    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(xP, oy); ctx.lineTo(xP, yQL); ctx.stroke();
+    ctx.fillStyle = '#10b981';
+    ctx.fillText(`+Q_L = ${QL.toFixed(1)} VAR`, xP + 10, (oy + yQL) / 2);
+
+    const S = Math.hypot(P, QL);
+    ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(xP, yQL); ctx.stroke();
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillText(`S = ${S.toFixed(1)} VA`, ox + (P * scX) * 0.25, (oy + yQL) / 2 - 12);
+
+    if (QC > 0) {
+      const yQC = oy + QC * scY;
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(xP, oy); ctx.lineTo(xP, yQC); ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText(`-Q_C = -${QC.toFixed(1)} VAR (Cap)`, xP + 10, (oy + yQC) / 2);
+
+      ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(ox, oy + 7); ctx.lineTo(xP, oy + 7); ctx.stroke();
+      ctx.fillStyle = '#a855f7';
+      ctx.fillText(`After Unity PF: S_new = P = ${P.toFixed(1)} VA`, ox + (P * scX) * 0.25, oy + 26);
+    }
+  }
+
+  function drawP1() {
+    const e = parseFloat(document.getElementById('i_e1').value);
+    const f = parseFloat(document.getElementById('i_f1').value);
+    const r = parseFloat(document.getElementById('i_r1').value);
+    const l = parseFloat(document.getElementById('i_l1').value) * 1e-3;
+
+    document.getElementById('l_e1').textContent = `${e} V`;
+    document.getElementById('l_f1').textContent = `${f} Hz`;
+    document.getElementById('l_r1').textContent = `${r} Ω`;
+    document.getElementById('l_l1').textContent = `${(l * 1e3).toFixed(0)} mH`;
+
+    const xl = 2 * Math.PI * f * l;
+    const P = (e * e) / r;
+    const QL = (e * e) / xl;
+    const S = Math.hypot(P, QL);
+    const pf = P / S;
+    const deg = (Math.acos(pf) * 180) / Math.PI;
+
+    document.getElementById('o_p1').textContent = `${P.toFixed(1)} W`;
+    document.getElementById('o_q1').textContent = `${QL.toFixed(1)} VAR`;
+    document.getElementById('o_s1').textContent = `${S.toFixed(1)} VA`;
+    document.getElementById('o_pf1').textContent = `${pf.toFixed(3)} Lag`;
+    document.getElementById('f_p1').textContent = `PF = cos(${deg.toFixed(1)}°) = P / S = ${pf.toFixed(3)} lagging`;
+
+    const c = document.getElementById('c1');
+    drawTriangle(c.getContext('2d'), c.width, c.height, P, QL, 0);
+  }
+
+  function drawP2() {
+    const v = parseFloat(document.getElementById('i_v2').value);
+    const hp = parseFloat(document.getElementById('i_hp2').value);
+    const eff = parseFloat(document.getElementById('i_eff2').value) / 100;
+    const pf = parseFloat(document.getElementById('i_pf2').value);
+
+    document.getElementById('l_v2').textContent = `${v} V`;
+    document.getElementById('l_hp2').textContent = `${hp.toFixed(1)} HP`;
+    document.getElementById('l_eff2').textContent = `${(eff * 100).toFixed(0)}%`;
+    document.getElementById('l_pf2').textContent = `${pf.toFixed(2)}`;
+
+    const Pout = hp * 745.7;
+    const Pin = Pout / eff;
+    const S = Pin / pf;
+    const th = Math.acos(pf);
+    const QL = S * Math.sin(th);
+    const Iold = S / v;
+    const Inew = Pin / v;
+    const Xc = (v * v) / QL;
+    const C_uF = (1 / (2 * Math.PI * 60 * Xc)) * 1e6;
+
+    document.getElementById('o_s2').textContent = `${S.toFixed(1)} VA`;
+    document.getElementById('o_c2').textContent = `${C_uF.toFixed(1)} μF`;
+    document.getElementById('o_iold2').textContent = `${Iold.toFixed(2)} A`;
+    document.getElementById('o_inew2').textContent = `${Inew.toFixed(2)} A`;
+    document.getElementById('f_p2').textContent = `P_in = ${Pin.toFixed(1)} W | Q_L = ${QL.toFixed(1)} VAR | Q_C = -${QL.toFixed(1)} VAR`;
+
+    const c = document.getElementById('c2');
+    drawTriangle(c.getContext('2d'), c.width, c.height, Pin, QL, QL);
+  }
+
+  drawP1();
+</script>
+</body>
+</html>
