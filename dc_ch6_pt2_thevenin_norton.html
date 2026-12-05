@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — Ch 6 (Pt 2): Thévenin, Norton &amp; Maximum Power Transfer Simulator</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.30rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — Ch 6 (Pt 2): Thévenin, Norton &amp; Maximum Power Transfer Simulator</h1>
+      <div class="subtitle">Cañada College | Interactive Thévenin/Norton Reducer, Dependent Test Source &amp; P<sub>L</sub> vs. R<sub>L</sub> Analyzer</div>
+    </div>
+    <span class="badge" id="seedBadge">Session ID: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Theorem Module &amp; Circuit Controls</h2>
+      <div class="control-group">
+        <label>Analysis Mode</label>
+        <select id="modeSelect">
+          <option value="ex2">Module A: Thévenin &amp; Norton Equivalent (Example 2, Slide 24)</option>
+          <option value="ex3">Module B: Dependent-Source Test Source R_Th (Example 3, Slide 33)</option>
+          <option value="maxp">Module C: Maximum Power Transfer Curve (Exercise 5, Slides 46–51)</option>
+        </select>
+      </div>
+
+      <div id="modA">
+        <div class="control-group">
+          <label>Left Voltage Source V<sub>s</sub> (V) <span class="val" id="vsAVal">32.0</span></label>
+          <input type="range" id="vsASlider" min="8" max="60" step="2" value="32" />
+        </div>
+        <div class="control-group">
+          <label>Upward Current Source I<sub>s</sub> (A) <span class="val" id="isAVal">2.0</span></label>
+          <input type="range" id="isASlider" min="0" max="8" step="0.5" value="2" />
+        </div>
+        <div class="control-group">
+          <label>Resistor R<sub>1</sub> (&Omega;) <span class="val" id="r1AVal">4.0</span></label>
+          <input type="range" id="r1ASlider" min="2" max="20" step="1" value="4" />
+        </div>
+        <div class="control-group">
+          <label>Shunt Resistor R<sub>2</sub> (&Omega;) <span class="val" id="r2AVal">12.0</span></label>
+          <input type="range" id="r2ASlider" min="2" max="30" step="1" value="12" />
+        </div>
+        <div class="control-group">
+          <label>Series Output Resistor R<sub>3</sub> (&Omega;) <span class="val" id="r3AVal">1.0</span></label>
+          <input type="range" id="r3ASlider" min="0" max="10" step="1" value="1" />
+        </div>
+      </div>
+
+      <div id="modB" style="display:none;">
+        <div class="control-group">
+          <label>Independent Current Source I<sub>s</sub> (A) <span class="val" id="isBVal">5.0</span></label>
+          <input type="range" id="isBSlider" min="1" max="15" step="0.5" value="5" />
+        </div>
+        <div class="control-group">
+          <label>Dependent Voltage Source Gain &alpha; (&alpha; v<sub>x</sub>) <span class="val" id="alphaBVal">2.0</span></label>
+          <input type="range" id="alphaBSlider" min="0" max="5" step="0.5" value="2" />
+        </div>
+      </div>
+
+      <div id="modC" style="display:none;">
+        <div class="control-group">
+          <label>Thévenin Voltage V<sub>Th</sub> (V) <span class="val" id="vthCVal">30.0</span></label>
+          <input type="range" id="vthCSlider" min="5" max="60" step="1" value="30" />
+        </div>
+        <div class="control-group">
+          <label>Thévenin Resistance R<sub>Th</sub> (&Omega;) <span class="val" id="rthCVal">4.0</span></label>
+          <input type="range" id="rthCSlider" min="1" max="20" step="0.5" value="4" />
+        </div>
+        <div class="control-group">
+          <label>Variable Load Resistance R<sub>L</sub> (&Omega;) <span class="val" id="rlCVal">4.0</span></label>
+          <input type="range" id="rlCSlider" min="0" max="40" step="0.5" value="4" />
+        </div>
+      </div>
+
+      <button id="randBtn">Generate Randomized Validation Preset</button>
+      <div class="readout-box" id="readouts"></div>
+      <div class="note" id="moduleNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Equivalent Circuit Diagram &amp; Terminal Characteristic Curve</h2>
+      <canvas id="canvasTop" height="255"></canvas>
+      <canvas id="canvasBottom" height="245"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+  const modeSelect = document.getElementById('modeSelect');
+  const modA = document.getElementById('modA'), modB = document.getElementById('modB'), modC = document.getElementById('modC');
+  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
+  const canvasTop = document.getElementById('canvasTop'), canvasBottom = document.getElementById('canvasBottom');
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
+  modeSelect.addEventListener('change', () => {
+    const m = modeSelect.value;
+    modA.style.display = m === 'ex2' ? 'block' : 'none';
+    modB.style.display = m === 'ex3' ? 'block' : 'none';
+    modC.style.display = m === 'maxp' ? 'block' : 'none';
+    update();
+  });
+
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const m = modeSelect.value;
+    if (m === 'ex2') {
+      document.getElementById('vsASlider').value = (Math.floor(Math.random()*12)+4)*4;
+      document.getElementById('isASlider').value = (Math.floor(Math.random()*8)+1)*0.5;
+    } else if (m === 'ex3') {
+      document.getElementById('isBSlider').value = (Math.floor(Math.random()*10)+2)*1;
+      document.getElementById('alphaBSlider').value = (Math.floor(Math.random()*6)+1)*0.5;
+    } else {
+      const r = (Math.floor(Math.random()*10)+2)*1;
+      document.getElementById('vthCSlider').value = (Math.floor(Math.random()*10)+2)*4;
+      document.getElementById('rthCSlider').value = r;
+      document.getElementById('rlCSlider').value = r;
+    }
+    update();
+  });
+
+  function update() {
+    const m = modeSelect.value;
+    canvasTop.width = canvasTop.clientWidth;
+    canvasBottom.width = canvasBottom.clientWidth;
+    const ctx1 = canvasTop.getContext('2d'), ctx2 = canvasBottom.getContext('2d');
+    ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
+    ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
+
+    if (m === 'ex2') {
+      const vs = parseFloat(document.getElementById('vsASlider').value);
+      const isrc = parseFloat(document.getElementById('isASlider').value);
+      const r1 = parseFloat(document.getElementById('r1ASlider').value);
+      const r2 = parseFloat(document.getElementById('r2ASlider').value);
+      const r3 = parseFloat(document.getElementById('r3ASlider').value);
+
+      document.getElementById('vsAVal').textContent = vs.toFixed(1);
+      document.getElementById('isAVal').textContent = isrc.toFixed(1);
+      document.getElementById('r1AVal').textContent = r1.toFixed(1);
+      document.getElementById('r2AVal').textContent = r2.toFixed(1);
+      document.getElementById('r3AVal').textContent = r3.toFixed(1);
+
+      const rpar = (r1 * r2) / (r1 + r2);
+      const rth = rpar + r3;
+      const vth = (vs / r1 + isrc) * rpar;
+      const inort = vth / rth;
+      const pmax = (vth * vth) / (4 * rth);
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Thévenin Voltage V<sub>Th</sub> = v<sub>oc</sub>:</span><strong>${vth.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Thévenin / Norton Resistance R<sub>Th</sub> = R<sub>N</sub>:</span><strong>${rth.toFixed(3)} &Omega;</strong></div>
+        <div class="readout-row"><span>Norton Short-Circuit Current I<sub>N</sub> = i<sub>sc</sub>:</span><strong style="color:#fbbf24">${inort.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Max Power Available at R<sub>L</sub> = R<sub>Th</sub>:</span><strong>${pmax.toFixed(2)} W</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Case 1 Independent Network (Slides 24–29):</strong> R<sub>Th</sub> = (R<sub>1</sub> || R<sub>2</sub>) + R<sub>3</sub>; I<sub>N</sub> = V<sub>Th</sub> / R<sub>Th</sub>.`;
+
+      const w = canvasTop.width;
+      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
+      ctx1.strokeRect(50, 70, w*0.36, 125);
+      ctx1.strokeRect(w*0.54, 70, w*0.38, 125);
+      ctx1.beginPath(); ctx1.moveTo(w*0.73, 70); ctx1.lineTo(w*0.73, 195); ctx1.stroke();
+      ctx1.fillStyle = '#38bdf8'; ctx1.font = 'bold 13px sans-serif';
+      ctx1.fillText(`Thévenin Equivalent`, 55, 50);
+      ctx1.fillText(`Norton Equivalent`, w*0.54, 50);
+      ctx1.fillStyle = '#fbbf24';
+      ctx1.fillText(`VTh = ${vth.toFixed(2)} V`, 70, 125);
+      ctx1.fillText(`RTh = ${rth.toFixed(2)} Ω`, 70, 150);
+      ctx1.fillText(`IN = ${inort.toFixed(2)} A`, w*0.56, 125);
+      ctx1.fillText(`RN = ${rth.toFixed(2)} Ω`, w*0.75, 138);
+
+      // Terminal V-I load line
+      plotVILine(ctx2, canvasBottom.width, canvasBottom.height, vth, inort);
+
+    } else if (m === 'ex3') {
+      const isrc = parseFloat(document.getElementById('isBSlider').value);
+      const alpha = parseFloat(document.getElementById('alphaBSlider').value);
+      document.getElementById('isBVal').textContent = isrc.toFixed(1);
+      document.getElementById('alphaBVal').textContent = alpha.toFixed(1);
+
+      // Slide 33 circuit: 4 ohm (vx across it), 2 ohm top, 6 ohm right, 2 ohm output series, dependent V-source alpha*vx (+ on right, - on left).
+      // Nodal at node 1 (top of 4 ohm, voltage = vx) and node 2 (top of 6 ohm, voltage = v2 = vx + alpha*vx = (1+alpha)*vx):
+      // KCL supernode (1+2): vx/4 + v2/6 + (v2 - vo)/2 = isrc (with vo=0 open circuit for Vth, isrc=0 & vo=1V for Rth).
+      // For Vth (vo open -> no current in 2 ohm output): vx/4 + (1+alpha)*vx/6 = isrc => vx*(3 + 2*(1+alpha))/12 = isrc
+      const vx_oc = (12 * isrc) / (5 + 2 * alpha);
+      const vth = (1 + alpha) * vx_oc;
+
+      // For Rth (isrc = 0, apply vo = 1V at a-b):
+      // Current into node 2 from vo=1V is io = (1 - v2)/2.
+      // Supernode KCL: vx/4 + v2/6 = io = (1 - (1+alpha)*vx)/2 => vx*(1/4 + (1+alpha)/6 + (1+alpha)/2) = 0.5
+      const coeff = 0.25 + (2.0 / 3.0) * (1 + alpha);
+      const vx_test = 0.5 / coeff;
+      const v2_test = (1 + alpha) * vx_test;
+      const io = (1.0 - v2_test) / 2.0;
+      const rth = 1.0 / io;
+      const inort = vth / rth;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Test Source Excitation (v<sub>o</sub> = 1.0 V, I<sub>s</sub> = 0 A) i<sub>o</sub>:</span><strong>${io.toFixed(4)} A</strong></div>
+        <div class="readout-row"><span>Thévenin Resistance R<sub>Th</sub> = v<sub>o</sub> / i<sub>o</sub>:</span><strong style="color:#fbbf24">${rth.toFixed(3)} &Omega;</strong></div>
+        <div class="readout-row"><span>Open-Circuit Thévenin Voltage V<sub>Th</sub>:</span><strong>${vth.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Equivalent Norton Current I<sub>N</sub> = V<sub>Th</sub> / R<sub>Th</sub>:</span><strong>${inort.toFixed(3)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Case 2 Dependent Network (Slides 30–35):</strong> With &alpha; = 2.0 and I<sub>s</sub> = 5.0 A, R<sub>Th</sub> = 6.00 &Omega; and V<sub>Th</sub> = 20.00 V.`;
+
+      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
+      ctx1.fillText('Case 2 Test-Source Method (Independent Sources OFF, Dependent Source ACTIVE)', 25, 34);
+      ctx1.fillStyle = '#38bdf8'; ctx1.font = '13px sans-serif';
+      ctx1.fillText(`• Step 1 (Test Port a–b with vo = 1 V, Is = 0):  io = ${io.toFixed(4)} A  ⇒  RTh = vo / io = ${rth.toFixed(2)} Ω`, 35, 85);
+      ctx1.fillText(`• Step 2 (Restore Is = ${isrc} A, Port a–b Open):  vx = ${vx_oc.toFixed(2)} V  ⇒  VTh = (1+α)vx = ${vth.toFixed(2)} V`, 35, 125);
+      ctx1.fillStyle = '#4ade80';
+      ctx1.fillText(`• Resulting Equivalent:  VTh = ${vth.toFixed(2)} V in series with RTh = ${rth.toFixed(2)} Ω`, 35, 170);
+
+      plotVILine(ctx2, canvasBottom.width, canvasBottom.height, vth, inort);
+
+    } else {
+      const vth = parseFloat(document.getElementById('vthCSlider').value);
+      const rth = parseFloat(document.getElementById('rthCSlider').value);
+      const rl = parseFloat(document.getElementById('rlCSlider').value);
+
+      document.getElementById('vthCVal').textContent = vth.toFixed(1);
+      document.getElementById('rthCVal').textContent = rth.toFixed(1);
+      document.getElementById('rlCVal').textContent = rl.toFixed(1);
+
+      const il = vth / (rth + rl);
+      const vl = il * rl;
+      const pl = il * il * rl;
+      const pmax = (vth * vth) / (4 * rth);
+      const eff = (rl / (rth + rl)) * 100;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Load Current I<sub>L</sub> &amp; Voltage V<sub>L</sub>:</span><strong>${il.toFixed(3)} A | ${vl.toFixed(2)} V</strong></div>
+        <div class="readout-row"><span>Current Power Delivered to Load P<sub>L</sub>:</span><strong style="color:#fbbf24">${pl.toFixed(2)} W</strong></div>
+        <div class="readout-row"><span>Theoretical Maximum Power P<sub>max</sub> (at R<sub>L</sub>=R<sub>Th</sub>):</span><strong>${pmax.toFixed(2)} W</strong></div>
+        <div class="readout-row"><span>Power Transfer Efficiency &eta; = R<sub>L</sub>/(R<sub>Th</sub>+R<sub>L</sub>):</span><strong>${eff.toFixed(1)}%</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Maximum Power Transfer (Slides 46–51):</strong> Peak power occurs at <strong>R<sub>L</sub> = R<sub>Th</sub> = ${rth.toFixed(1)} &Omega;</strong>, where efficiency is exactly 50%.`;
+
+      // Top schematic
+      const w = canvasTop.width;
+      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
+      ctx1.strokeRect(90, 65, w - 180, 125);
+      ctx1.fillStyle = '#38bdf8'; ctx1.font = 'bold 13px sans-serif';
+      ctx1.fillText(`VTh = ${vth.toFixed(1)} V`, 110, 130);
+      ctx1.fillStyle = '#fbbf24';
+      ctx1.fillText(`RTh = ${rth.toFixed(1)} Ω`, w*0.42, 52);
+      ctx1.fillStyle = '#4ade80';
+      ctx1.fillText(`Variable Load RL = ${rl.toFixed(1)} Ω  (PL = ${pl.toFixed(2)} W)`, w - 310, 130);
+
+      // Bottom Power vs RL curve
+      const bw = canvasBottom.width, bh = canvasBottom.height, padL = 55, padB = 36, padT = 28, padR = 25;
+      const pw = bw - padL - padR, ph = bh - padT - padB;
+      const maxR = Math.max(40, rth * 3);
+      ctx2.strokeStyle = '#475569'; ctx2.lineWidth = 1.5;
+      ctx2.beginPath(); ctx2.moveTo(padL, padT); ctx2.lineTo(padL, padT+ph); ctx2.lineTo(padL+pw, padT+ph); ctx2.stroke();
+
+      ctx2.strokeStyle = '#38bdf8'; ctx2.lineWidth = 2.5;
+      ctx2.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const rVal = (i / 200) * maxR;
+        const pVal = Math.pow(vth / (rth + rVal), 2) * rVal;
+        const px = padL + (rVal / maxR) * pw;
+        const py = padT + ph - (pVal / (pmax * 1.15)) * ph;
+        if (i === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
+      }
+      ctx2.stroke();
+
+      // Peak marker
+      const pkX = padL + (rth / maxR) * pw;
+      const pkY = padT + ph - (pmax / (pmax * 1.15)) * ph;
+      ctx2.strokeStyle = '#fb7185'; ctx2.setLineDash([4,4]);
+      ctx2.beginPath(); ctx2.moveTo(pkX, pkY); ctx2.lineTo(pkX, padT+ph); ctx2.stroke();
+      ctx2.setLineDash([]);
+
+      // Current RL operating point
+      const curX = padL + (Math.min(rl, maxR) / maxR) * pw;
+      const curY = padT + ph - (pl / (pmax * 1.15)) * ph;
+      ctx2.fillStyle = '#fbbf24'; ctx2.beginPath(); ctx2.arc(curX, curY, 6, 0, 2*Math.PI); ctx2.fill();
+
+      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
+      ctx2.fillText(`Load Power PL vs. RL (Peak Pmax = ${pmax.toFixed(2)} W at RL = RTh = ${rth} Ω)`, padL, 18);
+      ctx2.fillStyle = '#94a3b8'; ctx2.fillText(`0 Ω`, padL-8, bh-12); ctx2.fillText(`RL (Ω)`, padL+pw-30, bh-12);
+    }
+  }
+
+  function plotVILine(ctx, bw, bh, vth, inort) {
+    const padL = 55, padB = 36, padT = 28, padR = 25;
+    const pw = bw - padL - padR, ph = bh - padT - padB;
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+ph); ctx.lineTo(padL+pw, padT+ph); ctx.stroke();
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(padL, padT + ph*0.15); ctx.lineTo(padL + pw*0.85, padT + ph); ctx.stroke();
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`Identical Terminal V–I Characteristic Line (V_oc = ${vth.toFixed(2)} V, I_sc = ${inort.toFixed(2)} A)`, padL, 18);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`V_oc = ${vth.toFixed(2)} V`, padL+8, padT + ph*0.15 - 6);
+    ctx.fillText(`I_sc = ${inort.toFixed(2)} A`, padL + pw*0.85 - 35, padT + ph - 8);
+  }
+  update();
+</script>
+</body>
+</html>
