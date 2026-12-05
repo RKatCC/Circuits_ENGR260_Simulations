@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — Ch 7 (Pt 3): Supermesh, Dependent Sources &amp; Inspection Simulator</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.30rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #e2e8f0; overflow-x: auto; margin: 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — Ch 7 (Pt 3): Supermesh, Dependent Sources &amp; Inspection Simulator</h1>
+      <div class="subtitle">Cañada College | Interactive Supermesh KVL/KCL Solver, LTspice Dependent Source Lab &amp; Inspection Matrix Builder</div>
+    </div>
+    <span class="badge" id="seedBadge">Session ID: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Analysis Mode &amp; Circuit Controls</h2>
+      <div class="control-group">
+        <label>Circuit Module</label>
+        <select id="modeSelect">
+          <option value="sm2">Module A: 2-Mesh Supermesh (Example 1, Slides 8–14)</option>
+          <option value="sm3">Module B: 3-Mesh Intersecting Supermesh (Ex. 2, Slides 15–16)</option>
+          <option value="cccs">Module C: Dependent CCCS Power &amp; LTspice (Ex. 4, Slides 26–33)</option>
+          <option value="insp">Module D: Nodal by Inspection Gv = i (Ex. 7-55, Slide 43)</option>
+        </select>
+      </div>
+
+      <div id="modA">
+        <div class="control-group">
+          <label>Left Voltage Source V<sub>1</sub> (V) <span class="val" id="v1AVal">20.0</span></label>
+          <input type="range" id="v1ASlider" min="5" max="40" step="1" value="20" />
+        </div>
+        <div class="control-group">
+          <label>Shared Upward Current Source I<sub>s</sub> (A) <span class="val" id="isAVal">6.0</span></label>
+          <input type="range" id="isASlider" min="1" max="12" step="0.5" value="6" />
+        </div>
+        <div class="control-group">
+          <label>Left Resistor R<sub>1</sub> (&Omega;) <span class="val" id="r1AVal">6.0</span></label>
+          <input type="range" id="r1ASlider" min="2" max="15" step="1" value="6" />
+        </div>
+        <div class="control-group">
+          <label>Top-Right Resistor R<sub>2</sub> (&Omega;) <span class="val" id="r2AVal">10.0</span></label>
+          <input type="range" id="r2ASlider" min="2" max="20" step="1" value="10" />
+        </div>
+        <div class="control-group">
+          <label>Right Resistor R<sub>3</sub> (&Omega;) <span class="val" id="r3AVal">4.0</span></label>
+          <input type="range" id="r3ASlider" min="1" max="15" step="1" value="4" />
+        </div>
+      </div>
+
+      <div id="modB" style="display:none;">
+        <div class="control-group">
+          <label>Left Voltage Source V<sub>1</sub> (V) <span class="val" id="v1BVal">100.0</span></label>
+          <input type="range" id="v1BSlider" min="40" max="160" step="10" value="100" />
+        </div>
+        <div class="control-group">
+          <label>Right Voltage Source V<sub>2</sub> (V) <span class="val" id="v2BVal">40.0</span></label>
+          <input type="range" id="v2BSlider" min="10" max="80" step="5" value="40" />
+        </div>
+        <div class="control-group">
+          <label>Independent Current Source I<sub>s</sub> (mA) <span class="val" id="isBVal">4.0</span></label>
+          <input type="range" id="isBSlider" min="1" max="10" step="0.5" value="4" />
+        </div>
+        <div class="control-group">
+          <label>Dependent Current Gain &alpha; (&alpha; i<sub>1</sub>) <span class="val" id="alphaBVal">2.0</span></label>
+          <input type="range" id="alphaBSlider" min="0.5" max="4" step="0.5" value="2" />
+        </div>
+      </div>
+
+      <div id="modC" style="display:none;">
+        <div class="control-group">
+          <label>Center Voltage Source V<sub>s</sub> (V) <span class="val" id="vsCVal">280.0</span></label>
+          <input type="range" id="vsCSlider" min="70" max="420" step="35" value="280" />
+        </div>
+        <div class="control-group">
+          <label>CCCS Gain &beta; (&beta; i<sub>o</sub>) <span class="val" id="betaCVal">0.5</span></label>
+          <input type="range" id="betaCSlider" min="0.2" max="1.0" step="0.1" value="0.5" />
+        </div>
+      </div>
+
+      <div id="modD" style="display:none;">
+        <div class="control-group">
+          <label>Node a Current Source I<sub>a</sub> (mA) <span class="val" id="iaDVal">2.0</span></label>
+          <input type="range" id="iaDSlider" min="0.5" max="6.0" step="0.5" value="2.0" />
+        </div>
+        <div class="control-group">
+          <label>Node b Current Source I<sub>b</sub> (mA) <span class="val" id="ibDVal">0.4</span></label>
+          <input type="range" id="ibDSlider" min="0.2" max="3.0" step="0.2" value="0.4" />
+        </div>
+      </div>
+
+      <button id="randBtn">Generate Randomized Validation Preset</button>
+      <div class="readout-box" id="readouts"></div>
+      <div class="note" id="moduleNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Circuit Diagram &amp; KVL/KCL / Inspection Matrix Output</h2>
+      <canvas id="netCanvas" height="260"></canvas>
+      <pre id="eqOutput"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+  const modeSelect = document.getElementById('modeSelect');
+  const panels = { sm2: document.getElementById('modA'), sm3: document.getElementById('modB'), cccs: document.getElementById('modC'), insp: document.getElementById('modD') };
+  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
+  const netCanvas = document.getElementById('netCanvas'), eqOutput = document.getElementById('eqOutput');
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
+  modeSelect.addEventListener('change', () => {
+    Object.keys(panels).forEach(k => panels[k].style.display = (k === modeSelect.value) ? 'block' : 'none');
+    update();
+  });
+
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const m = modeSelect.value;
+    if (m === 'sm2') {
+      document.getElementById('v1ASlider').value = (Math.floor(Math.random()*6)+2)*5;
+      document.getElementById('isASlider').value = Math.floor(Math.random()*8)+2;
+    } else if (m === 'sm3') {
+      document.getElementById('v1BSlider').value = (Math.floor(Math.random()*8)+5)*10;
+      document.getElementById('isBSlider').value = Math.floor(Math.random()*6)+2;
+    } else if (m === 'cccs') {
+      document.getElementById('vsCSlider').value = (Math.floor(Math.random()*6)+2)*70;
+    } else {
+      document.getElementById('iaDSlider').value = (Math.floor(Math.random()*8)+2)*0.5;
+    }
+    update();
+  });
+
+  function update() {
+    const m = modeSelect.value;
+    netCanvas.width = netCanvas.clientWidth;
+    const ctx = netCanvas.getContext('2d');
+    const w = netCanvas.width, h = netCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (m === 'sm2') {
+      const v1 = parseFloat(document.getElementById('v1ASlider').value);
+      const isrc = parseFloat(document.getElementById('isASlider').value);
+      const r1 = parseFloat(document.getElementById('r1ASlider').value);
+      const r2 = parseFloat(document.getElementById('r2ASlider').value);
+      const r3 = parseFloat(document.getElementById('r3ASlider').value);
+
+      document.getElementById('v1AVal').textContent = v1.toFixed(1);
+      document.getElementById('isAVal').textContent = isrc.toFixed(1);
+      document.getElementById('r1AVal').textContent = r1.toFixed(1);
+      document.getElementById('r2AVal').textContent = r2.toFixed(1);
+      document.getElementById('r3AVal').textContent = r3.toFixed(1);
+
+      // r1*i1 + (r2+r3)*i2 = v1; i2 = i1 + isrc => i1 = (v1 - (r2+r3)*isrc)/(r1+r2+r3)
+      const i1 = (v1 - (r2 + r3)*isrc) / (r1 + r2 + r3);
+      const i2 = i1 + isrc;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Clockwise Mesh 1 Current i<sub>1</sub>:</span><strong style="color:#fb7185">${i1.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Clockwise Mesh 2 Current i<sub>2</sub>:</span><strong style="color:#4ade80">${i2.toFixed(3)} A</strong></div>
+        <div class="readout-row"><span>Branch KCL Check (i<sub>2</sub> &minus; i<sub>1</sub>):</span><strong style="color:#fbbf24">${(i2 - i1).toFixed(3)} A = ${isrc.toFixed(1)} A</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Supermesh Rule (Slides 8–14):</strong> Exclude the shared current source and any resistor in series with it (2 &Omega;), write KVL around the merged outer supermesh, and pair with KCL at the branch node.`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(110, 50, w - 220, 165);
+      ctx.strokeStyle = '#fb7185'; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.ellipse(w*0.5, 132, 32, 92, 0, 0, 2*Math.PI); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`i1 = ${i1.toFixed(2)} A`, w*0.25, 138);
+      ctx.fillText(`i2 = ${i2.toFixed(2)} A`, w*0.64, 138);
+      ctx.fillStyle = '#fbbf24'; ctx.fillText(`V1 = ${v1} V`, 36, 138);
+      ctx.fillStyle = '#fb7185'; ctx.fillText(`Excluded Branch (Is = ${isrc} A ↑ + 2Ω)`, w*0.38, 236);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`R1=${r1}Ω`, w*0.28, 40);
+      ctx.fillText(`R2=${r2}Ω`, w*0.64, 40);
+      ctx.fillText(`R3=${r3}Ω`, w - 102, 138);
+
+      eqOutput.textContent =
+`SUPERMESH KVL & KCL EQUATIONS (Slides 12–14):
+1. Outer Supermesh KVL:  -${v1} + ${r1} i1 + (${r2}+${r3}) i2 = 0   =>  ${r1} i1 + ${r2+r3} i2 = ${v1}
+2. Branch Node KCL:      i2 = i1 + ${isrc}
+Solution:                i1 = ${i1.toFixed(4)} A,   i2 = ${i2.toFixed(4)} A`;
+
+    } else if (m === 'sm3') {
+      const v1 = parseFloat(document.getElementById('v1BSlider').value);
+      const v2 = parseFloat(document.getElementById('v2BSlider').value);
+      const isrc = parseFloat(document.getElementById('isBSlider').value);
+      const alpha = parseFloat(document.getElementById('alphaBSlider').value);
+
+      document.getElementById('v1BVal').textContent = v1.toFixed(1);
+      document.getElementById('v2BVal').textContent = v2.toFixed(1);
+      document.getElementById('isBVal').textContent = isrc.toFixed(1);
+      document.getElementById('alphaBVal').textContent = alpha.toFixed(1);
+
+      // Slide 15-16 (kOhm, mA, V):
+      // 4 i1 + 8 i2 + 2 i3 = v1 - v2
+      // i2 = i1 + isrc
+      // i3 = i2 - alpha*i1 = (1 - alpha)*i1 + isrc
+      // => [4 + 8 + 2*(1 - alpha)] i1 + (8 + 2)*isrc = v1 - v2
+      const coeff = 14.0 - 2.0 * alpha;
+      const i1 = (v1 - v2 - 10.0 * isrc) / coeff;
+      const i2 = i1 + isrc;
+      const i3 = i2 - alpha * i1;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Mesh 1 Current i<sub>1</sub>:</span><strong style="color:#fbbf24">${i1.toFixed(3)} mA</strong></div>
+        <div class="readout-row"><span>Mesh 2 Current i<sub>2</sub>:</span><strong style="color:#4ade80">${i2.toFixed(3)} mA</strong></div>
+        <div class="readout-row"><span>Mesh 3 Current i<sub>3</sub>:</span><strong style="color:#38bdf8">${i3.toFixed(3)} mA</strong></div>
+        <div class="readout-row"><span>Dependent CCCS (&alpha; i<sub>1</sub>):</span><strong>${(alpha*i1).toFixed(3)} mA</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Intersecting Supermeshes (Slides 15–16):</strong> Two shared current sources merge all 3 windows into one outer supermesh KVL loop plus 2 node KCL equations.`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(95, 55, w - 190, 155);
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`i1 = ${i1.toFixed(2)} mA`, w*0.18, 138);
+      ctx.fillText(`i2 = ${i2.toFixed(2)} mA`, w*0.44, 138);
+      ctx.fillText(`i3 = ${i3.toFixed(2)} mA`, w*0.70, 138);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`V1=${v1}V`, 24, 138);
+      ctx.fillText(`V2=${v2}V`, w - 85, 138);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`4 kΩ`, w*0.20, 44);
+      ctx.fillText(`8 kΩ`, w*0.46, 44);
+      ctx.fillText(`2 kΩ`, w*0.72, 44);
+
+      eqOutput.textContent =
+`3-MESH COMBINED SUPERMESH SYSTEM (Slide 16, units: kΩ, mA, V):
+1. Outer Supermesh KVL:  4 i1 + 8 i2 + 2 i3 = ${v1} - ${v2} = ${v1 - v2}
+2. Node A KCL:           i2 = i1 + ${isrc}
+3. Node B KCL:           i3 = i2 - ${alpha} i1
+Solution:                i1 = ${i1.toFixed(3)} mA,  i2 = ${i2.toFixed(3)} mA,  i3 = ${i3.toFixed(3)} mA`;
+
+    } else if (m === 'cccs') {
+      const vs = parseFloat(document.getElementById('vsCSlider').value);
+      const beta = parseFloat(document.getElementById('betaCSlider').value);
+      document.getElementById('vsCVal').textContent = vs.toFixed(1);
+      document.getElementById('betaCVal').textContent = beta.toFixed(1);
+
+      // Slide 26-32 circuit:
+      // Left node vL, center node = vs, right node vR, bottom = 0 V.
+      // Top CCCS = beta * io (from vL to vR), where io = vL / 1.
+      // KCL at vL: vL/1 + (vL - vs)/4 + beta*vL = 0 => (1.25 + beta)*vL = vs/4 => vL = vs / (5 + 4*beta)
+      // KCL at vR: vR/2 + (vR - vs)/8 = beta*vL => 0.625*vR = vs/8 + beta*vL => vR = (vs + 8*beta*vL)/5
+      const vL = vs / (5.0 + 4.0 * beta);
+      const io = vL / 1.0;
+      const vR = (vs + 8.0 * beta * vL) / 5.0;
+      const p1 = vL * vL / 1.0;
+      const p4 = Math.pow(vs - vL, 2) / 4.0;
+      const p8 = Math.pow(vs - vR, 2) / 8.0;
+      const p2 = vR * vR / 2.0;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Controlling Current i<sub>o</sub> (through Vzero):</span><strong style="color:#fbbf24">${io.toFixed(2)} A</strong></div>
+        <div class="readout-row"><span>Power in 1 &Omega; &amp; 4 &Omega; Resistors:</span><strong>${p1.toFixed(0)} W | ${p4.toFixed(0)} W</strong></div>
+        <div class="readout-row"><span>Power in 8 &Omega; &amp; 2 &Omega; Resistors:</span><strong>${p8.toFixed(0)} W | ${p2.toFixed(0)} W</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>LTspice CCCS Modeling (Slides 27–33):</strong> Insert a 0 V source (<code>Vzero</code>) in series with R<sub>1</sub> = 1 &Omega;, and set F1 Value to <code>Vzero ${beta}</code>.`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(110, 48, w - 220, 165);
+      ctx.beginPath(); ctx.moveTo(110, 115); ctx.lineTo(w - 110, 115); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w*0.5, 115); ctx.lineTo(w*0.5, 213); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`vL = ${vL.toFixed(1)} V`, 118, 104);
+      ctx.fillText(`Vs = ${vs} V`, w*0.46, 104);
+      ctx.fillText(`vR = ${vR.toFixed(1)} V`, w - 195, 104);
+      ctx.fillStyle = '#fbbf24'; ctx.fillText(`F1: ${beta}·io = ${(beta*io).toFixed(1)} A →`, w*0.42, 38);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`1Ω (io=${io.toFixed(1)}A)`, 24, 165);
+      ctx.fillText(`4Ω`, w*0.30, 132);
+      ctx.fillText(`8Ω`, w*0.66, 132);
+      ctx.fillText(`2Ω`, w - 98, 165);
+
+      eqOutput.textContent =
+`LTSPICE NETLIST & POWER BENCHMARK (Slides 26–33):
+V1 center 0 ${vs}
+Vzero left n1 0        ; 0 V dummy ammeter in series with R1
+R1 n1 0 1
+R3 left center 4
+R4 center right 8
+R2 right 0 2
+F1 left right Vzero ${beta}
+.op
+Results: io = ${io.toFixed(2)} A | P(1Ω)=${p1.toFixed(1)} W, P(4Ω)=${p4.toFixed(1)} W, P(8Ω)=${p8.toFixed(1)} W, P(2Ω)=${p2.toFixed(1)} W`;
+
+    } else {
+      const ia = parseFloat(document.getElementById('iaDSlider').value);
+      const ib = parseFloat(document.getElementById('ibDSlider').value);
+      document.getElementById('iaDVal').textContent = ia.toFixed(1);
+      document.getElementById('ibDVal').textContent = ib.toFixed(1);
+
+      // Slide 43: Gaa = 1/20 + 1/40 + 1/5 = 0.275 mS, Gab = -0.20 mS, Gbb = 1/5 + 1/3 = 0.53333 mS
+      const gaa = 0.275, gab = -0.20, gbb = 1.0/5.0 + 1.0/3.0;
+      const det = gaa*gbb - gab*gab;
+      const va = (ia*gbb - gab*ib) / det;
+      const vb = (gaa*ib - gab*ia) / det;
+      const vc = va * (25.0 / 40.0);
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Node a Voltage v<sub>a</sub>:</span><strong style="color:#fbbf24">${va.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Node b Voltage v<sub>b</sub>:</span><strong style="color:#4ade80">${vb.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Divider Node c Voltage v<sub>c</sub>:</span><strong style="color:#38bdf8">${vc.toFixed(3)} V</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Nodal by Inspection (Slides 35–38 &amp; 43):</strong> Diagonal G<sub>kk</sub> sums incident conductances (in mS); off-diagonal G<sub>kj</sub> is negative shared conductance (&minus;1/5 k&Omega; = &minus;0.20 mS).`;
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(120, 60, w - 240, 150);
+      ctx.beginPath(); ctx.moveTo(w*0.42, 60); ctx.lineTo(w*0.42, 210); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`Node a: va = ${va.toFixed(2)} V`, w*0.24, 48);
+      ctx.fillText(`Node b: vb = ${vb.toFixed(2)} V`, w*0.64, 48);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`Ia = ${ia} mA ↑`, 24, 140);
+      ctx.fillText(`Ib = ${ib} mA ↑`, w - 106, 140);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(`20kΩ`, 128, 140);
+      ctx.fillText(`15k+25k (vc=${vc.toFixed(2)}V)`, w*0.42 + 8, 140);
+      ctx.fillText(`5kΩ`, w*0.54, 48);
+      ctx.fillText(`3kΩ`, w - 155, 140);
+
+      eqOutput.textContent =
+`NODAL ANALYSIS BY INSPECTION: G * v = i (Slides 38 & 43, units: mS, V, mA)
+[ 1/20 + 1/40 + 1/5      -1/5   ] [ va ]   [ ${ia.toFixed(2)} ]
+[       -1/5          1/5 + 1/3 ] [ vb ] = [ ${ib.toFixed(2)} ]
+
+[  0.2750   -0.2000 ] [ va ]   [ ${ia.toFixed(2)} ]
+[ -0.2000    0.5333 ] [ vb ] = [ ${ib.toFixed(2)} ]  =>  va = ${va.toFixed(3)} V,  vb = ${vb.toFixed(3)} V`;
+    }
+  }
+  update();
+</script>
+</body>
+</html>
