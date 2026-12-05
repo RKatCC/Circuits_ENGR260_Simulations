@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — Op-Amps (Pt 1): Equivalent Model &amp; Comparator Simulator</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { font-size: 1.32rem; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
+    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button:hover { background: #0369a1; }
+    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
+    .readout-row:last-child { border-bottom: none; }
+    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
+    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #e2e8f0; overflow-x: auto; margin: 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ENGR 260 — Op-Amps (Pt 1): Equivalent Circuit &amp; Voltage Comparator Lab</h1>
+      <div class="subtitle">Cañada College | Open-Loop Gain in dB, Saturation Transfer Curve, CdS Light Detector &amp; LTspice Frequency Counter</div>
+    </div>
+    <span class="badge" id="seedBadge">Session ID: --</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Op-Amp Application Module</h2>
+      <div class="control-group">
+        <label>Select Circuit Module</label>
+        <select id="modeSelect">
+          <option value="eq">Module A: Op-Amp Equivalent Circuit (Group Ex. #1, Slide 19)</option>
+          <option value="comp">Module B: LF411 Voltage Comparator (Ex. 2, Slides 20–21)</option>
+          <option value="cds">Module C: Darkroom CdS Light Detector (Ex. 3, Slides 22–23)</option>
+          <option value="freq">Module D: Frequency Counter Waveform Lab (Ex. 2.3.2, Slide 25)</option>
+        </select>
+      </div>
+
+      <div id="modA">
+        <div class="control-group">
+          <label>Open-Loop Gain A (in thousands) <span class="val" id="gainAVal">80 k</span></label>
+          <input type="range" id="gainASlider" min="10" max="500" step="10" value="80" />
+        </div>
+        <div class="control-group">
+          <label>Input Resistance R<sub>i</sub> (M&Omega;) <span class="val" id="riAVal">1.5</span></label>
+          <input type="range" id="riASlider" min="0.5" max="10" step="0.5" value="1.5" />
+        </div>
+        <div class="control-group">
+          <label>Output Resistance R<sub>o</sub> (&Omega;) <span class="val" id="roAVal">60</span></label>
+          <input type="range" id="roASlider" min="10" max="200" step="5" value="60" />
+        </div>
+        <div class="control-group">
+          <label>Differential Input v<sub>d</sub> (&mu;V) <span class="val" id="vdAVal">50</span></label>
+          <input type="range" id="vdASlider" min="-150" max="150" step="5" value="50" />
+        </div>
+      </div>
+
+      <div id="modB" style="display:none;">
+        <div class="control-group">
+          <label>Non-Inverting Input V<sub>in+</sub> (V) <span class="val" id="vpBVal">+0.10</span></label>
+          <input type="range" id="vpBSlider" min="-2.0" max="2.0" step="0.05" value="0.10" />
+        </div>
+        <div class="control-group">
+          <label>Inverting Reference V<sub>in&minus;</sub> (V) <span class="val" id="vnBVal">0.00</span></label>
+          <input type="range" id="vnBSlider" min="-2.0" max="2.0" step="0.05" value="0.00" />
+        </div>
+        <div class="control-group">
+          <label>LF411 Saturation Swing &plusmn;V<sub>sat</sub> (V) <span class="val" id="vsatBVal">13.5</span></label>
+          <input type="range" id="vsatBSlider" min="10.0" max="15.0" step="0.5" value="13.5" />
+        </div>
+      </div>
+
+      <div id="modC" style="display:none;">
+        <div class="control-group">
+          <label>CdS Cell Resistance R<sub>CdS</sub> (k&Omega;) <span class="val" id="rcdsCVal">140</span></label>
+          <input type="range" id="rcdsCSlider" min="10" max="1000" step="5" value="140" />
+        </div>
+        <div class="control-group">
+          <label>Inverting Threshold V<sub>in&minus;</sub> (V) <span class="val" id="vrefCVal">1.0</span></label>
+          <input type="range" id="vrefCSlider" min="0.5" max="5.0" step="0.25" value="1.0" />
+        </div>
+        <div class="control-group">
+          <label>Bottom Divider Resistor R<sub>bot</sub> (k&Omega;) <span class="val" id="rbotCVal">10</span></label>
+          <input type="range" id="rbotCSlider" min="5" max="50" step="5" value="10" />
+        </div>
+      </div>
+
+      <div id="modD" style="display:none;">
+        <div class="control-group">
+          <label>Reference Voltage V<sub>in&minus;</sub> (V) <span class="val" id="vrefDVal">+0.50</span></label>
+          <input type="range" id="vrefDSlider" min="-1.2" max="1.2" step="0.1" value="0.5" />
+        </div>
+        <div class="control-group">
+          <label>Sinusoid Peak Amplitude V<sub>p</sub> (V) <span class="val" id="vpDVal">1.0</span></label>
+          <input type="range" id="vpDSlider" min="0.5" max="3.0" step="0.5" value="1.0" />
+        </div>
+        <div class="control-group">
+          <label>Supply Rail &plusmn;V<sub>CC</sub> (V) <span class="val" id="vccDVal">15.0</span></label>
+          <input type="range" id="vccDSlider" min="5" max="15" step="5" value="15" />
+        </div>
+      </div>
+
+      <button id="randBtn">Generate Randomized Validation Preset</button>
+      <div class="readout-box" id="readouts"></div>
+      <div class="note" id="moduleNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Transfer Characteristic / Waveform Scope &amp; Analysis</h2>
+      <canvas id="scopeCanvas" height="270"></canvas>
+      <pre id="eqOutput"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  const seed = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+  const modeSelect = document.getElementById('modeSelect');
+  const panels = { eq: document.getElementById('modA'), comp: document.getElementById('modB'), cds: document.getElementById('modC'), freq: document.getElementById('modD') };
+  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
+  const scopeCanvas = document.getElementById('scopeCanvas'), eqOutput = document.getElementById('eqOutput');
+
+  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
+  modeSelect.addEventListener('change', () => {
+    Object.keys(panels).forEach(k => panels[k].style.display = (k === modeSelect.value) ? 'block' : 'none');
+    update();
+  });
+
+  document.getElementById('randBtn').addEventListener('click', () => {
+    const m = modeSelect.value;
+    if (m === 'eq') {
+      document.getElementById('gainASlider').value = (Math.floor(Math.random()*15)+2)*20;
+    } else if (m === 'comp') {
+      document.getElementById('vpBSlider').value = ((Math.floor(Math.random()*20)-10)*0.1).toFixed(2);
+    } else if (m === 'cds') {
+      document.getElementById('rcdsCSlider').value = (Math.floor(Math.random()*30)+4)*10;
+    } else {
+      document.getElementById('vrefDSlider').value = ((Math.floor(Math.random()*10)-5)*0.2).toFixed(1);
+    }
+    update();
+  });
+
+  function update() {
+    const m = modeSelect.value;
+    scopeCanvas.width = scopeCanvas.clientWidth;
+    const ctx = scopeCanvas.getContext('2d');
+    const w = scopeCanvas.width, h = scopeCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (m === 'eq') {
+      const gainK = parseFloat(document.getElementById('gainASlider').value);
+      const A = gainK * 1000.0;
+      const ri = parseFloat(document.getElementById('riASlider').value);
+      const ro = parseFloat(document.getElementById('roASlider').value);
+      const vd_uv = parseFloat(document.getElementById('vdASlider').value);
+      document.getElementById('gainAVal').textContent = `${gainK} k`;
+      document.getElementById('riAVal').textContent = ri.toFixed(1);
+      document.getElementById('roAVal').textContent = ro.toFixed(0);
+      document.getElementById('vdAVal').textContent = vd_uv.toFixed(0);
+
+      const adb = 20.0 * Math.log10(A);
+      const vopen = A * vd_uv * 1e-6;
+      const vsat = 13.5;
+      const vout = Math.max(-vsat, Math.min(vsat, vopen));
+      const i_in_pa = (vd_uv * 1e-6) / (ri * 1e6) * 1e12;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Open-Loop Gain A<sub>dB</sub> = 20 log<sub>10</sub>(A):</span><strong style="color:#fbbf24">${adb.toFixed(2)} dB</strong></div>
+        <div class="readout-row"><span>Ideal Unclamped Output A&middot;v<sub>d</sub>:</span><strong>${vopen.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Clamped Output V<sub>out</sub> (&plusmn;13.5 V rail):</span><strong style="color:#4ade80">${vout.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Input Current i<sub>in</sub> = v<sub>d</sub> / R<sub>i</sub>:</span><strong>${i_in_pa.toFixed(2)} pA</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Equivalent Model (Slides 12–19 &amp; 31):</strong> Input draws negligible current (pA) across R<sub>i</sub>, while the output VCVS produces A(V<sub>in+</sub> &minus; V<sub>in&minus;</sub>) in series with R<sub>o</sub>.`;
+
+      // Draw Vout vs vd transfer curve (Slide 17)
+      const cx = w * 0.5, cy = h * 0.5;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(w - 40, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, h - 25); ctx.stroke();
+
+      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(60, cy + 80);
+      ctx.lineTo(cx - 45, cy + 80);
+      ctx.lineTo(cx + 45, cy - 80);
+      ctx.lineTo(w - 60, cy - 80);
+      ctx.stroke();
+
+      // Operating point dot
+      const px = cx + Math.max(-180, Math.min(180, (vopen / vsat) * 45));
+      const py = cy - (vout / vsat) * 80;
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, 2*Math.PI); ctx.fill();
+
+      ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
+      ctx.fillText('+Vsat (+13.5 V)', cx + 10, cy - 86);
+      ctx.fillText('−Vsat (−13.5 V)', cx - 105, cy + 96);
+      ctx.fillText('vd = Vin+ − Vin−', w - 135, cy - 8);
+
+      eqOutput.textContent =
+`OP-AMP EQUIVALENT CIRCUIT & dB GAIN (Group Exercise #1, Slides 19 & 31):
+A = ${A.toLocaleString()}   =>   A_dB = 20 * log10(${A.toLocaleString()}) = ${adb.toFixed(2)} dB
+Ri = ${ri.toFixed(1)} MΩ,   Ro = ${ro} Ω
+v_d = ${vd_uv} μV   =>   V_out = clamp(A * v_d, -13.5 V, +13.5 V) = ${vout.toFixed(3)} V`;
+
+    } else if (m === 'comp') {
+      const vp = parseFloat(document.getElementById('vpBSlider').value);
+      const vn = parseFloat(document.getElementById('vnBSlider').value);
+      const vsat = parseFloat(document.getElementById('vsatBSlider').value);
+      document.getElementById('vpBVal').textContent = (vp >= 0 ? '+' : '') + vp.toFixed(2);
+      document.getElementById('vnBVal').textContent = (vn >= 0 ? '+' : '') + vn.toFixed(2);
+      document.getElementById('vsatBVal').textContent = vsat.toFixed(1);
+
+      const Av = 200000;
+      const vd = vp - vn;
+      const raw = Av * vd;
+      const vout = Math.max(-vsat, Math.min(vsat, raw));
+      const regime = raw > vsat ? 'POSITIVE SATURATION (+Vsat)' : (raw < -vsat ? 'NEGATIVE SATURATION (−Vsat)' : 'LINEAR REGION');
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Differential Voltage v<sub>d</sub> = V<sub>in+</sub> &minus; V<sub>in&minus;</sub>:</span><strong style="color:#fbbf24">${vd.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>LF411 Output Voltage V<sub>out</sub>:</span><strong style="color:#4ade80">${vout >= 0 ? '+' : ''}${vout.toFixed(2)} V</strong></div>
+        <div class="readout-row"><span>Operating Regime:</span><strong style="color:#38bdf8">${regime}</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Voltage Comparator (Exercise 2, Slides 20–21):</strong> When V<sub>in+</sub> &gt; V<sub>in&minus;</sub>, V<sub>out</sub> = +V<sub>sat</sub>; when V<sub>in+</sub> &lt; V<sub>in&minus;</sub>, V<sub>out</sub> = &minus;V<sub>sat</sub>.`;
+
+      // Bar visual comparing Vin+, Vin-, and Vout
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(60, 40, w - 120, 190);
+      const bar = (x, label, val, maxV, col) => {
+        const mid = 145;
+        const bh = (val / maxV) * 85;
+        ctx.fillStyle = col;
+        ctx.fillRect(x, bh >= 0 ? mid - bh : mid, 80, Math.abs(bh));
+        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(label, x, 30);
+        ctx.fillText(`${val >= 0 ? '+' : ''}${val.toFixed(2)} V`, x, 248);
+      };
+      ctx.strokeStyle = '#64748b'; ctx.beginPath(); ctx.moveTo(60, 145); ctx.lineTo(w - 60, 145); ctx.stroke();
+      bar(w*0.20, 'Vin+ (Non-Inv)', vp, 2.0, '#38bdf8');
+      bar(w*0.45, 'Vin− (Ref)', vn, 2.0, '#fbbf24');
+      bar(w*0.70, 'Vout (LF411)', vout, 15.0, vout >= 0 ? '#4ade80' : '#fb7185');
+
+      eqOutput.textContent =
+`LF411 VOLTAGE COMPARATOR ANALYSIS (Exercise 2, Slides 20–21):
+V_in+ = ${vp.toFixed(2)} V,   V_in- = ${vn.toFixed(2)} V   =>   v_d = ${vd.toFixed(3)} V
+Ideal A_v * v_d = 200,000 * (${vd.toFixed(3)}) = ${raw.toFixed(1)} V
+Practical LF411 Swing (±${vsat.toFixed(1)} V):   V_out = ${vout >= 0 ? '+' : ''}${vout.toFixed(2)} V  [${regime}]`;
+
+    } else if (m === 'cds') {
+      const rcds = parseFloat(document.getElementById('rcdsCSlider').value);
+      const vref = parseFloat(document.getElementById('vrefCSlider').value);
+      const rbot = parseFloat(document.getElementById('rbotCSlider').value);
+      document.getElementById('rcdsCVal').textContent = `${rcds.toFixed(0)} kΩ`;
+      document.getElementById('vrefCVal').textContent = `${vref.toFixed(2)} V`;
+      document.getElementById('rbotCVal').textContent = `${rbot.toFixed(0)} kΩ`;
+
+      const Av = 200000, vsat = 13.5, vcc = 15.0;
+      const vinp = vcc * (rbot / (rcds + rbot));
+      const vout = Math.max(-vsat, Math.min(vsat, Av * (vinp - vref)));
+      const vinp_crit = vref + vsat / Av;
+      const rcrit = rbot * (vcc / vinp_crit - 1.0);
+      const alarm = vout >= vsat - 0.01;
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Divider Voltage V<sub>in+</sub>:</span><strong style="color:#38bdf8">${vinp.toFixed(3)} V</strong></div>
+        <div class="readout-row"><span>Threshold R<sub>CdS</sub> (for V<sub>out</sub> = +13.5 V):</span><strong style="color:#fbbf24">${rcrit.toFixed(2)} k&Omega;</strong></div>
+        <div class="readout-row"><span>Comparator Output V<sub>out</sub>:</span><strong style="color:${alarm ? '#fb7185' : '#4ade80'}">${vout >= 0 ? '+' : ''}${vout.toFixed(2)} V (${alarm ? 'ALARM ON!' : 'DARK / OFF'})</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>Darkroom Light Detector (Exercise 3, Slides 22–23):</strong> Brighter light reduces R<sub>CdS</sub>; once R<sub>CdS</sub> &le; ${rcrit.toFixed(1)} k&Omega;, V<sub>in+</sub> exceeds V<sub>in&minus;</sub> and triggers +13.5 V.`;
+
+      // Plot Vin+ vs R_CdS curve
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(55, 25, w - 95, 200);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const r = 10 + (i / 100) * 990;
+        const v = vcc * (rbot / (r + rbot));
+        const px = 55 + (i / 100) * (w - 95);
+        const py = 225 - Math.min(1, v / 8.0) * 200;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Vref horizontal line
+      const yref = 225 - Math.min(1, vref / 8.0) * 200;
+      ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([6,4]);
+      ctx.beginPath(); ctx.moveTo(55, yref); ctx.lineTo(w - 40, yref); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Current RCdS dot
+      const xcur = 55 + ((rcds - 10) / 990) * (w - 95);
+      const ycur = 225 - Math.min(1, vinp / 8.0) * 200;
+      ctx.fillStyle = alarm ? '#fb7185' : '#4ade80';
+      ctx.beginPath(); ctx.arc(xcur, ycur, 6, 0, 2*Math.PI); ctx.fill();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '12px sans-serif';
+      ctx.fillText(`Threshold V_in− = ${vref.toFixed(2)} V`, 65, yref - 6);
+      ctx.fillText('R_CdS: 10 kΩ (Bright)  →  1,000 kΩ (Dark)', w*0.35, 248);
+
+      eqOutput.textContent =
+`DARKROOM CdS LIGHT DETECTOR (Exercise 3, Slides 22–23):
+V_in+ = 15 V * [${rbot} kΩ / (${rcds} kΩ + ${rbot} kΩ)] = ${vinp.toFixed(4)} V
+Critical V_in+ = ${vref.toFixed(2)} + 13.5 / 200,000 = ${vinp_crit.toFixed(6)} V
+Critical R_CdS = ${rbot} kΩ * (15 / ${vinp_crit.toFixed(6)} - 1) = ${rcrit.toFixed(2)} kΩ`;
+
+    } else {
+      const vref = parseFloat(document.getElementById('vrefDSlider').value);
+      const vp = parseFloat(document.getElementById('vpDSlider').value);
+      const vcc = parseFloat(document.getElementById('vccDSlider').value);
+      document.getElementById('vrefDVal').textContent = (vref >= 0 ? '+' : '') + vref.toFixed(2);
+      document.getElementById('vpDVal').textContent = vp.toFixed(1);
+      document.getElementById('vccDVal').textContent = vcc.toFixed(1);
+
+      let duty = 0, shape = '';
+      if (vref >= vp) { duty = 0.0; shape = `DC Negative Saturation (−${vcc.toFixed(0)} V)`; }
+      else if (vref <= -vp) { duty = 100.0; shape = `DC Positive Saturation (+${vcc.toFixed(0)} V)`; }
+      else {
+        const th1 = Math.asin(vref / vp);
+        duty = ((Math.PI - 2 * th1) / (2 * Math.PI)) * 100.0;
+        shape = `100 Hz Square Wave (${duty.toFixed(1)}% HIGH duty cycle)`;
+      }
+
+      readouts.innerHTML = `
+        <div class="readout-row"><span>Output Waveform Shape:</span><strong style="color:#4ade80">${shape}</strong></div>
+        <div class="readout-row"><span>HIGH (+V<sub>CC</sub>) Duty Cycle:</span><strong style="color:#fbbf24">${duty.toFixed(2)} %</strong></div>
+      `;
+      moduleNote.innerHTML = `<strong>LTspice UniversalOpamp2 Frequency Counter (Exercise 2.3.2, Slides 25–28):</strong> Counts 100 Hz high-to-low transitions whenever &minus;V<sub>p</sub> &lt; V<sub>in&minus;</sub> &lt; +V<sub>p</sub>.`;
+
+      // Draw 3 cycles of input sine (blue), Vref (amber), and square Vout (rose)
+      const cy = h * 0.5;
+      ctx.strokeStyle = '#334155'; ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(w - 30, cy); ctx.stroke();
+
+      // Square wave Vout
+      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 300; i++) {
+        const t = (i / 300) * 3 * 2 * Math.PI;
+        const vin = vp * Math.sin(t);
+        const vo = vin >= vref ? vcc : -vcc;
+        const px = 40 + (i / 300) * (w - 70);
+        const py = cy - (vo / 15.0) * 95;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Input sine wave
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 300; i++) {
+        const t = (i / 300) * 3 * 2 * Math.PI;
+        const vin = vp * Math.sin(t);
+        const px = 40 + (i / 300) * (w - 70);
+        const py = cy - (vin / 15.0) * 95 * 3.5;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Vref line
+      const yref = cy - (vref / 15.0) * 95 * 3.5;
+      ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([5,4]);
+      ctx.beginPath(); ctx.moveTo(40, yref); ctx.lineTo(w - 30, yref); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
+      ctx.fillText('Red: Vout (±Vcc)  |  Blue: Vin+ = Vp sin(2π·100t)  |  Amber: Vref = Vin−', 45, 20);
+
+      eqOutput.textContent =
+`LTSPICE COMPARATOR FREQUENCY COUNTER (Exercise 2.3.2, Slides 25–28):
+V_in+(t) = ${vp.toFixed(1)} * sin(2π * 100 * t) V,   V_in- = ${vref >= 0 ? '+' : ''}${vref.toFixed(2)} V,   Supplies = ±${vcc.toFixed(0)} V
+Output State: ${shape}
+SPICE Directive: .tran 0.1  (3 cycles = 30 ms displayed above)`;
+    }
+  }
+  update();
+</script>
+</body>
+</html>
