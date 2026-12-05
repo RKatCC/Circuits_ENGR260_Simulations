@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — AC Ch 1 (Pt 3): Impedance, Admittance &amp; AC Voltage Division</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: #020617; border-bottom: 1px solid var(--border);
+      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+    main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
+    @media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 12px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
+    .control-group label span { color: var(--text); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .metric .m-val { font-size: 1.05rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
+    canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
+    .formula-box {
+      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
+      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ENGR 260: AC Ch 1 (Part 3) — Impedance, Admittance &amp; AC Voltage Division</h1>
+    <p>Cañada College Engineering • Complex Z = R + jX, Admittance Y = 1/Z, Parallel Combinations &amp; Phasor Dividers</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('t1', this)">1. Impedance &amp; Admittance (Z &harr; Y)</button>
+    <button class="tab-btn" onclick="switchTab('t2', this)">2. Parallel Z1 || Z2 &amp; AC Divider</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: IMPEDANCE & ADMITTANCE -->
+  <section id="t1" class="tab-content active">
+    <div class="card">
+      <h2>Series RLC Impedance Z = R + j(X<sub>L</sub> &minus; X<sub>C</sub>)</h2>
+      <div class="control-group">
+        <label>Frequency (f) <span id="l_f1">1000 Hz</span></label>
+        <input type="range" id="i_f1" min="100" max="5000" step="100" value="1000" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Resistance (R) <span id="l_r1">40 &Omega;</span></label>
+        <input type="range" id="i_r1" min="5" max="100" step="5" value="40" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Inductance (L) <span id="l_l1">10 mH</span></label>
+        <input type="range" id="i_l1" min="0" max="50" step="2" value="10" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Capacitance (C) <span id="l_c1">5 &mu;F</span></label>
+        <input type="range" id="i_c1" min="1" max="50" step="1" value="5" oninput="drawTab1()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Z (Polar)</div><div class="m-val" id="o_zpol">50.6 &ang; 37.8&deg; &Omega;</div></div>
+        <div class="metric"><div class="m-label">Z (Rectangular)</div><div class="m-val" id="o_zrect" style="color:var(--accent);">40.0 + j31.0 &Omega;</div></div>
+        <div class="metric"><div class="m-label">Admittance Y = 1/Z</div><div class="m-val" id="o_ypol" style="color:var(--warn);">19.76 &ang; -37.8&deg; mS</div></div>
+        <div class="metric"><div class="m-label">G + jB (Rect)</div><div class="m-val" id="o_yrect" style="color:var(--accent2);">15.6 - j12.1 mS</div></div>
+      </div>
+      <div class="formula-box" id="f_t1">X_L = 62.83 Ω | X_C = 31.83 Ω | X_net = +31.00 Ω (Inductive)</div>
+    </div>
+    <div class="card">
+      <h2>Impedance Triangle (R, jX<sub>L</sub>, &minus;jX<sub>C</sub>, and Resultant Z)</h2>
+      <canvas id="c1" width="760" height="420"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 2: PARALLEL Z1 || Z2 & AC VOLTAGE DIVIDER -->
+  <section id="t2" class="tab-content">
+    <div class="card">
+      <h2>AC Voltage Divider: V<sub>out</sub> = V<sub>in</sub> &middot; Z<sub>2</sub> / (Z<sub>1</sub> + Z<sub>2</sub>)</h2>
+      <div class="control-group">
+        <label>Input Source |V<sub>in</sub>| (0&deg; Ref) <span id="l_vin">20 V</span></label>
+        <input type="range" id="i_vin" min="5" max="50" step="5" value="20" oninput="drawTab2()">
+      </div>
+      <div class="control-group">
+        <label>Series Resistor R<sub>1</sub> <span id="l_r2">100 &Omega;</span></label>
+        <input type="range" id="i_r2" min="20" max="500" step="20" value="100" oninput="drawTab2()">
+      </div>
+      <div class="control-group">
+        <label>Shunt Reactance X<sub>2</sub> (&minus;C to +L) <span id="l_x2">-100 &Omega;</span></label>
+        <input type="range" id="i_x2" min="-300" max="300" step="20" value="-100" oninput="drawTab2()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Z<sub>eq</sub> = R<sub>1</sub> || jX<sub>2</sub></div><div class="m-val" id="o_zeq">70.7 &ang; -45.0&deg; &Omega;</div></div>
+        <div class="metric"><div class="m-label">Divider Output V<sub>out</sub></div><div class="m-val" id="o_vout" style="color:var(--warn);">14.14 &ang; -45.0&deg; V</div></div>
+      </div>
+      <div class="formula-box" id="f_t2">V_out = V_in · (jX2) / (R1 + jX2) = 14.14 ∠ -45.0° V</div>
+    </div>
+    <div class="card">
+      <h2>Phasor Diagram: V<sub>in</sub> [Cyan], V<sub>R1</sub> [Green], and V<sub>out</sub> [Amber]</h2>
+      <canvas id="c2" width="760" height="420"></canvas>
+    </div>
+  </section>
+</main>
+
+<script>
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 't1') drawTab1();
+    if (id === 't2') drawTab2();
+  }
+
+  function drawTab1() {
+    const f = parseFloat(document.getElementById('i_f1').value);
+    const R = parseFloat(document.getElementById('i_r1').value);
+    const L = parseFloat(document.getElementById('i_l1').value) * 1e-3;
+    const C = parseFloat(document.getElementById('i_c1').value) * 1e-6;
+
+    document.getElementById('l_f1').textContent = `${f} Hz`;
+    document.getElementById('l_r1').textContent = `${R} Ω`;
+    document.getElementById('l_l1').textContent = `${(L * 1e3).toFixed(0)} mH`;
+    document.getElementById('l_c1').textContent = `${(C * 1e6).toFixed(0)} μF`;
+
+    const w = 2 * Math.PI * f;
+    const XL = w * L;
+    const XC = 1 / (w * C);
+    const X = XL - XC;
+    const Zmag = Math.hypot(R, X);
+    const Zang = Math.atan2(X, R) * 180 / Math.PI;
+    const Ymag = 1 / Zmag;
+    const Yang = -Zang;
+    const G = R / (Zmag * Zmag);
+    const B = -X / (Zmag * Zmag);
+
+    document.getElementById('o_zpol').textContent = `${Zmag.toFixed(1)} ∠ ${Zang.toFixed(1)}° Ω`;
+    document.getElementById('o_zrect').textContent = `${R.toFixed(1)} ${X >= 0 ? '+' : '-'} j${Math.abs(X).toFixed(1)} Ω`;
+    document.getElementById('o_ypol').textContent = `${(Ymag * 1e3).toFixed(2)} ∠ ${Yang.toFixed(1)}° mS`;
+    document.getElementById('o_yrect').textContent = `${(G * 1e3).toFixed(1)} ${B >= 0 ? '+' : '-'} j${Math.abs(B * 1e3).toFixed(1)} mS`;
+    document.getElementById('f_t1').textContent =
+      `X_L = ${XL.toFixed(1)} Ω | X_C = ${XC.toFixed(1)} Ω | X_net = ${X >= 0 ? '+' : ''}${X.toFixed(1)} Ω (${X >= 0 ? 'Inductive' : 'Capacitive'})`;
+
+    const c = document.getElementById('c1');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height, ox = 140, oy = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(60, oy); ctx.lineTo(W - 40, oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, 25); ctx.lineTo(ox, H - 25); ctx.stroke();
+
+    const sc = Math.min(3.2, 160 / Math.max(R, Math.abs(X), 20));
+    const xR = ox + R * sc, yX = oy - X * sc;
+    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(xR, oy); ctx.stroke();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(xR, oy); ctx.lineTo(xR, yX); ctx.stroke();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(xR, yX); ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(`R = ${R} Ω`, ox + (R * sc) / 2 - 20, oy + 20);
+    ctx.fillText(`jX = ${X.toFixed(1)} Ω`, xR + 10, (oy + yX) / 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`|Z| = ${Zmag.toFixed(1)} Ω`, ox + (R * sc) * 0.3, (oy + yX) / 2 - 12);
+  }
+
+  function drawTab2() {
+    const vin = parseFloat(document.getElementById('i_vin').value);
+    const r = parseFloat(document.getElementById('i_r2').value);
+    const x = parseFloat(document.getElementById('i_x2').value);
+    document.getElementById('l_vin').textContent = `${vin} V`;
+    document.getElementById('l_r2').textContent = `${r} Ω`;
+    document.getElementById('l_x2').textContent = `${x} Ω`;
+
+    const zTot = Math.hypot(r, x);
+    const zTotAng = Math.atan2(x, r) * 180 / Math.PI;
+    const voutMag = vin * Math.abs(x) / zTot;
+    const voutAng = (x >= 0 ? 90 : -90) - zTotAng;
+    const zeqMag = (r * Math.abs(x)) / zTot;
+    const zeqAng = (x >= 0 ? 90 : -90) - zTotAng;
+
+    document.getElementById('o_zeq').textContent = `${zeqMag.toFixed(1)} ∠ ${zeqAng.toFixed(1)}° Ω`;
+    document.getElementById('o_vout').textContent = `${voutMag.toFixed(2)} ∠ ${voutAng.toFixed(1)}° V`;
+    document.getElementById('f_t2').textContent = `V_out = ${voutMag.toFixed(2)} ∠ ${voutAng.toFixed(1)}° V`;
+
+    const c = document.getElementById('c2');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
+
+    const sc = 150 / Math.max(vin, 10);
+    const vx = cx + voutMag * sc * Math.cos(voutAng * Math.PI / 180);
+    const vy = cy - voutMag * sc * Math.sin(voutAng * Math.PI / 180);
+
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + vin * sc, cy); ctx.stroke();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vx, vy); ctx.stroke();
+    ctx.strokeStyle = '#10b981';
+    ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(cx + vin * sc, cy); ctx.stroke();
+
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`Vin = ${vin}∠0° V`, cx + vin * sc - 75, cy - 10);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText(`Vout = ${voutMag.toFixed(1)}∠${voutAng.toFixed(1)}° V`, vx + 8, vy + 16);
+  }
+
+  drawTab1();
+</script>
+</body>
+</html>
