@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>ENGR 260 — AC Ch 1 (Part 2): Phasors &amp; R/L/C Transformations</title>
+	<style>
+		:root {
+			--bg: #0f172a; --panel: #1e293b; --border: #334155;
+			--text: #f8fafc; --muted: #94a3b8;
+			--accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
+		}
+		* { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+		body { margin: 0; background: var(--bg); color: var(--text); }
+		header {
+			background: #020617; border-bottom: 1px solid var(--border);
+			padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+		}
+		header h1 { margin: 0; font-size: 1.22rem; color: var(--accent); }
+		header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+		.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+		.tab-btn {
+			background: var(--panel); color: var(--text); border: 1px solid var(--border);
+			padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem;
+		}
+		.tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+		main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
+		.tab-content { display: none; }
+		.tab-content.active { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
+		@media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
+		.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+		.card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+		.control-group { margin-bottom: 11px; }
+		.control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
+		.control-group label span { color: var(--text); font-weight: 700; }
+		input[type="range"], select { width: 100%; accent-color: var(--accent); cursor: pointer; }
+		select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 7px; border-radius: 6px; }
+		.telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+		.metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+		.metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+		.metric .m-val { font-size: 1.03rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
+		canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
+		.formula-box {
+			background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
+			margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.84rem; color: var(--accent);
+		}
+	</style>
+</head>
+<body>
+<header>
+	<div>
+		<h1>ENGR 260: AC Ch 1 (Part 2) — Phasors &amp; Circuit Element Transformations</h1>
+		<p>Cañada College Engineering • Cosine-Reference Phasor Plane, Tip-to-Tail Phasor Addition &amp; R / L / C Phase Explorer</p>
+	</div>
+	<div class="tabs">
+		<button class="tab-btn active" onclick="switchTab('t1', this)">1. Time &harr; Phasor Plane</button>
+		<button class="tab-btn" onclick="switchTab('t2', this)">2. Phasor Addition (Tip-to-Tail)</button>
+		<button class="tab-btn" onclick="switchTab('t3', this)">3. R / L / C Element Phase</button>
+	</div>
+</header>
+
+<main>
+	<!-- TAB 1: TIME <-> PHASOR PLANE -->
+	<section id="t1" class="tab-content active">
+		<div class="card">
+			<h2>Sinusoid Parameters</h2>
+			<div class="control-group">
+				<label>Trig Function Form</label>
+				<select id="i_fn1" onchange="drawTab1()">
+					<option value="cos">Cosine Reference: Vm cos(&omega;t + &phi;)</option>
+					<option value="sin">Sine Form: Vm sin(&omega;t + &phi;)</option>
+				</select>
+			</div>
+			<div class="control-group">
+				<label>Peak Amplitude (V<sub>m</sub>) <span id="l_vm1">10 V</span></label>
+				<input type="range" id="i_vm1" min="2" max="20" step="1" value="10" oninput="drawTab1()">
+			</div>
+			<div class="control-group">
+				<label>Written Phase (&phi;) <span id="l_ph1">30&deg;</span></label>
+				<input type="range" id="i_ph1" min="-180" max="180" step="5" value="30" oninput="drawTab1()">
+			</div>
+			<div class="telemetry">
+				<div class="metric"><div class="m-label">Polar Phasor (Cos Ref)</div><div class="m-val" id="o_pol1">10.0 &ang; 30.0&deg; V</div></div>
+				<div class="metric"><div class="m-label">Rectangular Form</div><div class="m-val" id="o_rec1" style="color:var(--accent);">8.66 + j5.00 V</div></div>
+				<div class="metric"><div class="m-label">RMS Phasor Mag</div><div class="m-val" id="o_rms1" style="color:var(--warn);">7.071 V rms</div></div>
+				<div class="metric"><div class="m-label">j&omega; Derivative Mag</div><div class="m-val" id="o_der1" style="color:var(--accent2);">+90&deg; Lead</div></div>
+			</div>
+			<div class="formula-box" id="f_t1">v(t) = 10 cos(ωt + 30°) → V = 10 ∠ 30° V</div>
+		</div>
+		<div class="card">
+			<h2>Complex Phasor Plane (Re / Im) &amp; Cosine Projection</h2>
+			<canvas id="c1" width="760" height="420"></canvas>
+		</div>
+	</section>
+
+	<!-- TAB 2: PHASOR ADDITION -->
+	<section id="t2" class="tab-content">
+		<div class="card">
+			<h2>Sum Two Sinusoids: i<sub>T</sub>(t) = i<sub>1</sub>(t) + i<sub>2</sub>(t)</h2>
+			<div class="control-group">
+				<label>i<sub>1</sub> Magnitude (I<sub>1</sub>) <span id="l_m1">8.0 A</span></label>
+				<input type="range" id="i_m1" min="1" max="15" step="0.5" value="8" oninput="drawTab2()">
+			</div>
+			<div class="control-group">
+				<label>i<sub>1</sub> Cos-Ref Angle (&theta;<sub>1</sub>) <span id="l_a1">0&deg;</span></label>
+				<input type="range" id="i_a1" min="-180" max="180" step="5" value="0" oninput="drawTab2()">
+			</div>
+			<div class="control-group">
+				<label>i<sub>2</sub> Magnitude (I<sub>2</sub>) <span id="l_m2">6.0 A</span></label>
+				<input type="range" id="i_m2" min="1" max="15" step="0.5" value="6" oninput="drawTab2()">
+			</div>
+			<div class="control-group">
+				<label>i<sub>2</sub> Cos-Ref Angle (&theta;<sub>2</sub>) <span id="l_a2">90&deg;</span></label>
+				<input type="range" id="i_a2" min="-180" max="180" step="5" value="90" oninput="drawTab2()">
+			</div>
+			<div class="telemetry">
+				<div class="metric"><div class="m-label">Resultant Polar I<sub>T</sub></div><div class="m-val" id="o_it2">10.00 &ang; 36.9&deg; A</div></div>
+				<div class="metric"><div class="m-label">Resultant Rect</div><div class="m-val" id="o_rec2" style="color:var(--accent);">8.00 + j6.00 A</div></div>
+			</div>
+			<div class="formula-box" id="f_t2">i_T(t) = 10.00 cos(ωt + 36.9°) A</div>
+		</div>
+		<div class="card">
+			<h2>Tip-to-Tail Phasor Vector Addition: I<sub>T</sub> = I<sub>1</sub> + I<sub>2</sub></h2>
+			<canvas id="c2" width="760" height="420"></canvas>
+		</div>
+	</section>
+
+	<!-- TAB 3: R / L / C ELEMENT PHASE -->
+	<section id="t3" class="tab-content">
+		<div class="card">
+			<h2>Element Phasor Relationship (ELI the ICE man)</h2>
+			<div class="control-group">
+				<label>Circuit Element</label>
+				<select id="i_el3" onchange="drawTab3()">
+					<option value="R">Resistor R (V and I In-Phase: 0&deg;)</option>
+					<option value="L">Inductor L (V = j&omega;LI: V Leads I by 90&deg;)</option>
+					<option value="C">Capacitor C (I = j&omega;CV: I Leads V by 90&deg;)</option>
+				</select>
+			</div>
+			<div class="control-group">
+				<label>Angular Frequency (&omega;) <span id="l_w3">100 rad/s</span></label>
+				<input type="range" id="i_w3" min="20" max="500" step="20" value="100" oninput="drawTab3()">
+			</div>
+			<div class="control-group">
+				<label>Voltage Peak (V<sub>m</sub>, 0&deg; Ref) <span id="l_v3">12 V</span></label>
+				<input type="range" id="i_v3" min="2" max="24" step="2" value="12" oninput="drawTab3()">
+			</div>
+			<div class="control-group">
+				<label>Element Value (R &Omega; / L mH / C &mu;F) <span id="l_val3">10</span></label>
+				<input type="range" id="i_val3" min="2" max="50" step="2" value="10" oninput="drawTab3()">
+			</div>
+			<div class="telemetry">
+				<div class="metric"><div class="m-label">Impedance Z</div><div class="m-val" id="o_z3">10.0 &ang; 0.0&deg; &Omega;</div></div>
+				<div class="metric"><div class="m-label">Current Phasor I</div><div class="m-val" id="o_i3" style="color:var(--warn);">1.20 &ang; 0.0&deg; A</div></div>
+			</div>
+			<div class="formula-box" id="f_t3">V = I·R → Voltage and Current are in exact phase (0°)</div>
+		</div>
+		<div class="card">
+			<h2>Time-Domain v(t) [Cyan] &amp; i(t) [Amber] Phase Shift</h2>
+			<canvas id="c3" width="760" height="420"></canvas>
+		</div>
+	</section>
+</main>
+
+<script>
+	function switchTab(id, btn) {
+		document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+		document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+		document.getElementById(id).classList.add('active');
+		btn.classList.add('active');
+		if (id === 't1') drawTab1();
+		if (id === 't2') drawTab2();
+		if (id === 't3') drawTab3();
+	}
+
+	function normDeg(d) {
+		while (d > 180) d -= 360;
+		while (d <= -180) d += 360;
+		return d;
+	}
+
+	function drawTab1() {
+		const fn = document.getElementById('i_fn1').value;
+		const vm = parseFloat(document.getElementById('i_vm1').value);
+		const phi = parseFloat(document.getElementById('i_ph1').value);
+		document.getElementById('l_vm1').textContent = `${vm} V`;
+		document.getElementById('l_ph1').textContent = `${phi}°`;
+
+		const cosDeg = fn === 'cos' ? phi : normDeg(phi - 90);
+		const rad = cosDeg * Math.PI / 180;
+		const re = vm * Math.cos(rad);
+		const im = vm * Math.sin(rad);
+
+		document.getElementById('o_pol1').textContent = `${vm.toFixed(1)} ∠ ${cosDeg.toFixed(1)}° V`;
+		document.getElementById('o_rec1').textContent = `${re.toFixed(2)} ${im >= 0 ? '+' : '-'} j${Math.abs(im).toFixed(2)} V`;
+		document.getElementById('o_rms1').textContent = `${(vm / Math.SQRT2).toFixed(3)} V rms`;
+		document.getElementById('o_der1').textContent = `${normDeg(cosDeg + 90).toFixed(1)}° angle`;
+		document.getElementById('f_t1').textContent = fn === 'cos'
+			? `v(t) = ${vm} cos(ωt ${phi >= 0 ? '+' : '-'} ${Math.abs(phi)}°) → V = ${vm} ∠ ${cosDeg.toFixed(0)}° V`
+			: `v(t) = ${vm} sin(ωt ${phi >= 0 ? '+' : '-'} ${Math.abs(phi)}°) = ${vm} cos(ωt ${cosDeg >= 0 ? '+' : '-'} ${Math.abs(cosDeg)}°) → V = ${vm} ∠ ${cosDeg.toFixed(0)}° V`;
+
+		const c = document.getElementById('c1');
+		const ctx = c.getContext('2d');
+		const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+		ctx.clearRect(0, 0, W, H);
+		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+		ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
+		ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
+
+		const sc = 165 / 20;
+		ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.arc(cx, cy, vm * sc, 0, Math.PI * 2); ctx.stroke();
+
+		const px = cx + re * sc, py = cy - im * sc;
+		ctx.setLineDash([5, 4]); ctx.strokeStyle = '#64748b';
+		ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.moveTo(px, py); ctx.lineTo(cx, py); ctx.stroke();
+		ctx.setLineDash([]);
+
+		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+		ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+		ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+		ctx.font = 'bold 13px sans-serif';
+		ctx.fillText(`V = ${vm.toFixed(1)} ∠ ${cosDeg.toFixed(0)}° V`, px + 10, py - 8);
+	}
+
+	function drawTab2() {
+		const m1 = parseFloat(document.getElementById('i_m1').value);
+		const a1 = parseFloat(document.getElementById('i_a1').value);
+		const m2 = parseFloat(document.getElementById('i_m2').value);
+		const a2 = parseFloat(document.getElementById('i_a2').value);
+		document.getElementById('l_m1').textContent = `${m1.toFixed(1)} A`;
+		document.getElementById('l_a1').textContent = `${a1}°`;
+		document.getElementById('l_m2').textContent = `${m2.toFixed(1)} A`;
+		document.getElementById('l_a2').textContent = `${a2}°`;
+
+		const r1 = a1 * Math.PI / 180, r2 = a2 * Math.PI / 180;
+		const x1 = m1 * Math.cos(r1), y1 = m1 * Math.sin(r1);
+		const x2 = m2 * Math.cos(r2), y2 = m2 * Math.sin(r2);
+		const xt = x1 + x2, yt = y1 + y2;
+		const mt = Math.hypot(xt, yt), at = Math.atan2(yt, xt) * 180 / Math.PI;
+
+		document.getElementById('o_it2').textContent = `${mt.toFixed(2)} ∠ ${at.toFixed(1)}° A`;
+		document.getElementById('o_rec2').textContent = `${xt.toFixed(2)} ${yt >= 0 ? '+' : '-'} j${Math.abs(yt).toFixed(2)} A`;
+		document.getElementById('f_t2').textContent = `i_T(t) = ${mt.toFixed(2)} cos(ωt ${at >= 0 ? '+' : '-'} ${Math.abs(at).toFixed(1)}°) A`;
+
+		const c = document.getElementById('c2');
+		const ctx = c.getContext('2d');
+		const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+		ctx.clearRect(0, 0, W, H);
+		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+		ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
+		ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
+
+		const maxM = Math.max(mt, m1 + m2, 5);
+		const sc = 165 / maxM;
+		const p1x = cx + x1 * sc, p1y = cy - y1 * sc;
+		const ptx = cx + xt * sc, pty = cy - yt * sc;
+
+		ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
+		ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p1x, p1y); ctx.stroke();
+
+		ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+		ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(ptx, pty); ctx.stroke();
+
+		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+		ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ptx, pty); ctx.stroke();
+
+		ctx.font = 'bold 12px sans-serif';
+		ctx.fillStyle = '#10b981'; ctx.fillText(`I1 = ${m1}∠${a1}°`, p1x + 6, p1y + 14);
+		ctx.fillStyle = '#38bdf8'; ctx.fillText(`IT = ${mt.toFixed(2)}∠${at.toFixed(1)}° A`, ptx + 8, pty - 8);
+	}
+
+	function drawTab3() {
+		const el = document.getElementById('i_el3').value;
+		const w = parseFloat(document.getElementById('i_w3').value);
+		const vm = parseFloat(document.getElementById('i_v3').value);
+		const rawVal = parseFloat(document.getElementById('i_val3').value);
+
+		document.getElementById('l_w3').textContent = `${w} rad/s`;
+		document.getElementById('l_v3').textContent = `${vm} V`;
+
+		let zMag = 10, zAng = 0, unitLbl = '';
+		if (el === 'R') {
+			zMag = rawVal; zAng = 0; unitLbl = `${rawVal} Ω`;
+			document.getElementById('f_t3').textContent = `V = I·R → Voltage and Current are in exact phase (0°)`;
+		} else if (el === 'L') {
+			const L = rawVal * 1e-3;
+			zMag = w * L; zAng = 90; unitLbl = `${rawVal} mH`;
+			document.getElementById('f_t3').textContent = `V = jωL·I → ELI: Voltage leads Inductor Current by +90°`;
+		} else {
+			const C = rawVal * 1e-6;
+			zMag = 1 / (w * C); zAng = -90; unitLbl = `${rawVal} μF`;
+			document.getElementById('f_t3').textContent = `I = jωC·V → ICE: Capacitor Current leads Voltage by +90°`;
+		}
+		document.getElementById('l_val3').textContent = unitLbl;
+
+		const iMag = vm / zMag;
+		const iAng = -zAng;
+		document.getElementById('o_z3').textContent = `${zMag.toFixed(2)} ∠ ${zAng >= 0 ? '+' : ''}${zAng.toFixed(0)}° Ω`;
+		document.getElementById('o_i3').textContent = `${iMag.toFixed(3)} ∠ ${iAng >= 0 ? '+' : ''}${iAng.toFixed(0)}° A`;
+
+		const c = document.getElementById('c3');
+		const ctx = c.getContext('2d');
+		const W = c.width, H = c.height, midY = H / 2;
+		ctx.clearRect(0, 0, W, H);
+		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+		ctx.beginPath(); ctx.moveTo(40, midY); ctx.lineTo(W - 20, midY); ctx.stroke();
+
+		const scV = (midY - 35) / 24;
+		const scI = (midY - 35) / Math.max(iMag * 1.2, 0.5);
+		const iRad = iAng * Math.PI / 180;
+
+		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.8; ctx.beginPath();
+		for (let x = 40; x <= W - 20; x++) {
+			const wt = ((x - 40) / (W - 60)) * 4 * Math.PI;
+			const y = midY - vm * Math.cos(wt) * scV;
+			x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+		}
+		ctx.stroke();
+
+		ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.8; ctx.beginPath();
+		for (let x = 40; x <= W - 20; x++) {
+			const wt = ((x - 40) / (W - 60)) * 4 * Math.PI;
+			const y = midY - iMag * Math.cos(wt + iRad) * scI;
+			x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+		}
+		ctx.stroke();
+
+		ctx.font = 'bold 13px sans-serif';
+		ctx.fillStyle = '#38bdf8'; ctx.fillText(`v(t) = ${vm} cos(ωt) V`, 50, 26);
+		ctx.fillStyle = '#f59e0b'; ctx.fillText(`i(t) = ${iMag.toFixed(3)} cos(ωt ${iAng >= 0 ? '+' : '-'} ${Math.abs(iAng)}°) A`, 210, 26);
+	}
+
+	drawTab1();
+</script>
+</body>
+</html>
