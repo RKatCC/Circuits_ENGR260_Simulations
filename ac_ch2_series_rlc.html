@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGR 260 — AC Ch 2: Series RLC, Phasors &amp; Loudspeaker Crossover</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: #020617; border-bottom: 1px solid var(--border);
+      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.22rem; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+    main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
+    @media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 11px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
+    .control-group label span { color: var(--text); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .metric .m-val { font-size: 1.03rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
+    canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
+    .formula-box {
+      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
+      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.84rem; color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ENGR 260: AC Ch 2 — Series RLC, Phasors &amp; Loudspeaker Crossover</h1>
+    <p>Cañada College Engineering • Series RLC Impedance (Ex 2-2), Series RC Waveforms (Ex 2-4) &amp; RC Tweeter Crossover (Ex 2-7)</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('t1', this)">1. Series RLC Phasors (Ex 2-2)</button>
+    <button class="tab-btn" onclick="switchTab('t2', this)">2. Series RC Time-Domain (Ex 2-4)</button>
+    <button class="tab-btn" onclick="switchTab('t3', this)">3. RC Crossover Lab (Ex 2-7)</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: SERIES RLC PHASOR DIAGRAM -->
+  <section id="t1" class="tab-content active">
+    <div class="card">
+      <h2>Series RLC Parameters (Ex 2-2)</h2>
+      <div class="control-group">
+        <label>Source RMS Voltage E (0&deg; Ref) <span id="l_e1">10 V</span></label>
+        <input type="range" id="i_e1" min="2" max="50" step="1" value="10" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Frequency (f) <span id="l_f1">2500 Hz</span></label>
+        <input type="range" id="i_f1" min="500" max="6000" step="100" value="2500" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Resistor (R) <span id="l_r1">200 &Omega;</span></label>
+        <input type="range" id="i_r1" min="50" max="500" step="25" value="200" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Inductor (L) <span id="l_l1">15 mH</span></label>
+        <input type="range" id="i_l1" min="5" max="40" step="1" value="15" oninput="drawTab1()">
+      </div>
+      <div class="control-group">
+        <label>Capacitor (C) <span id="l_c1">270 nF</span></label>
+        <input type="range" id="i_c1" min="50" max="600" step="10" value="270" oninput="drawTab1()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Total Impedance Z</div><div class="m-val" id="o_z1">200.0 &ang; 0.0&deg; &Omega;</div></div>
+        <div class="metric"><div class="m-label">Series Current I</div><div class="m-val" id="o_i1" style="color:var(--warn);">50.0 &ang; 0.0&deg; mA</div></div>
+        <div class="metric"><div class="m-label">Inductor V<sub>L</sub></div><div class="m-val" id="o_vl1" style="color:var(--accent);">11.78 V</div></div>
+        <div class="metric"><div class="m-label">Capacitor V<sub>C</sub></div><div class="m-val" id="o_vc1" style="color:var(--accent2);">11.79 V</div></div>
+      </div>
+      <div class="formula-box" id="f_t1">Resonance f_0 = 2500.5 Hz | X_L = 235.6 Ω | X_C = 235.8 Ω</div>
+    </div>
+    <div class="card">
+      <h2>Series KVL Phasor Polygon: E = V<sub>R</sub> + V<sub>L</sub> + V<sub>C</sub></h2>
+      <canvas id="c1" width="760" height="420"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 2: SERIES RC TIME-DOMAIN -->
+  <section id="t2" class="tab-content">
+    <div class="card">
+      <h2>Series RC Circuit (Ex 2-4 / LTspice View)</h2>
+      <div class="control-group">
+        <label>Source Peak E<sub>p</sub> <span id="l_e2">10 Vp</span></label>
+        <input type="range" id="i_e2" min="2" max="24" step="1" value="10" oninput="drawTab2()">
+      </div>
+      <div class="control-group">
+        <label>Frequency (f) <span id="l_f2">1000 Hz</span></label>
+        <input type="range" id="i_f2" min="200" max="5000" step="200" value="1000" oninput="drawTab2()">
+      </div>
+      <div class="control-group">
+        <label>Resistor (R) <span id="l_r2">2000 &Omega;</span></label>
+        <input type="range" id="i_r2" min="500" max="5000" step="250" value="2000" oninput="drawTab2()">
+      </div>
+      <div class="control-group">
+        <label>Capacitor (C) <span id="l_c2">33 nF</span></label>
+        <input type="range" id="i_c2" min="10" max="200" step="5" value="33" oninput="drawTab2()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Capacitive X<sub>C</sub></div><div class="m-val" id="o_xc2">4823 &Omega;</div></div>
+        <div class="metric"><div class="m-label">Impedance Angle &theta;<sub>Z</sub></div><div class="m-val" id="o_th2" style="color:var(--warn);">-67.5&deg;</div></div>
+        <div class="metric"><div class="m-label">Capacitor Peak V<sub>C,p</sub></div><div class="m-val" id="o_vc2">9.24 Vp</div></div>
+        <div class="metric"><div class="m-label">Resistor Peak V<sub>R,p</sub></div><div class="m-val" id="o_vr2" style="color:var(--accent);">3.83 Vp</div></div>
+      </div>
+      <div class="formula-box" id="f_t2">v_C(t) lags source e(t) by 22.5° | Current leads e(t) by 67.5°</div>
+    </div>
+    <div class="card">
+      <h2>Time-Domain Waveforms: e(t) [Cyan], v<sub>C</sub>(t) [Amber], and v<sub>R</sub>(t) [Green]</h2>
+      <canvas id="c2" width="760" height="420"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 3: LOUDSPEAKER RC CROSSOVER -->
+  <section id="t3" class="tab-content">
+    <div class="card">
+      <h2>Tweeter High-Pass Crossover (Ex 2-7)</h2>
+      <div class="control-group">
+        <label>Amplifier RMS Voltage E<sub>in</sub> <span id="l_e3">10 V rms</span></label>
+        <input type="range" id="i_e3" min="2" max="30" step="1" value="10" oninput="drawTab3()">
+      </div>
+      <div class="control-group">
+        <label>Tweeter Impedance R<sub>L</sub> <span id="l_r3">8 &Omega;</span></label>
+        <input type="range" id="i_r3" min="4" max="16" step="2" value="8" oninput="drawTab3()">
+      </div>
+      <div class="control-group">
+        <label>Crossover Capacitor C <span id="l_c3">8.0 &mu;F</span></label>
+        <input type="range" id="i_c3" min="2" max="20" step="0.5" value="8.0" oninput="drawTab3()">
+      </div>
+      <div class="control-group">
+        <label>Test Signal Frequency f <span id="l_f3">15000 Hz</span></label>
+        <input type="range" id="i_f3" min="100" max="20000" step="100" value="15000" oninput="drawTab3()">
+      </div>
+      <div class="telemetry">
+        <div class="metric"><div class="m-label">Cutoff Frequency f<sub>c</sub></div><div class="m-val" id="o_fc3">2487 Hz</div></div>
+        <div class="metric"><div class="m-label">Tweeter V<sub>out</sub> at f</div><div class="m-val" id="o_vo3" style="color:var(--warn);">9.86 V rms</div></div>
+        <div class="metric"><div class="m-label">Capacitive X<sub>C</sub> at f</div><div class="m-val" id="o_xc3">1.33 &Omega;</div></div>
+        <div class="metric"><div class="m-label">Tweeter Power P<sub>L</sub></div><div class="m-val" id="o_pl3" style="color:var(--accent);">12.16 W</div></div>
+      </div>
+      <div class="formula-box" id="f_t3">At f = fc (2487 Hz): V_out = 0.707·E_in (-3 dB half-power point)</div>
+    </div>
+    <div class="card">
+      <h2>High-Pass Tweeter Frequency Response |V<sub>out</sub>(f)| vs. Frequency</h2>
+      <canvas id="c3" width="760" height="420"></canvas>
+    </div>
+  </section>
+</main>
+
+<script>
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 't1') drawTab1();
+    if (id === 't2') drawTab2();
+    if (id === 't3') drawTab3();
+  }
+
+  function drawTab1() {
+    const E = parseFloat(document.getElementById('i_e1').value);
+    const f = parseFloat(document.getElementById('i_f1').value);
+    const R = parseFloat(document.getElementById('i_r1').value);
+    const L = parseFloat(document.getElementById('i_l1').value) * 1e-3;
+    const C = parseFloat(document.getElementById('i_c1').value) * 1e-9;
+
+    document.getElementById('l_e1').textContent = `${E} V`;
+    document.getElementById('l_f1').textContent = `${f} Hz`;
+    document.getElementById('l_r1').textContent = `${R} Ω`;
+    document.getElementById('l_l1').textContent = `${(L * 1e3).toFixed(0)} mH`;
+    document.getElementById('l_c1').textContent = `${(C * 1e9).toFixed(0)} nF`;
+
+    const w = 2 * Math.PI * f;
+    const XL = w * L, XC = 1 / (w * C), X = XL - XC;
+    const Zmag = Math.hypot(R, X), Zang = Math.atan2(X, R) * 180 / Math.PI;
+    const Imag = E / Zmag, Iang = -Zang;
+    const VR = Imag * R, VL = Imag * XL, VC = Imag * XC;
+    const f0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
+
+    document.getElementById('o_z1').textContent = `${Zmag.toFixed(1)} ∠ ${Zang.toFixed(1)}° Ω`;
+    document.getElementById('o_i1').textContent = `${(Imag * 1e3).toFixed(1)} ∠ ${Iang.toFixed(1)}° mA`;
+    document.getElementById('o_vl1').textContent = `${VL.toFixed(2)} V`;
+    document.getElementById('o_vc1').textContent = `${VC.toFixed(2)} V`;
+    document.getElementById('f_t1').textContent =
+      `Resonance f_0 = ${f0.toFixed(1)} Hz | X_L = ${XL.toFixed(1)} Ω | X_C = ${XC.toFixed(1)} Ω`;
+
+    const c = document.getElementById('c1');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
+
+    const maxV = Math.max(E, VR, VL, VC, 5);
+    const sc = 165 / maxV;
+    const irad = Iang * Math.PI / 180;
+    const vrx = cx + VR * sc * Math.cos(irad), vry = cy - VR * sc * Math.sin(irad);
+    const vlx = cx + VL * sc * Math.cos(irad + Math.PI / 2), vly = cy - VL * sc * Math.sin(irad + Math.PI / 2);
+    const vcx = cx + VC * sc * Math.cos(irad - Math.PI / 2), vcy = cy - VC * sc * Math.sin(irad - Math.PI / 2);
+
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + E * sc, cy); ctx.stroke();
+    ctx.strokeStyle = '#10b981';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vrx, vry); ctx.stroke();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vlx, vly); ctx.stroke();
+    ctx.strokeStyle = '#f43f5e';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vcx, vcy); ctx.stroke();
+
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillStyle = '#38bdf8'; ctx.fillText(`E = ${E}∠0° V`, cx + E * sc - 55, cy - 10);
+    ctx.fillStyle = '#10b981'; ctx.fillText(`VR = ${VR.toFixed(1)} V`, vrx + 8, vry + 14);
+    ctx.fillStyle = '#f59e0b'; ctx.fillText(`VL = ${VL.toFixed(1)} V`, vlx + 8, vly);
+    ctx.fillStyle = '#f43f5e'; ctx.fillText(`VC = ${VC.toFixed(1)} V`, vcx + 8, vcy);
+  }
+
+  function drawTab2() {
+    const Ep = parseFloat(document.getElementById('i_e2').value);
+    const f = parseFloat(document.getElementById('i_f2').value);
+    const R = parseFloat(document.getElementById('i_r2').value);
+    const C = parseFloat(document.getElementById('i_c2').value) * 1e-9;
+
+    document.getElementById('l_e2').textContent = `${Ep} Vp`;
+    document.getElementById('l_f2').textContent = `${f} Hz`;
+    document.getElementById('l_r2').textContent = `${R} Ω`;
+    document.getElementById('l_c2').textContent = `${(C * 1e9).toFixed(0)} nF`;
+
+    const XC = 1 / (2 * Math.PI * f * C);
+    const Z = Math.hypot(R, XC);
+    const thZ = -Math.atan2(XC, R) * 180 / Math.PI;
+    const VCp = Ep * XC / Z;
+    const VRp = Ep * R / Z;
+    const angVC = (-90 - thZ);
+    const angVR = -thZ;
+
+    document.getElementById('o_xc2').textContent = `${XC.toFixed(0)} Ω`;
+    document.getElementById('o_th2').textContent = `${thZ.toFixed(1)}°`;
+    document.getElementById('o_vc2').textContent = `${VCp.toFixed(2)} Vp`;
+    document.getElementById('o_vr2').textContent = `${VRp.toFixed(2)} Vp`;
+    document.getElementById('f_t2').textContent =
+      `v_C(t) phase = ${angVC.toFixed(1)}° | v_R(t) phase = +${angVR.toFixed(1)}°`;
+
+    const c = document.getElementById('c2');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height, midY = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#334155'; ctx.beginPath(); ctx.moveTo(40, midY); ctx.lineTo(W - 20, midY); ctx.stroke();
+
+    const scY = (midY - 30) / Math.max(Ep, 5);
+    const traces = [
+      { amp: Ep, deg: 0, col: '#38bdf8' },
+      { amp: VCp, deg: angVC, col: '#f59e0b' },
+      { amp: VRp, deg: angVR, col: '#10b981' }
+    ];
+    traces.forEach(tr => {
+      ctx.strokeStyle = tr.col; ctx.lineWidth = 2.8; ctx.beginPath();
+      const rad = tr.deg * Math.PI / 180;
+      for (let x = 40; x <= W - 20; x++) {
+        const wt = ((x - 40) / (W - 60)) * 4 * Math.PI;
+        const y = midY - tr.amp * Math.sin(wt + rad) * scY;
+        x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+  }
+
+  function drawTab3() {
+    const Ein = parseFloat(document.getElementById('i_e3').value);
+    const RL = parseFloat(document.getElementById('i_r3').value);
+    const C = parseFloat(document.getElementById('i_c3').value) * 1e-6;
+    const f = parseFloat(document.getElementById('i_f3').value);
+
+    document.getElementById('l_e3').textContent = `${Ein} V rms`;
+    document.getElementById('l_r3').textContent = `${RL} Ω`;
+    document.getElementById('l_c3').textContent = `${(C * 1e6).toFixed(1)} μF`;
+    document.getElementById('l_f3').textContent = `${f} Hz`;
+
+    const fc = 1 / (2 * Math.PI * RL * C);
+    const XC = 1 / (2 * Math.PI * f * C);
+    const Vout = Ein * RL / Math.hypot(RL, XC);
+    const PL = (Vout * Vout) / RL;
+
+    document.getElementById('o_fc3').textContent = `${fc.toFixed(0)} Hz`;
+    document.getElementById('o_vo3').textContent = `${Vout.toFixed(2)} V rms`;
+    document.getElementById('o_xc3').textContent = `${XC.toFixed(2)} Ω`;
+    document.getElementById('o_pl3').textContent = `${PL.toFixed(2)} W`;
+    document.getElementById('f_t3').textContent =
+      `fc = 1/(2π·${RL}·${(C*1e6).toFixed(1)}μF) = ${fc.toFixed(0)} Hz | At ${f} Hz: Vout = ${Vout.toFixed(2)} V`;
+
+    const c = document.getElementById('c3');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height, pad = 55;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad, 25); ctx.lineTo(pad, H - pad); ctx.lineTo(W - 25, H - pad); ctx.stroke();
+
+    const fMax = 20000, pw = W - pad - 25, ph = H - pad - 25;
+    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3; ctx.beginPath();
+    for (let px = 0; px <= pw; px += 2) {
+      const fq = Math.max(20, (px / pw) * fMax);
+      const xcq = 1 / (2 * Math.PI * fq * C);
+      const vo = Ein * RL / Math.hypot(RL, xcq);
+      const y = H - pad - (vo / Ein) * ph;
+      px === 0 ? ctx.moveTo(pad + px, y) : ctx.lineTo(pad + px, y);
+    }
+    ctx.stroke();
+
+    const xTest = pad + (f / fMax) * pw;
+    const yTest = H - pad - (Vout / Ein) * ph;
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(xTest, yTest, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`f = ${f} Hz → Vout = ${Vout.toFixed(2)} V`, Math.min(xTest + 10, W - 210), Math.max(yTest - 8, 40));
+  }
+
+  drawTab1();
+</script>
+</body>
+</html>
