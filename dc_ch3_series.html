@@ -1,380 +1,484 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — Ch 3: Ohm's Law, Series Circuits, KVL, Voltage Division &amp; Potentiometers</title>
-  <style>
-    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
-    h1 { font-size: 1.35rem; margin: 0; color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 12px; }
-    label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; color: #e2e8f0; }
-    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
-    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: #0369a1; }
-    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
-    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.88rem; border-bottom: 1px dashed #1e293b; }
-    .readout-row:last-child { border-bottom: none; }
-    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
-    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
-    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 260 — Series Circuits &amp; Voltage Divider Rule</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title-group h1 { font-size: 16px; font-weight: 700; color: #fff; }
+  .title-group p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; align-items: center; }
+  .tab-btn {
+    background: #0f172a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 6px;
+  }
+  .live-btn.running { background: #e11d48; }
+  .main {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .control-group {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .control-row { margin-bottom: 8px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .sym { white-space: nowrap; }
+  .val { color: var(--cyan); font-family: monospace; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  select, .rand-btn {
+    width: 100%;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .rand-btn {
+    background: #0369a1;
+    border-color: #38bdf8;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .rand-btn:hover { background: #0284c7; }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .badge-c { color: var(--cyan); font-weight: 700; }
+  .badge-g { color: var(--green); font-weight: 700; }
+  .badge-a { color: var(--amber); font-weight: 700; }
+  .badge-r { color: var(--rose); font-weight: 700; }
+  .canvas-wrap {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .canvas-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+  canvas {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .hidden { display: none !important; }
+</style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <h1>ENGR 260 — Ch 3: Ohm's Law, Series Circuits, KVL, Voltage Division &amp; Potentiometers</h1>
-      <div class="subtitle">Cañada College | Interactive Series Resistive Network &amp; Variable Resistor Simulator</div>
-    </div>
-    <span class="badge" id="seedBadge">Session ID: --</span>
-  </header>
+<header>
+  <div class="title-group">
+    <h1>ENGR 260 — Series Circuits, KVL &amp; Voltage Divider Rule</h1>
+    <p>Analyze bilateral vs. nonlinear I-V elements, multi-source KVL loops, and loaded voltage dividers.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab(0)">A: I-V Elements</button>
+    <button class="tab-btn" onclick="setTab(1)">B: KVL &amp; Divider</button>
+    <button class="tab-btn" onclick="setTab(2)">C: Potentiometer</button>
+    <button class="live-btn" id="liveBtn" onclick="toggleLive()">&#9654; Live Sim</button>
+  </div>
+</header>
 
-  <div class="grid">
-    <div class="card">
-      <h2>1. Experiment Module &amp; Parameters</h2>
-      <div class="control-group">
-        <label>Lab Module</label>
-        <select id="modeSelect">
-          <option value="ohms">Module A: Ohm's Law, Conductance &amp; Linear/Non-Linear i-v</option>
-          <option value="series_kvl">Module B: Multi-Source Series Loop, KVL &amp; Voltage Divider</option>
-          <option value="pot_rheo">Module C: 3-Terminal Potentiometer vs. 2-Terminal Rheostat</option>
+<div class="main">
+  <!-- MODULE A -->
+  <div class="sidebar" id="side0">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Element Type</span></div>
+        <select id="elemType" onchange="draw()">
+          <option value="linear">Linear Resistor (Bilateral)</option>
+          <option value="zener">Zener Diode (Vz = 6.0 V)</option>
+          <option value="lamp">Incandescent Lamp (Nonlinear)</option>
         </select>
       </div>
-
-      <div id="modA">
-        <div class="control-group">
-          <label>Element Type</label>
-          <select id="elemType">
-            <option value="linear">Linear Resistor (v = i&middot;R, Constant Slope)</option>
-            <option value="nonlinear">Non-Linear Filament / Diode Curve</option>
-            <option value="short">Ideal Short Circuit (R = 0 &Omega;, v = 0 V)</option>
-            <option value="open">Ideal Open Circuit (R = &infin; &Omega;, i = 0 A)</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label>Source Voltage V<sub>S</sub> (V) <span class="val" id="vsAVal">30.0</span></label>
-          <input type="range" id="vsASlider" min="0" max="50" step="1" value="30" />
-        </div>
-        <div class="control-group">
-          <label>Resistance R (&Omega;) <span class="val" id="rAVal">5000</span></label>
-          <input type="range" id="rASlider" min="2" max="10000" step="2" value="5000" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Source Voltage (<i>V</i><sub>s</sub>)</span><span class="val" id="vsAVal">12 V</span></div>
+        <input type="range" id="vsASlider" min="-15" max="15" step="0.5" value="12" oninput="draw()">
       </div>
-
-      <div id="modB" style="display:none;">
-        <div class="control-group">
-          <label>Source V<sub>1</sub> (+ top, &minus; bottom) [V] <span class="val" id="v1BVal">20.0</span></label>
-          <input type="range" id="v1BSlider" min="0" max="40" step="1" value="20" />
-        </div>
-        <div class="control-group">
-          <label>Opposing Source V<sub>2</sub> (&minus; left, + right) [V] <span class="val" id="v2BVal">0.0</span></label>
-          <input type="range" id="v2BSlider" min="-20" max="20" step="1" value="0" />
-        </div>
-        <div class="control-group">
-          <label>Series Resistor R<sub>1</sub> (&Omega;) <span class="val" id="r1BVal">2.0</span></label>
-          <input type="range" id="r1BSlider" min="1" max="50" step="1" value="2" />
-        </div>
-        <div class="control-group">
-          <label>Series Resistor R<sub>2</sub> (&Omega;) <span class="val" id="r2BVal">3.0</span></label>
-          <input type="range" id="r2BSlider" min="1" max="50" step="1" value="3" />
-        </div>
-        <div class="control-group">
-          <label>Series Resistor R<sub>3</sub> (&Omega;) <span class="val" id="r3BVal">0.0</span></label>
-          <input type="range" id="r3BSlider" min="0" max="50" step="1" value="0" />
-        </div>
-        <div class="control-group">
-          <label>v<sub>2</sub> Reference Polarity across R<sub>2</sub> (Ex. 7 Check)</label>
-          <select id="v2PolSelect">
-            <option value="psc">Passive Sign Convention (+ at top, &minus; at bottom)</option>
-            <option value="ex7">Exercise 7 Reversed Marks (&minus; at top, + at bottom)</option>
-          </select>
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Nominal Resistance (<i>R</i>)</span><span class="val" id="rAVal">200 &Omega;</span></div>
+        <input type="range" id="rASlider" min="50" max="500" step="10" value="200" oninput="draw()">
       </div>
-
-      <div id="modC" style="display:none;">
-        <div class="control-group">
-          <label>Operating Mode</label>
-          <select id="varMode">
-            <option value="pot">3-Terminal Potentiometer (Voltage Divider Output V_WB)</option>
-            <option value="rheo">2-Terminal Rheostat (Series Current Limiter)</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label>Supply Voltage V<sub>in</sub> (V) <span class="val" id="vinCVal">15.0</span></label>
-          <input type="range" id="vinCSlider" min="5" max="30" step="1" value="15" />
-        </div>
-        <div class="control-group">
-          <label>Total Track Resistance R<sub>AB</sub> (k&Omega;) <span class="val" id="rabVal">10.0</span></label>
-          <input type="range" id="rabSlider" min="1" max="50" step="1" value="10" />
-        </div>
-        <div class="control-group">
-          <label>Wiper Position &alpha; (0% = Bottom B, 100% = Top A) <span class="val" id="alphaVal">40%</span></label>
-          <input type="range" id="alphaSlider" min="0" max="100" step="5" value="40" />
-        </div>
-        <div class="control-group">
-          <label>Fixed Series Load R<sub>L</sub> (for Rheostat mode) [k&Omega;] <span class="val" id="rlVal">2.0</span></label>
-          <input type="range" id="rlSlider" min="1" max="20" step="1" value="2" />
-        </div>
-      </div>
-
-      <button id="randBtn">Generate Randomized Validation Preset</button>
-      <div class="readout-box" id="readouts"></div>
-      <div class="note" id="moduleNote"></div>
+      <button class="rand-btn" onclick="randomizeA()">&#8635; Randomize Validation Preset</button>
     </div>
+    <div class="readout-box" id="readout0"></div>
+  </div>
 
-    <div class="card">
-      <h2>2. Interactive Circuit Diagram &amp; Characteristic Plots</h2>
-      <canvas id="canvasTop" height="270"></canvas>
-      <canvas id="canvasBottom" height="230"></canvas>
+  <!-- MODULE B -->
+  <div class="sidebar hidden" id="side1">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Left Source (<i>V</i><sub>1</sub>)</span><span class="val" id="v1BVal">24 V</span></div>
+        <input type="range" id="v1BSlider" min="6" max="36" step="2" value="24" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Right Opposing Source (<i>V</i><sub>2</sub>)</span><span class="val" id="v2BVal">6 V</span></div>
+        <input type="range" id="v2BSlider" min="0" max="18" step="2" value="6" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Top Resistor (<i>R</i><sub>1</sub>)</span><span class="val" id="r1BVal">300 &Omega;</span></div>
+        <input type="range" id="r1BSlider" min="100" max="1000" step="50" value="300" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Right Resistor (<i>R</i><sub>2</sub>)</span><span class="val" id="r2BVal">600 &Omega;</span></div>
+        <input type="range" id="r2BSlider" min="100" max="1000" step="50" value="600" oninput="draw()">
+      </div>
     </div>
+    <div class="readout-box" id="readout1"></div>
+  </div>
+
+  <!-- MODULE C -->
+  <div class="sidebar hidden" id="side2">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Supply Voltage (<i>V</i><sub>in</sub>)</span><span class="val" id="vinCVal">15 V</span></div>
+        <input type="range" id="vinCSlider" min="5" max="30" step="1" value="15" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Potentiometer Total (<i>R</i><sub>pot</sub>)</span><span class="val" id="rpotCVal">10 k&Omega;</span></div>
+        <input type="range" id="rpotCSlider" min="1" max="50" step="1" value="10" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Wiper Position (&alpha;)</span><span class="val" id="alphaCVal">50%</span></div>
+        <input type="range" id="alphaCSlider" min="5" max="95" step="5" value="50" oninput="draw()">
+      </div>
+    </div>
+    <div class="readout-box" id="readout2"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="canvas-header">Circuit Schematic &amp; Characteristic Plots</div>
+    <canvas id="simCanvas"></canvas>
   </div>
 </div>
 
 <script>
-  const seed = Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
-  const modeSelect = document.getElementById('modeSelect');
-  const modA = document.getElementById('modA'), modB = document.getElementById('modB'), modC = document.getElementById('modC');
-  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
-  const canvasTop = document.getElementById('canvasTop'), canvasBottom = document.getElementById('canvasBottom');
+let activeTab = 0;
+let liveRunning = false;
+let livePhase = 0;
+let animId = null;
 
-  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
-  modeSelect.addEventListener('change', () => {
-    const m = modeSelect.value;
-    modA.style.display = m === 'ohms' ? 'block' : 'none';
-    modB.style.display = m === 'series_kvl' ? 'block' : 'none';
-    modC.style.display = m === 'pot_rheo' ? 'block' : 'none';
-    update();
-  });
+function setTab(idx) {
+  activeTab = idx;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  [0,1,2].forEach(i => document.getElementById('side' + i).classList.toggle('hidden', i !== idx));
+  draw();
+}
 
-  document.getElementById('randBtn').addEventListener('click', () => {
-    const m = modeSelect.value;
-    if (m === 'ohms') {
-      document.getElementById('elemType').value = 'linear';
-      document.getElementById('vsASlider').value = Math.floor(Math.random()*35)+5;
-      document.getElementById('rASlider').value = (Math.floor(Math.random()*20)+1)*100;
-    } else if (m === 'series_kvl') {
-      document.getElementById('v1BSlider').value = Math.floor(Math.random()*25)+10;
-      document.getElementById('v2BSlider').value = Math.floor(Math.random()*16)-8;
-      document.getElementById('r1BSlider').value = Math.floor(Math.random()*15)+2;
-      document.getElementById('r2BSlider').value = Math.floor(Math.random()*15)+2;
-      document.getElementById('r3BSlider').value = Math.floor(Math.random()*12);
-    } else {
-      document.getElementById('vinCSlider').value = Math.floor(Math.random()*20)+5;
-      document.getElementById('rabSlider').value = (Math.floor(Math.random()*10)+1)*5;
-      document.getElementById('alphaSlider').value = Math.floor(Math.random()*19+1)*5;
-    }
-    update();
-  });
+function toggleLive() {
+  liveRunning = !liveRunning;
+  const btn = document.getElementById('liveBtn');
+  btn.textContent = liveRunning ? '⏸ Pause' : '▶ Live Sim';
+  btn.classList.toggle('running', liveRunning);
+  if (liveRunning) stepLive();
+  else cancelAnimationFrame(animId);
+}
 
-  function update() {
-    const m = modeSelect.value;
-    canvasTop.width = canvasTop.clientWidth;
-    canvasBottom.width = canvasBottom.clientWidth;
-    const ctx1 = canvasTop.getContext('2d'), ctx2 = canvasBottom.getContext('2d');
-
-    if (m === 'ohms') {
-      const etype = document.getElementById('elemType').value;
-      const vs = parseFloat(document.getElementById('vsASlider').value);
-      const r = parseFloat(document.getElementById('rASlider').value);
-      document.getElementById('vsAVal').textContent = vs.toFixed(1);
-      document.getElementById('rAVal').textContent = r;
-
-      let i_ma = 0, g_ms = 0, p_mw = 0, v_elem = vs;
-      if (etype === 'linear') {
-        i_ma = (vs / r) * 1000; g_ms = (1 / r) * 1000; p_mw = vs * i_ma;
-      } else if (etype === 'nonlinear') {
-        const i_a = (vs / r) + 0.00015 * vs * vs;
-        i_ma = i_a * 1000; g_ms = vs > 0 ? (i_a / vs) * 1000 : (1/r)*1000; p_mw = vs * i_ma;
-      } else if (etype === 'short') {
-        v_elem = 0; i_ma = Infinity; g_ms = Infinity; p_mw = 0;
-      } else {
-        i_ma = 0; g_ms = 0; p_mw = 0;
-      }
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Element Voltage v:</span><strong>${v_elem.toFixed(2)} V</strong></div>
-        <div class="readout-row"><span>Current i = v/R:</span><strong>${isFinite(i_ma) ? i_ma.toFixed(3)+' mA' : '∞ (Short Circuit!)'}</strong></div>
-        <div class="readout-row"><span>Conductance G = 1/R:</span><strong>${isFinite(g_ms) ? g_ms.toFixed(4)+' mS' : '∞ S'}</strong></div>
-        <div class="readout-row"><span>Dissipated Power p = vi = v&sup2;/R:</span><strong>${isFinite(p_mw) ? (p_mw>=1000 ? (p_mw/1000).toFixed(3)+' W' : p_mw.toFixed(2)+' mW') : 'Undefined'}</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Ohm's Law &amp; Conductance:</strong> For a linear resistor, <em>v = iR</em> and <em>G = 1/R</em> (Siemens). Power dissipated <em>p = vi = i&sup2;R = v&sup2;/R &ge; 0</em> is always absorbed as heat.`;
-
-      ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
-      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText('Single-Loop Ohm’s Law & Conductance Circuit', 18, 24);
-      const xL = 110, xR = canvasTop.width - 140, yT = 65, yB = 215;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.beginPath(); ctx1.moveTo(xL,yB); ctx1.lineTo(xL,yT); ctx1.lineTo(xR,yT);
-      if (etype !== 'open') { ctx1.lineTo(xR,yB); } else { ctx1.lineTo(xR,115); ctx1.moveTo(xR,165); ctx1.lineTo(xR,yB); }
-      ctx1.lineTo(xL,yB); ctx1.stroke();
-
-      ctx1.fillStyle = '#1e3a8a'; ctx1.beginPath(); ctx1.arc(xL,(yT+yB)/2,24,0,2*Math.PI); ctx1.fill(); ctx1.stroke();
-      ctx1.fillStyle = '#fff'; ctx1.fillText(`+${vs}V`, xL-18, (yT+yB)/2+4);
-
-      if (etype === 'linear' || etype === 'nonlinear') {
-        ctx1.fillStyle = '#0f172a'; ctx1.fillRect(xR-16, 105, 32, 70); ctx1.strokeRect(xR-16, 105, 32, 70);
-        ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`R=${r}Ω`, xR+24, 144);
-      } else if (etype === 'short') {
-        ctx1.fillStyle = '#fb7185'; ctx1.fillText('SHORT (R=0)', xR+14, 144);
-      } else {
-        ctx1.fillStyle = '#fbbf24'; ctx1.fillText('OPEN (R=∞)', xR+14, 144);
-      }
-
-      ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('Characteristic v vs. i Curve (Slope = dv/di = R)', 20, 24);
-      const ox = 70, oy = 195, gw = canvasBottom.width - 120, gh = 150;
-      ctx2.strokeStyle = '#475569'; ctx2.beginPath(); ctx2.moveTo(ox, oy-gh); ctx2.lineTo(ox, oy); ctx2.lineTo(ox+gw, oy); ctx2.stroke();
-      ctx2.strokeStyle = '#38bdf8'; ctx2.lineWidth = 2.5; ctx2.beginPath();
-      for (let k = 0; k <= 100; k++) {
-        const frac = k / 100, px = ox + frac * gw;
-        let py = oy - frac * gh;
-        if (etype === 'nonlinear') py = oy - Math.pow(frac, 0.65) * gh;
-        if (etype === 'short') py = oy;
-        if (etype === 'open') { ctx2.moveTo(ox, oy); ctx2.lineTo(ox, oy-gh); break; }
-        if (k === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
-      }
-      ctx2.stroke();
-
-    } else if (m === 'series_kvl') {
-      const v1 = parseFloat(document.getElementById('v1BSlider').value);
-      const v2 = parseFloat(document.getElementById('v2BSlider').value);
-      const r1 = parseFloat(document.getElementById('r1BSlider').value);
-      const r2 = parseFloat(document.getElementById('r2BSlider').value);
-      const r3 = parseFloat(document.getElementById('r3BSlider').value);
-      const pol = document.getElementById('v2PolSelect').value;
-
-      document.getElementById('v1BVal').textContent = v1.toFixed(1);
-      document.getElementById('v2BVal').textContent = v2.toFixed(1);
-      document.getElementById('r1BVal').textContent = r1.toFixed(1);
-      document.getElementById('r2BVal').textContent = r2.toFixed(1);
-      document.getElementById('r3BVal').textContent = r3.toFixed(1);
-
-      const vNet = v1 - v2, rEq = r1 + r2 + r3, iLoop = vNet / rEq;
-      const vr1 = iLoop * r1, vr2_psc = iLoop * r2, vr2_disp = pol === 'psc' ? vr2_psc : -vr2_psc, vr3 = iLoop * r3;
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Equivalent Resistance R<sub>eq</sub>:</span><strong>${rEq.toFixed(2)} &Omega;</strong></div>
-        <div class="readout-row"><span>Net Series Driving Voltage (V<sub>1</sub> &minus; V<sub>2</sub>):</span><strong>${vNet.toFixed(2)} V</strong></div>
-        <div class="readout-row"><span>Clockwise Loop Current I:</span><strong>${iLoop.toFixed(3)} A</strong></div>
-        <div class="readout-row"><span>Voltage Drops: v<sub>1</sub> | v<sub>2</sub> | v<sub>3</sub>:</span><strong>${vr1.toFixed(2)} V | ${vr2_disp.toFixed(2)} V | ${vr3.toFixed(2)} V</strong></div>
-        <div class="readout-row"><span>KVL Loop Sum:</span><strong style="color:#4ade80">0.000 V (Verified)</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Series KVL &amp; Voltage Division:</strong> Series elements carry identical current <em>I</em>. Reversing +/&minus; marks on <em>R<sub>2</sub></em> negates <em>v<sub>2</sub></em>.`;
-
-      ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
-      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText('Single-Loop Series Circuit (Multi-Source KVL & Voltage Division)', 18, 24);
-      const xL = 95, xR = canvasTop.width - 95, yT = 65, yB = 215;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.beginPath(); ctx1.moveTo(xL,yB); ctx1.lineTo(xL,yT); ctx1.lineTo(xR,yT); ctx1.lineTo(xR,yB); ctx1.lineTo(xL,yB); ctx1.stroke();
-
-      ctx1.fillStyle = '#78350f'; ctx1.beginPath(); ctx1.arc(xL,(yT+yB)/2,22,0,2*Math.PI); ctx1.fill(); ctx1.stroke();
-      ctx1.fillStyle = '#fff'; ctx1.fillText(`+${v1}V`, xL-18, (yT+yB)/2+4);
-
-      const xR1 = xL + (xR-xL)*0.32, xV2 = xL + (xR-xL)*0.72;
-      ctx1.fillStyle = '#0f172a'; ctx1.fillRect(xR1-28, yT-12, 56, 24); ctx1.strokeRect(xR1-28, yT-12, 56, 24);
-      ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`R1=${r1}Ω`, xR1-24, yT-18);
-
-      ctx1.fillStyle = '#78350f'; ctx1.beginPath(); ctx1.arc(xV2, yT, 18, 0, 2*Math.PI); ctx1.fill(); ctx1.stroke();
-      ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`V2=${v2}V`, xV2-24, yT-24);
-
-      const yR2 = (yT+yB)/2;
-      ctx1.fillStyle = '#0f172a'; ctx1.fillRect(xR-14, yR2-28, 28, 56); ctx1.strokeRect(xR-14, yR2-28, 28, 56);
-      ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`R2=${r2}Ω`, xR-75, yR2+4);
-      ctx1.fillStyle = '#fb7185';
-      ctx1.fillText(pol==='psc' ? '+' : '−', xR+20, yR2-18);
-      ctx1.fillText(pol==='psc' ? '−' : '+', xR+20, yR2+26);
-
-      const xR3 = (xL+xR)/2;
-      ctx1.fillStyle = '#0f172a'; ctx1.fillRect(xR3-28, yB-12, 56, 24); ctx1.strokeRect(xR3-28, yB-12, 56, 24);
-      ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`R3=${r3}Ω`, xR3-24, yB+28);
-
-      ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('Proportional Voltage Division Across Series Resistors', 20, 24);
-      const items = [{ name: 'v1 (R1)', val: vr1 }, { name: 'v2 (R2)', val: vr2_disp }, { name: 'v3 (R3)', val: vr3 }];
-      const maxV = Math.max(...items.map(x=>Math.abs(x.val)), 5), baseY = 125;
-      ctx2.strokeStyle = '#475569'; ctx2.beginPath(); ctx2.moveTo(40,baseY); ctx2.lineTo(canvasBottom.width-40,baseY); ctx2.stroke();
-      items.forEach((it, idx) => {
-        const bx = 95 + idx * ((canvasBottom.width - 190)/3), bh = (Math.abs(it.val)/maxV)*75;
-        ctx2.fillStyle = it.val >= 0 ? '#38bdf8' : '#fb7185';
-        if (it.val >= 0) { ctx2.fillRect(bx, baseY-bh, 65, bh); ctx2.fillText(`${it.val.toFixed(2)} V`, bx+8, baseY-bh-6); }
-        else { ctx2.fillRect(bx, baseY, 65, bh); ctx2.fillText(`${it.val.toFixed(2)} V`, bx+8, baseY+bh+15); }
-        ctx2.fillStyle = '#94a3b8'; ctx2.fillText(it.name, bx+6, 212);
-      });
-
-    } else {
-      const vmode = document.getElementById('varMode').value;
-      const vin = parseFloat(document.getElementById('vinCSlider').value);
-      const rab = parseFloat(document.getElementById('rabSlider').value);
-      const alpha = parseFloat(document.getElementById('alphaSlider').value) / 100.0;
-      const rl = parseFloat(document.getElementById('rlSlider').value);
-
-      document.getElementById('vinCVal').textContent = vin.toFixed(1);
-      document.getElementById('rabVal').textContent = rab.toFixed(1);
-      document.getElementById('alphaVal').textContent = `${Math.round(alpha*100)}%`;
-      document.getElementById('rlVal').textContent = rl.toFixed(1);
-
-      const r_aw = (1 - alpha) * rab, r_wb = alpha * rab;
-      if (vmode === 'pot') {
-        const v_wb = vin * alpha, i_track = vin / rab;
-        readouts.innerHTML = `
-          <div class="readout-row"><span>Upper Track R<sub>AW</sub>:</span><strong>${r_aw.toFixed(2)} k&Omega;</strong></div>
-          <div class="readout-row"><span>Lower Track R<sub>WB</sub>:</span><strong>${r_wb.toFixed(2)} k&Omega;</strong></div>
-          <div class="readout-row"><span>Unloaded Wiper Voltage V<sub>WB</sub>:</span><strong>${v_wb.toFixed(2)} V</strong></div>
-          <div class="readout-row"><span>Track Current I<sub>AB</sub>:</span><strong>${i_track.toFixed(3)} mA</strong></div>
-        `;
-      } else {
-        const r_tot = r_wb + rl, i_loop = vin / r_tot, v_load = i_loop * rl;
-        readouts.innerHTML = `
-          <div class="readout-row"><span>Active Rheostat R<sub>WB</sub>:</span><strong>${r_wb.toFixed(2)} k&Omega;</strong></div>
-          <div class="readout-row"><span>Total Loop Resistance:</span><strong>${r_tot.toFixed(2)} k&Omega;</strong></div>
-          <div class="readout-row"><span>Loop Current I:</span><strong>${i_loop.toFixed(3)} mA</strong></div>
-          <div class="readout-row"><span>Load Voltage V<sub>L</sub>:</span><strong>${v_load.toFixed(2)} V</strong></div>
-        `;
-      }
-      moduleNote.innerHTML = `<strong>Potentiometer vs. Rheostat:</strong> Potentiometers use 3 terminals as a voltage divider; rheostats use 2 terminals to vary series resistance.`;
-
-      ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
-      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText(vmode === 'pot' ? '3-Terminal Potentiometer' : '2-Terminal Rheostat', 18, 24);
-      const px = canvasTop.width * 0.45, yTop = 60, yBot = 215;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 3;
-      ctx1.strokeRect(px - 16, yTop, 32, yBot - yTop);
-      const wy = yBot - alpha * (yBot - yTop);
-      ctx1.strokeStyle = '#fbbf24'; ctx1.beginPath(); ctx1.moveTo(px + 16, wy); ctx1.lineTo(px + 95, wy); ctx1.stroke();
-      ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`Wiper W (${Math.round(alpha*100)}%)`, px + 102, wy + 4);
-
-      ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('Transfer Curve vs. Wiper Position α (0% to 100%)', 20, 24);
-      const ox = 70, oy = 195, gw = canvasBottom.width - 120, gh = 145;
-      ctx2.strokeStyle = '#475569'; ctx2.beginPath(); ctx2.moveTo(ox, oy-gh); ctx2.lineTo(ox, oy); ctx2.lineTo(ox+gw, oy); ctx2.stroke();
-      ctx2.strokeStyle = '#4ade80'; ctx2.lineWidth = 2.5; ctx2.beginPath();
-      for (let k = 0; k <= 100; k++) {
-        const a = k / 100, valFrac = vmode === 'pot' ? a : (rl / (a * rab + rl));
-        const px2 = ox + a * gw, py2 = oy - valFrac * gh;
-        if (k === 0) ctx2.moveTo(px2, py2); else ctx2.lineTo(px2, py2);
-      }
-      ctx2.stroke();
-    }
+function stepLive() {
+  if (!liveRunning) return;
+  livePhase += 0.015;
+  if (activeTab === 0) {
+    document.getElementById('vsASlider').value = (14 * Math.sin(livePhase)).toFixed(1);
+  } else if (activeTab === 1) {
+    document.getElementById('r2BSlider').value = Math.round(550 + 450 * Math.sin(livePhase));
+  } else if (activeTab === 2) {
+    document.getElementById('alphaCSlider').value = Math.round(50 + 45 * Math.sin(livePhase));
   }
-  update();
-</script>
-</body>
-</html>
+  draw();
+  animId = requestAnimationFrame(stepLive);
+}
+
+function randomizeA() {
+  // Preserve the currently selected elementType!
+  const randVs = (Math.floor(Math.random() * 25) - 12) || 9;
+  const randR = (Math.floor(Math.random() * 9) + 1) * 50;
+  document.getElementById('vsASlider').value = randVs;
+  document.getElementById('rASlider').value = randR;
+  draw();
+}
+
+function resizeCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
+
+function drawResistor(ctx, x1, y1, x2, y2, color='#f59e0b') {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const lead = (len - 50) / 2;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
+  const steps = 6, stepLen = 50 / steps;
+  for (let i = 0; i < steps; i++) {
+    const mid = lead + (i + 0.5) * stepLen;
+    const end = lead + (i + 1) * stepLen;
+    const s = (i % 2 === 0) ? 1 : -1;
+    ctx.lineTo(x1 + ux * mid + nx * 8 * s, y1 + uy * mid + ny * 8 * s);
+    if (i === steps - 1) ctx.lineTo(x1 + ux * end, y1 + uy * end);
+  }
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function evalCurrentmA(type, v, R) {
+  if (type === 'linear') return (v / R) * 1000;
+  if (type === 'zener') {
+    if (v >= 0.7) return ((v - 0.7) / (R * 0.15)) * 1000;
+    if (v <= -6.0) return ((v + 6.0) / (R * 0.15)) * 1000;
+    return (v / (R * 25)) * 1000;
+  }
+  // Incandescent lamp: current saturates with heating
+  const sign = Math.sign(v);
+  return sign * (Math.sqrt(Math.abs(v) * 15) / R) * 1000;
+}
+
+function draw() {
+  const canvas = document.getElementById('simCanvas');
+  const { ctx, w, h } = resizeCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  if (activeTab === 0) drawModuleA(ctx, w, h);
+  else if (activeTab === 1) drawModuleB(ctx, w, h);
+  else drawModuleC(ctx, w, h);
+}
+
+function drawModuleA(ctx, w, h) {
+  const type = document.getElementById('elemType').value;
+  const Vs = parseFloat(document.getElementById('vsASlider').value);
+  const R = parseFloat(document.getElementById('rASlider').value);
+
+  document.getElementById('vsAVal').textContent = Vs.toFixed(1) + ' V';
+  document.getElementById('rAVal').textContent = R + ' \u03A9';
+
+  const ImA = evalCurrentmA(type, Vs, R);
+  const P = Vs * (ImA / 1000);
+
+  document.getElementById('readout0').innerHTML = `
+    <div>Active Component: <span class="badge-c">${type === 'linear' ? 'Linear Resistor' : (type === 'zener' ? 'Zener Diode' : 'Incandescent Lamp')}</span></div>
+    <div>Operating Current (<i>I</i>): <span class="badge-a">${ImA.toFixed(2)} mA</span></div>
+    <div>Dissipated Power (<i>P</i>): <span class="badge-g">${P.toFixed(3)} W</span></div>
+    <div>Bilateral Symmetry: <strong>${type === 'zener' ? 'No (Asymmetric Vz = 6V)' : 'Yes (I(-V) = -I(V))'}</strong></div>
+  `;
+
+  // Centered 4-Quadrant I-V Characteristic Plot
+  const gx = 80, gy = 48, gw = w - 125, gh = h - 105;
+  const cx = gx + gw / 2, cy = gy + gh / 2;
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  // Axes lines
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(gx, cy); ctx.lineTo(gx + gw, cy);
+  ctx.moveTo(cx, gy); ctx.lineTo(cx, gy + gh);
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('Voltage V (Volts)', gx + gw - 125, cy - 10);
+  ctx.save();
+  ctx.translate(cx - 14, gy + 125);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Current I (mA)', 0, 0);
+  ctx.restore();
+
+  const maxV = 15, maxI = 300;
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '12px monospace';
+  [-15, -10, -5, 5, 10, 15].forEach(vTick => {
+    const tx = cx + (vTick / maxV) * (gw / 2);
+    ctx.fillText(vTick + 'V', tx - 12, cy + 16);
+  });
+  [-200, -100, 100, 200].forEach(iTick => {
+    const ty = cy - (iTick / maxI) * (gh / 2);
+    ctx.fillText(iTick + 'mA', cx + 8, ty + 4);
+  });
+
+  // Plot I-V Curve (Solid Cyan)
+  ctx.save();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  for (let px = 0; px <= gw; px += 2) {
+    const vSample = ((px - gw / 2) / (gw / 2)) * maxV;
+    const iSample = Math.max(-maxI, Math.min(maxI, evalCurrentmA(type, vSample, R)));
+    const py = cy - (iSample / maxI) * (gh / 2);
+    if (px === 0) ctx.moveTo(gx + px, py);
+    else ctx.lineTo(gx + px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Operating point marker
+  const opX = cx + (Vs / maxV) * (gw / 2);
+  const opY = cy - (Math.max(-maxI, Math.min(maxI, ImA)) / maxI) * (gh / 2);
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.arc(opX, opY, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`(${Vs.toFixed(1)}V, ${ImA.toFixed(1)}mA)`, Math.min(gx + gw - 125, opX + 10), Math.max(gy + 20, opY - 10));
+}
+
+function drawModuleB(ctx, w, h) {
+  const V1 = parseFloat(document.getElementById('v1BSlider').value);
+  const V2 = parseFloat(document.getElementById('v2BSlider').value);
+  const R1 = parseFloat(document.getElementById('r1BSlider').value);
+  const R2 = parseFloat(document.getElementById('r2BSlider').value);
+
+  document.getElementById('v1BVal').textContent = V1 + ' V';
+  document.getElementById('v2BVal').textContent = V2 + ' V';
+  document.getElementById('r1BVal').textContent = R1 + ' \u03A9';
+  document.getElementById('r2BVal').textContent = R2 + ' \u03A9';
+
+  const Vnet = V1 - V2;
+  const Rtot = R1 + R2;
+  const I = Vnet / Rtot;
+  const VR1 = I * R1;
+  const VR2 = I * R2;
+
+  document.getElementById('readout1').innerHTML = `
+    <div>Net Loop Voltage (<i>V</i><sub>1</sub> &minus; <i>V</i><sub>2</sub>): <strong>${Vnet.toFixed(1)} V</strong></div>
+    <div>Series Current (<i>I</i>): <span class="badge-c">${(I*1000).toFixed(2)} mA</span></div>
+    <div>Drop Across <i>R</i><sub>1</sub> (<span class="badge-a"><i>V</i><sub>R1</sub></span>): <span class="badge-a">${VR1.toFixed(2)} V</span></div>
+    <div>Drop Across <i>R</i><sub>2</sub> (<span class="badge-g"><i>V</i><sub>R2</sub></span>): <span class="badge-g">${VR2.toFixed(2)} V</span></div>
+    <div>KVL Check: <strong>+${V1}V &minus; ${VR1.toFixed(2)}V &minus; ${VR2.toFixed(2)}V &minus; ${V2}V = 0 V</strong></div>
+  `;
+
+  // Top Half: Series Loop Schematic with Full Polarities (+ / -)
+  const xL = w * 0.16, xR = w * 0.84;
+  const yT = h * 0.16, yB = h * 0.48, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xL, yB); ctx.lineTo(xL, yMid + 22);
+  ctx.moveTo(xL, yMid - 22); ctx.lineTo(xL, yT);
+  ctx.lineTo(xR, yT);
+  ctx.lineTo(xR, yMid - 55);
+  ctx.moveTo(xR, yMid + 15); ctx.lineTo(xR, yMid + 25);
+  ctx.moveTo(xR, yMid + 65); ctx.lineTo(xR, yB);
+  ctx.lineTo(xL, yB);
+  ctx.stroke();
+
+  // Left Source V1 (+ at top, - at bottom)
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(xL, yMid, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText('+', xL - 5, yMid - 6);
+  ctx.fillText('−', xL - 5, yMid + 16);
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`V1 = ${V1}V`, xL - 82, yMid + 5);
+
+  // Top Resistor R1 (+ on left, - on right)
+  drawResistor(ctx, (xL + xR)/2 - 45, yT, (xL + xR)/2 + 45, yT, '#f59e0b');
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`+   R1 = ${R1}\u03A9   −`, (xL + xR)/2 - 58, yT - 14);
+
+  // Right Upper Resistor R2 (+ on top, - on bottom)
+  drawResistor(ctx, xR, yT + 12, xR, yMid + 10, '#10b981');
+  ctx.fillStyle = '#10b981';
+  ctx.fillText('+', xR - 18, yT + 26);
+  ctx.fillText('−', xR - 18, yMid + 4);
