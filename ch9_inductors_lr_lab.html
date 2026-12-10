@@ -195,7 +195,7 @@
         <input type="range" id="l2BSlider" min="5" max="100" step="5" value="40" oninput="draw()">
       </div>
       <div class="control-row">
-        <div class="label-line"><span class="sym">Total Current (<i>I</i><sub>T</sub>)</span><span class="val" id="itBVal">3.0 A</span></div>
+        <div class="label-line"><span class="sym">Total Current Source (<i>I</i><sub>T</sub>)</span><span class="val" id="itBVal">3.0 A</span></div>
         <input type="range" id="itBSlider" min="1" max="6" step="0.5" value="3.0" oninput="draw()">
       </div>
     </div>
@@ -334,7 +334,7 @@ function drawModuleA(ctx, w, h) {
   document.getElementById('ilAVal').textContent = IL.toFixed(1) + ' A';
 
   const mu0 = 4 * Math.PI * 1e-7;
-  const A_m2 = 4e-4; // 4 cm^2 core area
+  const A_m2 = 4e-4;
   const L_mH = ((mu0 * ur * N * N * A_m2) / (len_cm * 1e-2)) * 1000;
   const WL_mJ = 0.5 * (L_mH * 1e-3) * IL * IL * 1000;
 
@@ -347,13 +347,11 @@ function drawModuleA(ctx, w, h) {
   const coreW = 140 + (len_cm / 15) * 200;
   const coreH = 54;
 
-  // Magnetic Core
   ctx.fillStyle = ur > 1 ? '#334155' : 'rgba(56, 189, 248, 0.08)';
   ctx.strokeStyle = '#64748b';
   ctx.fillRect(cx - coreW/2, cy - coreH/2, coreW, coreH);
   ctx.strokeRect(cx - coreW/2, cy - coreH/2, coreW, coreH);
 
-  // Windings
   const visTurns = Math.min(24, Math.max(6, Math.round(N / 10)));
   ctx.strokeStyle = '#f59e0b';
   ctx.lineWidth = 3;
@@ -395,16 +393,27 @@ function drawModuleB(ctx, w, h) {
     <div>Total Magnetic Energy: <strong>${Wtot.toFixed(1)} mJ</strong></div>
   `;
 
-  const xL = w * 0.22, xM = w * 0.50, xR = w * 0.74;
+  const xL = w * 0.24, xM = w * 0.50, xR = w * 0.74;
   const yT = h * 0.26, yB = h * 0.74, yMid = (yT + yB) / 2;
 
+  // Left Branch with Current Source IT
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(xL, yT); ctx.lineTo(xL, yB);
+  ctx.moveTo(xL, yMid - 22); ctx.lineTo(xL, yT);
+  ctx.moveTo(xL, yMid + 22); ctx.lineTo(xL, yB);
   ctx.stroke();
 
+  ctx.strokeStyle = '#38bdf8';
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(xL, yMid, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(xL, yMid + 12); ctx.lineTo(xL, yMid - 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(xL, yMid - 14); ctx.lineTo(xL - 5, yMid - 5); ctx.lineTo(xL + 5, yMid - 5); ctx.fill();
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`IT = ${IT.toFixed(1)}A`, xL - 82, yMid + 5);
+
   if (mode === 'series') {
+    ctx.strokeStyle = '#94a3b8';
     ctx.beginPath();
     ctx.moveTo(xL, yT); ctx.lineTo(xM, yT);
     ctx.moveTo(xL, yB); ctx.lineTo(xM, yB);
@@ -417,6 +426,7 @@ function drawModuleB(ctx, w, h) {
     ctx.fillStyle = '#10b981';
     ctx.fillText(`L2 = ${L2} mH (I2 = ${I2.toFixed(2)} A)`, xM + 22, (yMid + yB)/2 + 5);
   } else {
+    ctx.strokeStyle = '#94a3b8';
     ctx.beginPath();
     ctx.moveTo(xL, yT); ctx.lineTo(xR, yT);
     ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
@@ -443,7 +453,7 @@ function drawModuleC(ctx, w, h) {
   document.getElementById('rCVal').textContent = R + ' \u03A9';
   document.getElementById('lCVal').textContent = L_mH + ' mH';
 
-  const tau_ms = L_mH / R; // mH / Ohm = ms
+  const tau_ms = L_mH / R;
   const Imax = Vs / R;
   const tMax = 5 * tau_ms;
   const tNow = liveRunning ? timeFrac * tMax : tau_ms;
@@ -476,7 +486,6 @@ function drawModuleC(ctx, w, h) {
     ctx.fillText(((i/5)*Imax).toFixed(1) + 'A', gx - 42, gy + gh - (i/5)*gh + 4);
   }
 
-  // Current Curve iL(t) (Solid Cyan)
   ctx.save();
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 3;
@@ -491,7 +500,6 @@ function drawModuleC(ctx, w, h) {
   ctx.stroke();
   ctx.restore();
 
-  // Normalized Voltage Magnitude Curve |vL(t)| / Vs (Dashed Amber)
   ctx.save();
   ctx.strokeStyle = '#f59e0b';
   ctx.lineWidth = 2.5;
