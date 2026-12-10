@@ -1,36 +1,549 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ENGR 260 — Ch 8: Capacitors &amp; Initial/Steady-State RC Lab</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 260 — Capacitors, Energy Storage &amp; RC Transients</title>
 <style>
-:root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--red:#f43f5e;--green:#10b981;--warn:#f59e0b}*{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}body{margin:0;background:var(--bg);color:var(--text)}header{background:#020617;border-bottom:1px solid var(--border);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}header h1{margin:0;font-size:1.22rem;color:var(--accent)}header p{margin:2px 0 0;font-size:.85rem;color:var(--muted)}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab-btn{background:var(--panel);color:var(--text);border:1px solid var(--border);padding:8px 13px;border-radius:6px;cursor:pointer;font-weight:600;font-size:.82rem}.tab-btn.active{background:var(--accent);color:#020617;border-color:var(--accent)}main{max-width:1180px;margin:20px auto;padding:0 20px}.tab-content{display:none}.tab-content.active{display:grid;grid-template-columns:365px 1fr;gap:20px}@media(max-width:880px){.tab-content.active{grid-template-columns:1fr}}.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px}.card h2{margin-top:0;font-size:1.05rem;border-bottom:1px solid var(--border);padding-bottom:8px}.control-group{margin-bottom:11px}.control-group label{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px;color:var(--muted)}.control-group label span{color:var(--text);font-weight:700}input[type=range],select{width:100%;accent-color:var(--accent);cursor:pointer}select{background:var(--bg);color:var(--text);border:1px solid var(--border);padding:7px;border-radius:6px}.telemetry{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.metric{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px}.m-label{font-size:.72rem;color:var(--muted);text-transform:uppercase}.m-val{font-size:1.03rem;font-weight:700;color:var(--green);margin-top:2px}canvas{width:100%;height:420px;background:#020617;border:1px solid var(--border);border-radius:8px;display:block}.formula-box{background:#020617;border-left:3px solid var(--accent);padding:10px 14px;margin-top:12px;font-family:'Courier New',monospace;font-size:.84rem;color:var(--accent)}
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title-group h1 { font-size: 16px; font-weight: 700; color: #fff; }
+  .title-group p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; align-items: center; }
+  .tab-btn {
+    background: #0f172a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 6px;
+  }
+  .live-btn.running { background: #e11d48; }
+  .main {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .control-group {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .control-row { margin-bottom: 8px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .sym { white-space: nowrap; }
+  .val { color: var(--cyan); font-family: monospace; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  select {
+    width: 100%;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .badge-c { color: var(--cyan); font-weight: 700; }
+  .badge-g { color: var(--green); font-weight: 700; }
+  .badge-a { color: var(--amber); font-weight: 700; }
+  .badge-r { color: var(--rose); font-weight: 700; }
+  .canvas-wrap {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<header><div><h1>ENGR 260: Ch 8 — Capacitors, Waveforms &amp; DC RC Circuits</h1><p>Cañada College Engineering • Geometry &amp; Energy, Series/Parallel C_eq, i = C dv/dt Scope &amp; t = 0⁺ / t → ∞ Analyzer</p></div><nav class="tabs"><button class="tab-btn active" onclick="switchTab('m1',this)">A. Geometry &amp; Energy</button><button class="tab-btn" onclick="switchTab('m2',this)">B. Series/Parallel C_eq</button><button class="tab-btn" onclick="switchTab('m3',this)">C. i = C dv/dt Scope</button><button class="tab-btn" onclick="switchTab('m4',this)">D. t = 0⁺ vs. t → ∞ RC</button></nav></header>
-<main>
-<section id="m1" class="tab-content active"><div class="card"><h2>Parallel-Plate Parameters (C = ε₀εᵣA / d)</h2>
-<div class="control-group"><label>Dielectric Material (εᵣ)</label><select id="i_er1" onchange="drawM1()"><option value="1">Air / Vacuum (εr = 1.0)</option><option value="2.2">Teflon / PTFE (εr = 2.2)</option><option value="3.5" selected>Mylar / Paper (εr = 3.5)</option><option value="7.5">Mica (εr = 7.5)</option><option value="80">Distilled Water (εr = 80)</option></select></div>
-<div class="control-group"><label>Plate Area (A) <span id="l_a1">100 cm²</span></label><input type="range" id="i_a1" min="10" max="500" step="10" value="100" oninput="drawM1()"></div><div class="control-group"><label>Plate Separation (d) <span id="l_d1">0.50 mm</span></label><input type="range" id="i_d1" min="0.1" max="5" step="0.1" value="0.5" oninput="drawM1()"></div><div class="control-group"><label>Applied DC Voltage (V) <span id="l_v1">50 V</span></label><input type="range" id="i_v1" min="5" max="200" step="5" value="50" oninput="drawM1()"></div>
-<div class="telemetry"><div class="metric"><div class="m-label">Capacitance (C)</div><div class="m-val" id="o_c1"></div></div><div class="metric"><div class="m-label">Stored Charge (Q = CV)</div><div class="m-val" id="o_q1" style="color:var(--accent)"></div></div><div class="metric"><div class="m-label">Stored Energy (w = ½CV²)</div><div class="m-val" id="o_w1" style="color:var(--warn)"></div></div><div class="metric"><div class="m-label">Electric Field (E = V/d)</div><div class="m-val" id="o_e1" style="color:var(--red)"></div></div></div><div class="formula-box">ε₀ = 8.854×10⁻¹² F/m | C = ε₀·εᵣ·A / d</div></div><div class="card"><h2>Parallel-Plate Capacitor Cross-Section &amp; Electric Field</h2><canvas id="c1" width="760" height="420"></canvas></div></section>
-<section id="m2" class="tab-content"><div class="card"><h2>Series C₁ + (C₂ || C₃) Charge &amp; Voltage Divider</h2>
-<div class="control-group"><label>DC Supply Voltage (V<sub>S</sub>) <span id="l_vs2"></span></label><input type="range" id="i_vs2" min="5" max="100" value="24" oninput="drawM2()"></div><div class="control-group"><label>Series Capacitor C₁ <span id="l_c1_2"></span></label><input type="range" id="i_c1_2" min="1" max="20" value="6" oninput="drawM2()"></div><div class="control-group"><label>Parallel Branch C₂ <span id="l_c2_2"></span></label><input type="range" id="i_c2_2" min="1" max="20" value="8" oninput="drawM2()"></div><div class="control-group"><label>Parallel Branch C₃ <span id="l_c3_2"></span></label><input type="range" id="i_c3_2" min="1" max="20" value="4" oninput="drawM2()"></div>
-<div class="telemetry"><div class="metric"><div class="m-label">Equivalent C<sub>eq</sub></div><div class="m-val" id="o_ceq2"></div></div><div class="metric"><div class="m-label">Total Charge Q<sub>T</sub></div><div class="m-val" id="o_qt2" style="color:var(--warn)"></div></div><div class="metric"><div class="m-label">Voltage V<sub>C1</sub></div><div class="m-val" id="o_v1_2" style="color:var(--accent)"></div></div><div class="metric"><div class="m-label">Parallel Voltage V<sub>p</sub></div><div class="m-val" id="o_vp_2" style="color:var(--red)"></div></div></div><div class="formula-box" id="f_m2"></div></div><div class="card"><h2>Capacitive Voltage Division (Smaller C Takes Larger Share of V<sub>S</sub>)</h2><canvas id="c2" width="760" height="420"></canvas></div></section>
-<section id="m3" class="tab-content"><div class="card"><h2>Piecewise Voltage Ramp Waveform (i = C dv/dt)</h2>
-<div class="control-group"><label>Capacitance (C) <span id="l_c3"></span></label><input type="range" id="i_c3" min="2" max="50" step="2" value="10" oninput="drawM3()"></div><div class="control-group"><label>Peak Ramp Voltage (V<sub>pk</sub>) <span id="l_vp3"></span></label><input type="range" id="i_vp3" min="4" max="24" step="2" value="12" oninput="drawM3()"></div><div class="control-group"><label>Rise Time (t<sub>rise</sub>) <span id="l_tr3"></span></label><input type="range" id="i_tr3" min="1" max="5" step="0.5" value="2" oninput="drawM3()"></div>
-<div class="telemetry"><div class="metric"><div class="m-label">Charging Slope dv/dt</div><div class="m-val" id="o_slp3"></div></div><div class="metric"><div class="m-label">Charging Current i<sub>C</sub></div><div class="m-val" id="o_ic3" style="color:var(--warn)"></div></div><div class="metric"><div class="m-label">Flat-Top Current</div><div class="m-val" id="o_iflat3" style="color:var(--accent)"></div></div><div class="metric"><div class="m-label">Discharge Current</div><div class="m-val" id="o_idis3" style="color:var(--red)"></div></div></div><div class="formula-box">Constant dv/dt produces a flat current step i_C = C·(Δv/Δt); dv/dt = 0 → i_C = 0</div></div><div class="card"><h2>Voltage v<sub>C</sub>(t) [Cyan] &amp; Derivative Current i<sub>C</sub>(t) = C dv/dt [Amber]</h2><canvas id="c3" width="760" height="420"></canvas></div></section>
-<section id="m4" class="tab-content"><div class="card"><h2>Switched DC RC Circuit (t = 0⁺ Short vs. t → ∞ Open)</h2>
-<div class="control-group"><label>DC Source Voltage (V<sub>S</sub>) <span id="l_vs4"></span></label><input type="range" id="i_vs4" min="5" max="50" step="5" value="20" oninput="drawM4()"></div><div class="control-group"><label>Series Resistor (R₁) <span id="l_r1_4"></span></label><input type="range" id="i_r1_4" min="1" max="20" value="4" oninput="drawM4()"></div><div class="control-group"><label>Parallel Load Resistor (R₂) <span id="l_r2_4"></span></label><input type="range" id="i_r2_4" min="1" max="20" value="6" oninput="drawM4()"></div><div class="control-group"><label>Initial Capacitor Voltage v<sub>C</sub>(0⁻) <span id="l_v0_4"></span></label><input type="range" id="i_v0_4" min="0" max="15" value="0" oninput="drawM4()"></div>
-<div class="telemetry"><div class="metric"><div class="m-label">Initial Current i<sub>C</sub>(0⁺)</div><div class="m-val" id="o_ic0"></div></div><div class="metric"><div class="m-label">Steady-State v<sub>C</sub>(∞)</div><div class="m-val" id="o_vcinf" style="color:var(--warn)"></div></div><div class="metric"><div class="m-label">Steady-State i<sub>C</sub>(∞)</div><div class="m-val" id="o_icinf" style="color:var(--accent)"></div></div><div class="metric"><div class="m-label">Steady Energy w<sub>C</sub>(∞) (10 μF)</div><div class="m-val" id="o_winf" style="color:var(--red)"></div></div></div><div class="formula-box">At t = 0⁺: C acts like voltage source v_C(0⁻); at t → ∞: C is an open circuit</div></div><div class="card"><h2>Initial (t = 0⁺) vs. DC Steady-State (t → ∞) Comparison</h2><canvas id="c4" width="760" height="420"></canvas></div></section>
-</main>
+<header>
+  <div class="title-group">
+    <h1>ENGR 260 — Capacitors, Dielectrics &amp; First-Order RC Transients</h1>
+    <p>Explore parallel-plate capacitance C = &epsilon;A/d, series/parallel capacitor banks, and exponential RC step responses.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab(0)">A: Plate Geometry</button>
+    <button class="tab-btn" onclick="setTab(1)">B: C Banks</button>
+    <button class="tab-btn" onclick="setTab(2)">C: RC Transient</button>
+    <button class="live-btn" id="liveBtn" onclick="toggleLive()">&#9654; Live Sim</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- MODULE A -->
+  <div class="sidebar" id="side0">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Dielectric Material (&epsilon;<sub>r</sub>)</span></div>
+        <select id="dielSel" onchange="draw()">
+          <option value="1.0">Air / Vacuum (&epsilon;r = 1.0)</option>
+          <option value="3.5" selected>Mylar / Polyester (&epsilon;r = 3.5)</option>
+          <option value="7.5">Mica (&epsilon;r = 7.5)</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Plate Area (<i>A</i>)</span><span class="val" id="areaAVal">100 cm&sup2;</span></div>
+        <input type="range" id="areaASlider" min="20" max="200" step="10" value="100" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Plate Separation (<i>d</i>)</span><span class="val" id="sepAVal">1.0 mm</span></div>
+        <input type="range" id="sepASlider" min="0.5" max="5.0" step="0.5" value="1.0" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Applied Voltage (<i>V</i><sub>c</sub>)</span><span class="val" id="vcAVal">20 V</span></div>
+        <input type="range" id="vcASlider" min="5" max="50" step="5" value="20" oninput="draw()">
+      </div>
+    </div>
+    <div class="readout-box" id="readout0"></div>
+  </div>
+
+  <!-- MODULE B -->
+  <div class="sidebar hidden" id="side1">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Bank Topology</span></div>
+        <select id="bankMode" onchange="draw()">
+          <option value="series">Series Combination (Shared Charge Q)</option>
+          <option value="parallel">Parallel Combination (Shared Voltage V)</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Supply Voltage (<i>V</i><sub>s</sub>)</span><span class="val" id="vsBVal">18 V</span></div>
+        <input type="range" id="vsBSlider" min="6" max="36" step="2" value="18" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Capacitor 1 (<i>C</i><sub>1</sub>)</span><span class="val" id="c1BVal">10 &mu;F</span></div>
+        <input type="range" id="c1BSlider" min="5" max="50" step="5" value="10" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Capacitor 2 (<i>C</i><sub>2</sub>)</span><span class="val" id="c2BVal">20 &mu;F</span></div>
+        <input type="range" id="c2BSlider" min="5" max="50" step="5" value="20" oninput="draw()">
+      </div>
+    </div>
+    <div class="readout-box" id="readout1"></div>
+  </div>
+
+  <!-- MODULE C -->
+  <div class="sidebar hidden" id="side2">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Transient Mode</span></div>
+        <select id="rcMode" onchange="draw()">
+          <option value="charge">Charging: vC(t) = Vs(1 - e^(-t/&tau;))</option>
+          <option value="discharge">Discharging: vC(t) = V0·e^(-t/&tau;)</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Source / Initial Voltage (<i>V</i><sub>s</sub>)</span><span class="val" id="vsCVal">12 V</span></div>
+        <input type="range" id="vsCSlider" min="5" max="24" step="1" value="12" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Series Resistor (<i>R</i>)</span><span class="val" id="rCVal">10 k&Omega;</span></div>
+        <input type="range" id="rCSlider" min="2" max="50" step="2" value="10" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Capacitor (<i>C</i>)</span><span class="val" id="cCVal">20 &mu;F</span></div>
+        <input type="range" id="cCSlider" min="5" max="50" step="5" value="20" oninput="draw()">
+      </div>
+    </div>
+    <div class="readout-box" id="readout2"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
+
 <script>
-function switchTab(id,btn){document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');({m1:drawM1,m2:drawM2,m3:drawM3,m4:drawM4})[id]()}
-function drawM1(){const er=+i_er1.value,Acm2=+i_a1.value,dmm=+i_d1.value,V=+i_v1.value,d=dmm*1e-3,C=8.854e-12*er*Acm2*1e-4/d,Q=C*V,w=C*V*V/2,E=V/d;l_a1.textContent=`${Acm2} cm²`;l_d1.textContent=`${dmm.toFixed(2)} mm`;l_v1.textContent=`${V} V`;o_c1.textContent=C>=1e-9?`${(C*1e9).toFixed(2)} nF`:`${(C*1e12).toFixed(1)} pF`;o_q1.textContent=Q>=1e-6?`${(Q*1e6).toFixed(2)} μC`:`${(Q*1e9).toFixed(1)} nC`;o_w1.textContent=w>=1e-6?`${(w*1e6).toFixed(2)} μJ`:`${(w*1e9).toFixed(1)} nJ`;o_e1.textContent=`${(E/1e3).toFixed(1)} kV/m`;let x=c1.getContext('2d'),W=c1.width,H=c1.height;x.clearRect(0,0,W,H);let pw=180+Acm2/500*340,gap=36+dmm/5*140,x0=(W-pw)/2,yt=H/2-gap/2-18,yb=H/2+gap/2;x.fillStyle='rgba(56,189,248,.14)';x.fillRect(x0,yt+18,pw,gap);x.fillStyle='#38bdf8';x.fillRect(x0,yt,pw,18);x.fillStyle='#f43f5e';x.fillRect(x0,yb,pw,18);x.strokeStyle='#f59e0b';for(let i=1;i<=9;i++){let xx=x0+pw/10*i;x.beginPath();x.moveTo(xx,yt+22);x.lineTo(xx,yb-4);x.stroke()}x.fillStyle='#f8fafc';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText(`+Q = ${o_q1.textContent} (+ Plate)`,W/2,yt-10);x.fillText(`-Q = -${o_q1.textContent} (- Plate)`,W/2,yb+36);x.fillStyle='#f59e0b';x.fillText(`Dielectric εr = ${er} | E = ${(E/1e3).toFixed(1)} kV/m`,W/2,H/2+5)}
-function drawM2(){let Vs=+i_vs2.value,C1=+i_c1_2.value,C2=+i_c2_2.value,C3=+i_c3_2.value,Cp=C2+C3,Ceq=C1*Cp/(C1+Cp),QT=Ceq*Vs,V1=QT/C1,Vp=QT/Cp;l_vs2.textContent=`${Vs} V`;l_c1_2.textContent=`${C1} μF`;l_c2_2.textContent=`${C2} μF`;l_c3_2.textContent=`${C3} μF`;o_ceq2.textContent=`${Ceq.toFixed(2)} μF`;o_qt2.textContent=`${QT.toFixed(1)} μC`;o_v1_2.textContent=`${V1.toFixed(2)} V`;o_vp_2.textContent=`${Vp.toFixed(2)} V`;f_m2.textContent=`C_p = ${Cp} μF | C_eq = ${Ceq.toFixed(2)} μF | V_C1 + V_p = ${(V1+Vp).toFixed(2)} V = V_S`;let x=c2.getContext('2d'),W=c2.width,H=c2.height;x.clearRect(0,0,W,H);x.strokeStyle='#334155';x.lineWidth=2;x.beginPath();x.moveTo(80,340);x.lineTo(680,340);x.stroke();[{lbl:'Supply V_S',val:Vs,col:'#10b981',x:180},{lbl:`Series V_C1 (C1=${C1}μF)`,val:V1,col:'#38bdf8',x:380},{lbl:`Parallel V_p (Cp=${Cp}μF)`,val:Vp,col:'#f43f5e',x:580}].forEach(b=>{let h=b.val/Math.max(Vs,1)*250;x.fillStyle=b.col;x.fillRect(b.x-45,340-h,90,h);x.fillStyle='#f8fafc';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText(`${b.val.toFixed(2)} V`,b.x,330-h);x.fillStyle='#94a3b8';x.font='12px sans-serif';x.fillText(b.lbl,b.x,368)})}
-function drawM3(){let C=+i_c3.value*1e-6,Vp=+i_vp3.value,tr=+i_tr3.value*1e-3,slope=Vp/tr,ic=C*slope;l_c3.textContent=`${(C*1e6).toFixed(0)} μF`;l_vp3.textContent=`${Vp} V`;l_tr3.textContent=`${(tr*1e3).toFixed(1)} ms`;o_slp3.textContent=`+${slope.toFixed(0)} V/s`;o_ic3.textContent=`+${(ic*1e3).toFixed(1)} mA`;o_iflat3.textContent='0.0 mA';o_idis3.textContent=`-${(ic*1e3).toFixed(1)} mA`;let x=c3.getContext('2d'),W=c3.width,H=c3.height,m=H/2;x.clearRect(0,0,W,H);x.strokeStyle='#334155';x.lineWidth=1.5;x.beginPath();x.moveTo(50,m);x.lineTo(W-30,m);x.stroke();let a=60,b=260,d=480,e=680,t=m-140;x.strokeStyle='#38bdf8';x.lineWidth=3;x.beginPath();x.moveTo(a,m);x.lineTo(b,t);x.lineTo(d,t);x.lineTo(e,m);x.stroke();let q=95;x.strokeStyle='#f59e0b';x.beginPath();x.moveTo(a,m);x.lineTo(a,m-q);x.lineTo(b,m-q);x.lineTo(b,m);x.lineTo(d,m);x.lineTo(d,m+q);x.lineTo(e,m+q);x.lineTo(e,m);x.stroke();x.font='bold 13px sans-serif';x.fillStyle='#38bdf8';x.fillText(`v_C(t) Peak = ${Vp} V`,310,t-10);x.fillStyle='#f59e0b';x.fillText(`i_C = +${(ic*1e3).toFixed(1)} mA`,100,m-q-8);x.fillText(`i_C = -${(ic*1e3).toFixed(1)} mA`,525,m+q+18)}
-function drawM4(){let Vs=+i_vs4.value,R1=+i_r1_4.value*1e3,R2=+i_r2_4.value*1e3,v0=+i_v0_4.value,ic0=(Vs-v0)/R1-v0/R2,vinf=Vs*R2/(R1+R2),w=.5*10e-6*vinf*vinf;l_vs4.textContent=`${Vs} V`;l_r1_4.textContent=`${R1/1e3} kΩ`;l_r2_4.textContent=`${R2/1e3} kΩ`;l_v0_4.textContent=`${v0} V`;o_ic0.textContent=`${(ic0*1e3).toFixed(2)} mA`;o_vcinf.textContent=`${vinf.toFixed(2)} V`;o_icinf.textContent='0.00 mA';o_winf.textContent=`${(w*1e3).toFixed(2)} mJ`;let x=c4.getContext('2d'),W=c4.width,H=c4.height,p=60;x.clearRect(0,0,W,H);x.strokeStyle='#334155';x.lineWidth=1.5;x.beginPath();x.moveTo(p,30);x.lineTo(p,H-p);x.lineTo(W-30,H-p);x.stroke();let pw=W-p-30,ph=H-p-30,max=Math.max(Vs,10);x.strokeStyle='#10b981';x.lineWidth=3;x.beginPath();for(let px=0;px<=pw;px+=3){let tn=px/pw*5,vt=vinf+(v0-vinf)*Math.exp(-tn),y=H-p-vt/max*ph;px===0?x.moveTo(p+px,y):x.lineTo(p+px,y)}x.stroke();x.fillStyle='#10b981';x.font='bold 13px sans-serif';x.fillText(`v_C(0⁺) = ${v0.toFixed(1)} V → Steady-State v_C(∞) = ${vinf.toFixed(2)} V`,p+20,48)}
-drawM1();
+let activeTab = 0;
+let liveRunning = false;
+let livePhase = 0;
+let timeFrac = 0;
+let animId = null;
+
+function setTab(idx) {
+  activeTab = idx;
+  timeFrac = 0;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  [0,1,2].forEach(i => document.getElementById('side' + i).classList.toggle('hidden', i !== idx));
+  draw();
+}
+
+function toggleLive() {
+  liveRunning = !liveRunning;
+  const btn = document.getElementById('liveBtn');
+  btn.textContent = liveRunning ? '⏸ Pause' : '▶ Live Sim';
+  btn.classList.toggle('running', liveRunning);
+  if (liveRunning) {
+    timeFrac = 0;
+    stepLive();
+  } else {
+    cancelAnimationFrame(animId);
+    draw();
+  }
+}
+
+function stepLive() {
+  if (!liveRunning) return;
+  livePhase += 0.015;
+  if (activeTab === 0) {
+    document.getElementById('sepASlider').value = (2.75 + 2.25 * Math.sin(livePhase)).toFixed(1);
+  } else if (activeTab === 1) {
+    document.getElementById('c1BSlider').value = Math.round(27.5 + 22.5 * Math.sin(livePhase));
+  } else if (activeTab === 2) {
+    timeFrac = (timeFrac + 0.004) % 1.0;
+  }
+  draw();
+  animId = requestAnimationFrame(stepLive);
+}
+
+function resizeCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(300, rect.width);
+  const h = Math.max(200, rect.height);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function drawCapacitor(ctx, x1, y1, x2, y2, color='#38bdf8') {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  if (Math.abs(x2 - x1) > Math.abs(y2 - y1)) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(mx - 6, my);
+    ctx.moveTo(mx + 6, my); ctx.lineTo(x2, y2);
+    ctx.moveTo(mx - 6, my - 16); ctx.lineTo(mx - 6, my + 16);
+    ctx.moveTo(mx + 6, my - 16); ctx.lineTo(mx + 6, my + 16);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(mx, my - 6);
+    ctx.moveTo(mx, my + 6); ctx.lineTo(x2, y2);
+    ctx.moveTo(mx - 16, my - 6); ctx.lineTo(mx + 16, my - 6);
+    ctx.moveTo(mx - 16, my + 6); ctx.lineTo(mx + 16, my + 6);
+    ctx.stroke();
+  }
+}
+
+function draw() {
+  const canvas = document.getElementById('simCanvas');
+  const { ctx, w, h } = resizeCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  if (activeTab === 0) drawModuleA(ctx, w, h);
+  else if (activeTab === 1) drawModuleB(ctx, w, h);
+  else drawModuleC(ctx, w, h);
+}
+
+function drawModuleA(ctx, w, h) {
+  const er = parseFloat(document.getElementById('dielSel').value);
+  const A_cm2 = parseFloat(document.getElementById('areaASlider').value);
+  const d_mm = parseFloat(document.getElementById('sepASlider').value);
+  const V = parseFloat(document.getElementById('vcASlider').value);
+
+  document.getElementById('areaAVal').textContent = A_cm2 + ' cm\u00B2';
+  document.getElementById('sepAVal').textContent = d_mm.toFixed(1) + ' mm';
+  document.getElementById('vcAVal').textContent = V + ' V';
+
+  const eps0 = 8.854e-12;
+  const C_pF = ((eps0 * er * (A_cm2 * 1e-4)) / (d_mm * 1e-3)) * 1e12;
+  const Q_nC = (C_pF * 1e-12 * V) * 1e9;
+  const W_nJ = 0.5 * (C_pF * 1e-12) * V * V * 1e9;
+  const E_kVm = (V / (d_mm * 1e-3)) / 1000;
+
+  document.getElementById('readout0').innerHTML = `
+    <div>Capacitance (<i>C</i>): <span class="badge-c">${C_pF.toFixed(1)} pF</span></div>
+    <div>Stored Charge (<i>Q = CV</i>): <span class="badge-a">${Q_nC.toFixed(2)} nC</span></div>
+    <div>Stored Energy (<i>W</i><sub>C</sub> = &frac12;<i>CV</i>&sup2;): <span class="badge-g">${W_nJ.toFixed(2)} nJ</span></div>
+    <div>Electric Field (<i>E = V/d</i>): <strong>${E_kVm.toFixed(1)} kV/m</strong></div>
+  `;
+
+  const cx = w / 2, cy = h * 0.48;
+  const pw = 140 + (A_cm2 / 200) * 180;
+  const gap = 24 + (d_mm / 5.0) * 90;
+
+  // Dielectric block
+  ctx.fillStyle = er > 1 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(148, 163, 184, 0.05)';
+  ctx.fillRect(cx - pw/2 + 8, cy - gap/2, pw - 16, gap);
+
+  // Electric field arrows
+  ctx.strokeStyle = '#10b981';
+  ctx.fillStyle = '#10b981';
+  ctx.lineWidth = 1.8;
+  const nLines = 7;
+  for (let i = 1; i <= nLines; i++) {
+    const lx = cx - pw/2 + (i / (nLines + 1)) * pw;
+    ctx.beginPath(); ctx.moveTo(lx, cy - gap/2 + 4); ctx.lineTo(lx, cy + gap/2 - 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx, cy + gap/2 - 3); ctx.lineTo(lx - 4, cy + gap/2 - 10); ctx.lineTo(lx + 4, cy + gap/2 - 10); ctx.fill();
+  }
+
+  // Top & Bottom Metallic Plates
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(cx - pw/2, cy - gap/2 - 12, pw, 12);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(cx - pw/2, cy + gap/2, pw, 12);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(`+Q = +${Q_nC.toFixed(2)} nC (Top Plate at +${V} V)`, cx, cy - gap/2 - 22);
+  ctx.fillText(`−Q = −${Q_nC.toFixed(2)} nC (Bottom Plate at 0 V)`, cx, cy + gap/2 + 30);
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`E-Field = ${E_kVm.toFixed(1)} kV/m  |  Dielectric \u03B5r = ${er}`, cx, 36);
+  ctx.textAlign = 'left';
+}
+
+function drawModuleB(ctx, w, h) {
+  const mode = document.getElementById('bankMode').value;
+  const Vs = parseFloat(document.getElementById('vsBSlider').value);
+  const C1 = parseFloat(document.getElementById('c1BSlider').value);
+  const C2 = parseFloat(document.getElementById('c2BSlider').value);
+
+  document.getElementById('vsBVal').textContent = Vs + ' V';
+  document.getElementById('c1BVal').textContent = C1 + ' \u03BCF';
+  document.getElementById('c2BVal').textContent = C2 + ' \u03BCF';
+
+  let Ceq, V1, V2, Q1, Q2;
+  if (mode === 'series') {
+    Ceq = (C1 * C2) / (C1 + C2);
+    Q1 = Q2 = Ceq * Vs;
+    V1 = Q1 / C1;
+    V2 = Q2 / C2;
+  } else {
+    Ceq = C1 + C2;
+    V1 = V2 = Vs;
+    Q1 = C1 * Vs;
+    Q2 = C2 * Vs;
+  }
+
+  document.getElementById('readout1').innerHTML = `
+    <div>Equivalent Capacitance (<i>C</i><sub>eq</sub>): <span class="badge-c">${Ceq.toFixed(2)} &mu;F</span></div>
+    <div><i>C</i><sub>1</sub> State: <span class="badge-a">V<sub>1</sub>=${V1.toFixed(2)}V, Q<sub>1</sub>=${Q1.toFixed(1)}&mu;C</span></div>
+    <div><i>C</i><sub>2</sub> State: <span class="badge-g">V<sub>2</sub>=${V2.toFixed(2)}V, Q<sub>2</sub>=${Q2.toFixed(1)}&mu;C</span></div>
+  `;
+
+  const xL = w * 0.22, xM = w * 0.50, xR = w * 0.74;
+  const yT = h * 0.26, yB = h * 0.74, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xL, yMid - 22); ctx.lineTo(xL, yT);
+  ctx.moveTo(xL, yMid + 22); ctx.lineTo(xL, yB);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(xL, yMid, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('+', xL - 4, yMid - 6);
+  ctx.fillText('−', xL - 4, yMid + 16);
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`Vs = ${Vs}V`, xL - 78, yMid + 5);
+
+  if (mode === 'series') {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(xL, yT); ctx.lineTo(xM, yT);
+    ctx.moveTo(xL, yB); ctx.lineTo(xM, yB);
+    ctx.stroke();
+    drawCapacitor(ctx, xM, yT, xM, yMid, '#f59e0b');
+    drawCapacitor(ctx, xM, yMid, xM, yB, '#10b981');
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText(`C1 = ${C1}\u03BCF (V1=${V1.toFixed(1)}V, Q1=${Q1.toFixed(0)}\u03BCC)`, xM + 22, (yT + yMid)/2 + 5);
+    ctx.fillStyle = '#10b981';
+    ctx.fillText(`C2 = ${C2}\u03BCF (V2=${V2.toFixed(1)}V, Q2=${Q2.toFixed(0)}\u03BCC)`, xM + 22, (yMid + yB)/2 + 5);
+  } else {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(xL, yT); ctx.lineTo(xR, yT);
+    ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
+    ctx.stroke();
+    drawCapacitor(ctx, xM, yT, xM, yB, '#f59e0b');
+    drawCapacitor(ctx, xR, yT, xR, yB, '#10b981');
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText(`C1=${C1}\u03BCF`, xM + 20, yMid - 8);
+    ctx.fillText(`Q1=${Q1.toFixed(0)}\u03BCC`, xM + 20, yMid + 12);
+    ctx.fillStyle = '#10b981';
+    ctx.fillText(`C2=${C2}\u03BCF`, xR + 20, yMid - 8);
+    ctx.fillText(`Q2=${Q2.toFixed(0)}\u03BCC`, xR + 20, yMid + 12);
+  }
+}
+
+function drawModuleC(ctx, w, h) {
+  const mode = document.getElementById('rcMode').value;
+  const Vs = parseFloat(document.getElementById('vsCSlider').value);
+  const R_k = parseFloat(document.getElementById('rCSlider').value);
+  const C_u = parseFloat(document.getElementById('cCSlider').value);
+
+  document.getElementById('vsCVal').textContent = Vs + ' V';
+  document.getElementById('rCVal').textContent = R_k + ' k\u03A9';
+  document.getElementById('cCVal').textContent = C_u + ' \u03BCF';
+
+  const tau_ms = R_k * C_u; // kOhm * uF = ms
+  const Imax_mA = Vs / R_k;
+  const tMax = 5 * tau_ms;
+  const tNow = liveRunning ? timeFrac * tMax : tau_ms;
+  const vcNow = mode === 'charge' ? Vs * (1 - Math.exp(-tNow / tau_ms)) : Vs * Math.exp(-tNow / tau_ms);
+  const icNow = (mode === 'charge' ? 1 : -1) * Imax_mA * Math.exp(-tNow / tau_ms);
+
+  document.getElementById('readout2').innerHTML = `
+    <div>Time Constant (&tau; = <i>RC</i>): <span class="badge-c">${tau_ms.toFixed(0)} ms</span> (5&tau; = ${tMax.toFixed(0)} ms)</div>
+    <div>At <i>t</i> = ${tNow.toFixed(0)} ms: <span class="badge-a">v<sub>C</sub> = ${vcNow.toFixed(2)} V</span>, <span class="badge-g">i<sub>C</sub> = ${icNow.toFixed(2)} mA</span></div>
+  `;
+
+  const gx = 75, gy = 55, gw = w - 115, gh = h - 115;
+  ctx.strokeStyle = '#475569';
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`First-Order RC ${mode === 'charge' ? 'Charging' : 'Discharging'} Transient (0 to 5\u03C4)`, gx, 34);
+  ctx.fillText('Time t (milliseconds)', gx + gw/2 - 65, gy + gh + 38);
+  ctx.save();
+  ctx.translate(gx - 46, gy + gh/2 + 55);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('Capacitor Voltage vC (V)', 0, 0);
+  ctx.restore();
+
+  ctx.font = '12px monospace';
+  ctx.fillStyle = '#94a3b8';
+  for (let i = 0; i <= 5; i++) {
+    ctx.fillText(`${i}\u03C4`, gx + (i/5)*gw - 8, gy + gh + 18);
+    ctx.fillText(((i/5)*Vs).toFixed(1) + 'V', gx - 42, gy + gh - (i/5)*gh + 4);
+  }
+
+  // Capacitor Voltage Curve (Solid Cyan)
+  ctx.save();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  for (let px = 0; px <= gw; px += 2) {
+    const t = (px / gw) * tMax;
+    const v = mode === 'charge' ? Vs * (1 - Math.exp(-t / tau_ms)) : Vs * Math.exp(-t / tau_ms);
+    const py = gy + gh - (v / Vs) * gh;
+    if (px === 0) ctx.moveTo(gx + px, py); else ctx.lineTo(gx + px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Normalized Current Magnitude Curve (Dashed Amber)
+  ctx.save();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([8, 5]);
+  ctx.beginPath();
+  for (let px = 0; px <= gw; px += 2) {
+    const t = (px / gw) * tMax;
+    const iFrac = Math.exp(-t / tau_ms);
+    const py = gy + gh - iFrac * gh;
+    if (px === 0) ctx.moveTo(gx + px, py); else ctx.lineTo(gx + px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Tracking Dot on vC(t)
+  const curX = gx + (tNow / tMax) * gw;
+  const curY = gy + gh - (vcNow / Vs) * gh;
+  ctx.fillStyle = '#10b981';
+  ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
+
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('— Voltage vC(t) (Solid)', gx + 14, gy + 22);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText('--- Current |iC(t)| / Imax (Dashed)', gx + 14, gy + 42);
+}
+
+window.addEventListener('resize', draw);
+window.addEventListener('load', () => requestAnimationFrame(draw));
 </script>
 </body>
 </html>
