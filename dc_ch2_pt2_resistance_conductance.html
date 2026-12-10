@@ -1,384 +1,621 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — Ch 2.1–2.5 Interactive Charge, Current, Voltage & Power Lab</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --green: #4ade80;
-      --amber: #fbbf24;
-      --rose: #fb7185;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1120px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
-    h1 { font-size: 1.4rem; margin: 0; color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 330px 1fr; gap: 20px; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 14px; }
-    label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; color: #e2e8f0; }
-    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; }
-    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: #0369a1; }
-    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
-    .readout-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.9rem; border-bottom: 1px dashed #1e293b; }
-    .readout-row:last-child { border-bottom: none; }
-    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
-    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
-    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 260 — Resistance, Conductance &amp; Peukert Battery Capacity</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .title-group h1 { font-size: 16px; font-weight: 700; color: #fff; }
+  .title-group p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; align-items: center; }
+  .tab-btn {
+    background: #0f172a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 8px;
+  }
+  .live-btn.running { background: #e11d48; }
+  .main {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .control-group {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .control-row { margin-bottom: 8px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .sym { white-space: nowrap; }
+  .val { color: var(--cyan); font-family: monospace; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  select {
+    width: 100%;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid var(--border);
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .badge-c { color: var(--cyan); font-weight: 700; }
+  .badge-g { color: var(--green); font-weight: 700; }
+  .badge-a { color: var(--amber); font-weight: 700; }
+  .badge-r { color: var(--rose); font-weight: 700; }
+  .canvas-wrap {
+    position: relative;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .hidden { display: none !important; }
+</style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <h1>ENGR 260 — Lesson 1: Charge, Current, Voltage & Power Explorer</h1>
-      <div class="subtitle">Cañada College | Interactive Waveform & PV-Load Energy Balance Simulator (Ch. 2 Sec 2.1–2.5)</div>
-    </div>
-    <span class="badge" id="seedBadge">Session Seed: --</span>
-  </header>
+<header>
+  <div class="title-group">
+    <h1>ENGR 260 — Resistance, Conductance &amp; Peukert Battery Discharge</h1>
+    <p>Explore wire geometry (R = &rho;L/A, G = 1/R), 4-band resistor color-code tolerances, and Peukert-derated battery lifespan.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab(0)">A: Geometry &amp; G</button>
+    <button class="tab-btn" onclick="setTab(1)">B: 4-Band Color Code</button>
+    <button class="tab-btn" onclick="setTab(2)">C: Peukert Battery</button>
+    <button class="live-btn" id="liveBtn" onclick="toggleLive()">&#9654; Live Sim</button>
+  </div>
+</header>
 
-  <div class="grid">
-    <div class="card">
-      <h2>1. Circuit & Waveform Controls</h2>
-
-      <div class="control-group">
-        <label>Operating Mode</label>
-        <select id="modeSelect">
-          <option value="charge_slope">Mode A: Piecewise Charge q(t) → Current i(t) = dq/dt</option>
-          <option value="pv_energy">Mode B: PV/Load v(t) & i(t) → Power p(t) & Energy W</option>
+<div class="main">
+  <!-- MODULE A SIDEBAR -->
+  <div class="sidebar" id="side0">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Material Resistivity (&rho;)</span></div>
+        <select id="matSel" onchange="draw()">
+          <option value="1.68e-8">Copper (1.68 &times; 10&#8315;&#8312; &Omega;&middot;m)</option>
+          <option value="2.82e-8">Aluminum (2.82 &times; 10&#8315;&#8312; &Omega;&middot;m)</option>
+          <option value="1.10e-6">Nichrome (1.10 &times; 10&#8315;&#8310; &Omega;&middot;m)</option>
         </select>
       </div>
-
-      <div id="modeAControls">
-        <div class="control-group">
-          <label>Peak Charge Q<sub>peak</sub> (mC) <span class="val" id="qPeakVal">30</span></label>
-          <input type="range" id="qPeak" min="10" max="100" step="5" value="30" />
-        </div>
-        <div class="control-group">
-          <label>Rise Time t<sub>1</sub> (ms) <span class="val" id="t1Val">2</span></label>
-          <input type="range" id="t1" min="1" max="5" step="1" value="2" />
-        </div>
-        <div class="control-group">
-          <label>Hold End Time t<sub>2</sub> (ms) <span class="val" id="t2Val">8</span></label>
-          <input type="range" id="t2" min="6" max="10" step="1" value="8" />
-        </div>
-        <div class="control-group">
-          <label>Fall End Time t<sub>3</sub> (ms) <span class="val" id="t3Val">12</span></label>
-          <input type="range" id="t3" min="11" max="16" step="1" value="12" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Wire Length (<i>L</i>)</span><span class="val" id="lenVal">50 m</span></div>
+        <input type="range" id="lenSlider" min="10" max="200" step="5" value="50" oninput="draw()">
       </div>
-
-      <div id="modeBControls" style="display:none;">
-        <div class="control-group">
-          <label>Peak Current I<sub>peak</sub> (mA) <span class="val" id="iPeakVal">60</span></label>
-          <input type="range" id="iPeak" min="20" max="120" step="10" value="60" />
-        </div>
-        <div class="control-group">
-          <label>Interval 1 Voltage V<sub>1</sub> (V) <span class="val" id="v1Val">5</span></label>
-          <input type="range" id="v1" min="-10" max="10" step="1" value="5" />
-        </div>
-        <div class="control-group">
-          <label>Interval 2 Voltage V<sub>2</sub> (V) <span class="val" id="v2Val">-5</span></label>
-          <input type="range" id="v2" min="-10" max="10" step="1" value="-5" />
-        </div>
-        <div class="control-group">
-          <label>Midpoint Time t<sub>mid</sub> (s) <span class="val" id="tMidVal">2</span></label>
-          <input type="range" id="tMid" min="1" max="3" step="1" value="2" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Wire Diameter (<i>d</i>)</span><span class="val" id="diaVal">1.0 mm</span></div>
+        <input type="range" id="diaSlider" min="0.4" max="3.0" step="0.1" value="1.0" oninput="draw()">
       </div>
-
-      <div class="control-group">
-        <label>Cursor Inspection Time t<sub>probe</sub> <span class="val" id="tProbeVal">1.0</span></label>
-        <input type="range" id="tProbe" min="0" max="12" step="0.1" value="1.0" />
-      </div>
-
-      <button id="randomPresetBtn">Generate Randomized Validation Preset</button>
-
-      <div class="readout-box" id="readouts"></div>
-      <div class="note">
-        <strong>Passive Sign Convention Check:</strong> When <em>p(t) = v(t)·i(t) &gt; 0</em>, the element absorbs power. When <em>p(t) &lt; 0</em>, the element delivers power to the circuit.
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Applied Voltage (<i>V</i><sub>s</sub>)</span><span class="val" id="vsVal">12 V</span></div>
+        <input type="range" id="vsSlider" min="2" max="24" step="1" value="12" oninput="draw()">
       </div>
     </div>
+    <div class="readout-box" id="readout0"></div>
+  </div>
 
-    <div class="card">
-      <h2 id="plotTitle">2. Real-Time Waveform & Derivative / Integral Plots</h2>
-      <canvas id="canvasTop" height="230"></canvas>
-      <canvas id="canvasBottom" height="230"></canvas>
-      <canvas id="canvasThird" height="190" style="display:none;"></canvas>
+  <!-- MODULE B SIDEBAR -->
+  <div class="sidebar hidden" id="side1">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Band 1 (1st Digit)</span></div>
+        <select id="b1" onchange="draw()">
+          <option value="1">1 — Brown</option><option value="2">2 — Red</option><option value="3">3 — Orange</option>
+          <option value="4">4 — Yellow</option><option value="5">5 — Green</option><option value="6" selected>6 — Blue</option>
+          <option value="7">7 — Violet</option><option value="8">8 — Grey</option><option value="9">9 — White</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Band 2 (2nd Digit)</span></div>
+        <select id="b2" onchange="draw()">
+          <option value="0">0 — Black</option><option value="1">1 — Brown</option><option value="2">2 — Red</option>
+          <option value="3">3 — Orange</option><option value="4">4 — Yellow</option><option value="5">5 — Green</option>
+          <option value="6">6 — Blue</option><option value="7">7 — Violet</option><option value="8" selected>8 — Grey</option>
+          <option value="9">9 — White</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Band 3 (Multiplier)</span></div>
+        <select id="b3" onchange="draw()">
+          <option value="0.01">0.01&times; — Silver</option><option value="0.1">0.1&times; — Gold</option>
+          <option value="1">1&times; — Black</option><option value="10">10&times; — Brown</option>
+          <option value="100" selected>100&times; — Red</option><option value="1000">1 k&times; — Orange</option>
+          <option value="10000">10 k&times; — Yellow</option><option value="100000">100 k&times; — Green</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Band 4 (Tolerance)</span></div>
+        <select id="b4" onchange="draw()">
+          <option value="0.01">&plusmn;1% — Brown</option><option value="0.02" selected>&plusmn;2% — Red</option>
+          <option value="0.05">&plusmn;5% — Gold</option><option value="0.10">&plusmn;10% — Silver</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Measured DMM (<i>R</i><sub>meas</sub>)</span><span class="val" id="rmeasVal">6850 &Omega;</span></div>
+        <input type="range" id="rmeasSlider" min="5800" max="7800" step="10" value="6850" oninput="draw()">
+      </div>
     </div>
+    <div class="readout-box" id="readout1"></div>
+  </div>
+
+  <!-- MODULE C SIDEBAR -->
+  <div class="sidebar hidden" id="side2">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Rated Capacity (<i>C</i><sub>20</sub>)</span><span class="val" id="capVal">100 Ah</span></div>
+        <input type="range" id="capSlider" min="20" max="200" step="10" value="100" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Load Current (<i>I</i><sub>load</sub>)</span><span class="val" id="iloadVal">20 A</span></div>
+        <input type="range" id="iloadSlider" min="2" max="60" step="1" value="20" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Peukert Exponent (<i>k</i>)</span><span class="val" id="peukVal">1.25</span></div>
+        <input type="range" id="peukSlider" min="1.05" max="1.45" step="0.05" value="1.25" oninput="draw()">
+      </div>
+    </div>
+    <div class="readout-box" id="readout2"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="simCanvas"></canvas>
   </div>
 </div>
 
 <script>
-  const modeSelect = document.getElementById('modeSelect');
-  const modeAControls = document.getElementById('modeAControls');
-  const modeBControls = document.getElementById('modeBControls');
-  const tProbe = document.getElementById('tProbe');
-  const readouts = document.getElementById('readouts');
-  const canvasTop = document.getElementById('canvasTop');
-  const canvasBottom = document.getElementById('canvasBottom');
-  const canvasThird = document.getElementById('canvasThird');
+let activeTab = 0;
+let liveRunning = false;
+let livePhase = 0;
+let animId = null;
 
-  const seed = Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
+const BAND_COLORS = {
+  0:'#111827', 1:'#78350f', 2:'#dc2626', 3:'#ea580c', 4:'#eab308',
+  5:'#16a34a', 6:'#2563eb', 7:'#7c3aed', 8:'#64748b', 9:'#f8fafc',
+  '0.1':'#d97706', '0.01':'#cbd5e1', '0.02':'#dc2626', '0.05':'#d97706', '0.10':'#cbd5e1'
+};
 
-  const inputs = ['qPeak','t1','t2','t3','iPeak','v1','v2','tMid','tProbe'];
-  inputs.forEach(id => {
-    document.getElementById(id).addEventListener('input', update);
-  });
+function setTab(idx) {
+  activeTab = idx;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  [0,1,2].forEach(i => document.getElementById('side' + i).classList.toggle('hidden', i !== idx));
+  draw();
+}
 
-  modeSelect.addEventListener('change', () => {
-    const isA = modeSelect.value === 'charge_slope';
-    modeAControls.style.display = isA ? 'block' : 'none';
-    modeBControls.style.display = isA ? 'none' : 'block';
-    canvasThird.style.display = isA ? 'none' : 'block';
-    tProbe.max = isA ? document.getElementById('t3').value : (2 * document.getElementById('tMid').value);
-    tProbe.value = isA ? 1.0 : 1.0;
-    update();
-  });
+function toggleLive() {
+  liveRunning = !liveRunning;
+  const btn = document.getElementById('liveBtn');
+  btn.textContent = liveRunning ? '⏸ Pause' : '▶ Live Sim';
+  btn.classList.toggle('running', liveRunning);
+  if (liveRunning) stepLive();
+  else cancelAnimationFrame(animId);
+}
 
-  document.getElementById('randomPresetBtn').addEventListener('click', () => {
-    if (modeSelect.value === 'charge_slope') {
-      const qp = (Math.floor(Math.random() * 15) + 3) * 5;
-      const t1 = Math.floor(Math.random() * 4) + 1;
-      const t2 = t1 + Math.floor(Math.random() * 4) + 2;
-      const t3 = t2 + Math.floor(Math.random() * 4) + 2;
-      document.getElementById('qPeak').value = qp;
-      document.getElementById('t1').value = t1;
-      document.getElementById('t2').value = t2;
-      document.getElementById('t3').value = t3;
-      tProbe.max = t3;
-      tProbe.value = (t1 / 2).toFixed(1);
-    } else {
-      const ip = (Math.floor(Math.random() * 10) + 2) * 10;
-      const v1 = Math.floor(Math.random() * 9) + 2;
-      const v2 = -(Math.floor(Math.random() * 9) + 1);
-      const tm = Math.floor(Math.random() * 3) + 1;
-      document.getElementById('iPeak').value = ip;
-      document.getElementById('v1').value = v1;
-      document.getElementById('v2').value = v2;
-      document.getElementById('tMid').value = tm;
-      tProbe.max = 2 * tm;
-      tProbe.value = (tm / 2).toFixed(1);
-    }
-    update();
-  });
+function stepLive() {
+  if (!liveRunning) return;
+  livePhase += 0.03;
+  if (activeTab === 0) {
+    const L = Math.round(105 + 95 * Math.sin(livePhase));
+    document.getElementById('lenSlider').value = L;
+  } else if (activeTab === 1) {
+    const nom = (parseInt(b1.value)*10 + parseInt(b2.value)) * parseFloat(b3.value);
+    const tol = parseFloat(b4.value);
+    const minS = Math.max(1, nom * (1 - tol * 1.4));
+    const maxS = nom * (1 + tol * 1.4);
+    rmeasSlider.min = Math.floor(minS);
+    rmeasSlider.max = Math.ceil(maxS);
+    rmeasSlider.step = Math.max(0.01, (maxS - minS)/200);
+    rmeasSlider.value = ((minS + maxS)/2 + ((maxS - minS)/2)*Math.sin(livePhase)).toFixed(2);
+  } else if (activeTab === 2) {
+    const il = Math.round(31 + 29 * Math.sin(livePhase));
+    document.getElementById('iloadSlider').value = il;
+  }
+  draw();
+  animId = requestAnimationFrame(stepLive);
+}
 
-  function drawAxes(ctx, w, h, xMax, yMin, yMax, xLabel, yLabel, title) {
-    ctx.clearRect(0, 0, w, h);
-    const padL = 58, padR = 20, padT = 28, padB = 34;
-    const pw = w - padL - padR;
-    const ph = h - padT - padB;
+function resizeCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
 
-    const toX = x => padL + (x / xMax) * pw;
-    const toY = y => padT + ph - ((y - yMin) / (yMax - yMin)) * ph;
+function draw() {
+  const canvas = document.getElementById('simCanvas');
+  const { ctx, w, h } = resizeCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
 
-    // Grid
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= 5; i++) {
-      const yv = yMin + (i / 5) * (yMax - yMin);
-      const yp = toY(yv);
-      ctx.beginPath(); ctx.moveTo(padL, yp); ctx.lineTo(w - padR, yp); ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '11px sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(yv.toFixed(1), padL - 6, yp + 4);
-    }
+  if (activeTab === 0) drawModuleA(ctx, w, h);
+  else if (activeTab === 1) drawModuleB(ctx, w, h);
+  else drawModuleC(ctx, w, h);
+}
 
-    // Zero line
-    if (yMin <= 0 && yMax >= 0) {
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(padL, toY(0)); ctx.lineTo(w - padR, toY(0)); ctx.stroke();
-    }
+function drawModuleA(ctx, w, h) {
+  const rho = parseFloat(document.getElementById('matSel').value);
+  const L = parseFloat(document.getElementById('lenSlider').value);
+  const d_mm = parseFloat(document.getElementById('diaSlider').value);
+  const Vs = parseFloat(document.getElementById('vsSlider').value);
 
-    // X ticks
-    const step = xMax <= 6 ? 1 : 2;
-    ctx.textAlign = 'center';
-    for (let xv = 0; xv <= xMax; xv += step) {
-      const xp = toX(xv);
-      ctx.beginPath(); ctx.moveTo(xp, padT); ctx.lineTo(xp, h - padB); ctx.strokeStyle = '#1e293b'; ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(xv.toString(), xp, h - padB + 15);
-    }
+  document.getElementById('lenVal').textContent = L + ' m';
+  document.getElementById('diaVal').textContent = d_mm.toFixed(1) + ' mm';
+  document.getElementById('vsVal').textContent = Vs + ' V';
 
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(title, padL, 17);
-    ctx.textAlign = 'right';
-    ctx.fillText(xLabel, w - padR, h - 6);
+  const r = (d_mm * 1e-3) / 2;
+  const A = Math.PI * r * r;
+  const R = (rho * L) / A;
+  const G = 1 / R;
+  const I = Vs / R;
 
-    return { toX, toY, padL, padR, padT, padB };
+  document.getElementById('readout0').innerHTML = `
+    <div>Cross-Sectional Area (<i>A</i>): <strong>${(A*1e6).toFixed(3)} mm&sup2;</strong></div>
+    <div>Resistance (<span class="badge-c">R = &rho;L/A, Solid Cyan</span>): <span class="badge-c">${R.toFixed(3)} &Omega;</span></div>
+    <div>Conductance (<span class="badge-g">G = 1/R, Dashed Green</span>): <span class="badge-g">${G.toFixed(3)} S</span></div>
+    <div>Operating Current (<i>I = V</i><sub>s</sub>/<i>R</i>): <span class="badge-a">${I.toFixed(3)} A</span></div>
+  `;
+
+  // Left: Cylindrical Wire Visual
+  const wx = 40, wy = 70, ww = w * 0.36, wh = Math.max(18, d_mm * 22);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('Conductor Geometry & Electron Flow', wx, 34);
+
+  const grad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+  grad.addColorStop(0, '#b45309');
+  grad.addColorStop(0.5, '#f59e0b');
+  grad.addColorStop(1, '#78350f');
+  ctx.fillStyle = grad;
+  const drawLen = (L / 200) * (ww - 40) + 40;
+  ctx.fillRect(wx + 20, wy + 50 - wh/2, drawLen, wh);
+  ctx.strokeStyle = '#fde68a';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(wx + 20, wy + 50 - wh/2, drawLen, wh);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '13px system-ui';
+  ctx.fillText(`L = ${L} m`, wx + 20 + drawLen/2 - 25, wy + 50 + wh/2 + 24);
+  ctx.fillText(`d = ${d_mm.toFixed(1)} mm`, wx + 20, wy + 50 - wh/2 - 12);
+
+  // Right: Accessible I-V Plot (Solid vs Dashed lines)
+  const gx = w * 0.48, gy = 55, gw = w * 0.47, gh = h - 115;
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('Bilateral Ohm\'s Law Characteristic (I vs. V)', gx, 34);
+  ctx.fillText('Voltage V (Volts)', gx + gw/2 - 55, gy + gh + 40);
+
+  ctx.save();
+  ctx.translate(gx - 42, gy + gh/2 + 40);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('Current I (Amperes)', 0, 0);
+  ctx.restore();
+
+  const maxV = 24;
+  const maxI = Math.max(5, Math.ceil((24 / R) * 1.2));
+
+  // Grid & ticks
+  ctx.font = '12px monospace';
+  ctx.fillStyle = '#94a3b8';
+  for (let i = 0; i <= 4; i++) {
+    const vx = gx + (i/4)*gw;
+    ctx.fillText(((i/4)*maxV).toFixed(0) + 'V', vx - 12, gy + gh + 18);
+    const iy = gy + gh - (i/4)*gh;
+    ctx.fillText(((i/4)*maxI).toFixed(1) + 'A', gx - 36, iy + 4);
   }
 
-  function update() {
-    const mode = modeSelect.value;
-    if (mode === 'charge_slope') {
-      const qPeak = parseFloat(document.getElementById('qPeak').value);
-      const t1 = parseFloat(document.getElementById('t1').value);
-      const t2 = parseFloat(document.getElementById('t2').value);
-      const t3 = parseFloat(document.getElementById('t3').value);
-      tProbe.max = t3;
-      const tp = Math.min(parseFloat(tProbe.value), t3);
+  // Curve 1: Active Conductor (Solid Cyan)
+  ctx.save();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(gx, gy + gh);
+  const endY = gy + gh - Math.min(gh, ((maxV / R) / maxI) * gh);
+  ctx.lineTo(gx + gw, endY);
+  ctx.stroke();
+  ctx.restore();
 
-      document.getElementById('qPeakVal').textContent = qPeak;
-      document.getElementById('t1Val').textContent = t1;
-      document.getElementById('t2Val').textContent = t2;
-      document.getElementById('t3Val').textContent = t3;
-      document.getElementById('tProbeVal').textContent = `${tp.toFixed(1)} ms`;
+  // Curve 2: Reference 2x Conductance (Dashed Green)
+  ctx.save();
+  ctx.strokeStyle = '#10b981';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(gx, gy + gh);
+  const endY2 = gy + gh - Math.min(gh, ((maxV * (2 * G)) / maxI) * gh);
+  ctx.lineTo(gx + gw, endY2);
+  ctx.stroke();
+  ctx.restore();
 
-      const i1 = qPeak / t1; // mC / ms = A
-      const i2 = 0;
-      const i3 = -qPeak / (t3 - t2);
+  // Operating point dot
+  const opX = gx + (Vs / maxV) * gw;
+  const opY = gy + gh - (I / maxI) * gh;
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(opX, opY, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`(${Vs}V, ${I.toFixed(2)}A)`, Math.min(gx + gw - 95, opX + 10), Math.max(gy + 20, opY - 8));
 
-      let qNow = 0, iNow = 0;
-      if (tp <= t1) { qNow = (qPeak / t1) * tp; iNow = i1; }
-      else if (tp <= t2) { qNow = qPeak; iNow = 0; }
-      else { qNow = qPeak + i3 * (tp - t2); iNow = i3; }
+  // Legend
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('— Active Wire (Solid)', gx + 14, gy + 22);
+  ctx.fillStyle = '#10b981';
+  ctx.fillText('--- 2x Conductance Ref (Dashed)', gx + 14, gy + 42);
+}
 
-      const electrons = (qNow * 1e-3) / 1.602e-19;
+function drawModuleB(ctx, w, h) {
+  const d1 = parseInt(document.getElementById('b1').value);
+  const d2 = parseInt(document.getElementById('b2').value);
+  const mult = parseFloat(document.getElementById('b3').value);
+  const tol = parseFloat(document.getElementById('b4').value);
 
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Charge q(t<sub>probe</sub>):</span><strong>${qNow.toFixed(2)} mC</strong></div>
-        <div class="readout-row"><span>Equivalent Electrons:</span><strong>${electrons.toExponential(3)} e⁻</strong></div>
-        <div class="readout-row"><span>Current i(t<sub>probe</sub>) = dq/dt:</span><strong>${iNow.toFixed(2)} A</strong></div>
-        <div class="readout-row"><span>Interval 1 Current [0, ${t1} ms]:</span><strong>+${i1.toFixed(2)} A</strong></div>
-        <div class="readout-row"><span>Interval 3 Current [${t2}, ${t3} ms]:</span><strong>${i3.toFixed(2)} A</strong></div>
-      `;
+  const nom = (d1 * 10 + d2) * mult;
+  const minR = nom * (1 - tol);
+  const maxR = nom * (1 + tol);
 
-      // Draw q(t)
-      canvasTop.width = canvasTop.clientWidth;
-      const ctx1 = canvasTop.getContext('2d');
-      const ax1 = drawAxes(ctx1, canvasTop.width, canvasTop.height, t3, 0, qPeak * 1.15, 't (ms)', 'q (mC)', 'Charge Waveform q(t) [mC]');
-      ctx1.strokeStyle = '#38bdf8';
-      ctx1.lineWidth = 3;
-      ctx1.beginPath();
-      ctx1.moveTo(ax1.toX(0), ax1.toY(0));
-      ctx1.lineTo(ax1.toX(t1), ax1.toY(qPeak));
-      ctx1.lineTo(ax1.toX(t2), ax1.toY(qPeak));
-      ctx1.lineTo(ax1.toX(t3), ax1.toY(0));
-      ctx1.stroke();
+  const slider = document.getElementById('rmeasSlider');
+  if (!liveRunning) {
+    slider.min = Math.max(0.01, (nom * 0.85)).toFixed(2);
+    slider.max = (nom * 1.15).toFixed(2);
+    slider.step = Math.max(0.01, (nom * 0.30 / 150)).toFixed(2);
+  }
+  const rMeas = parseFloat(slider.value);
+  document.getElementById('rmeasVal').textContent = rMeas.toFixed(2) + ' \u03A9';
 
-      // Probe marker
-      ctx1.strokeStyle = '#fbbf24';
-      ctx1.setLineDash([4,4]);
-      ctx1.beginPath(); ctx1.moveTo(ax1.toX(tp), ax1.padT); ctx1.lineTo(ax1.toX(tp), canvasTop.height - ax1.padB); ctx1.stroke();
-      ctx1.setLineDash([]);
+  const inSpec = rMeas >= minR && rMeas <= maxR;
+  document.getElementById('readout1').innerHTML = `
+    <div>Nominal Value: <span class="badge-c">${nom.toFixed(2)} &Omega; (&plusmn;${(tol*100).toFixed(0)}%)</span></div>
+    <div>Lower Bound (<i>R</i><sub>min</sub>, Dashed): <span class="badge-a">${minR.toFixed(2)} &Omega;</span></div>
+    <div>Upper Bound (<i>R</i><sub>max</sub>, Dashed): <span class="badge-a">${maxR.toFixed(2)} &Omega;</span></div>
+    <div>Status: <span class="${inSpec ? 'badge-g' : 'badge-r'}">${inSpec ? 'PASS — Within Tolerance' : 'FAIL — Out of Spec'}</span></div>
+  `;
 
-      // Draw i(t)
-      canvasBottom.width = canvasBottom.clientWidth;
-      const ctx2 = canvasBottom.getContext('2d');
-      const yMaxI = Math.max(Math.abs(i1), Math.abs(i3)) * 1.25;
-      const ax2 = drawAxes(ctx2, canvasBottom.width, canvasBottom.height, t3, -yMaxI, yMaxI, 't (ms)', 'i (A)', 'Derived Current i(t) = dq/dt [A]');
-      ctx2.strokeStyle = '#4ade80';
-      ctx2.lineWidth = 3;
-      ctx2.beginPath();
-      ctx2.moveTo(ax2.toX(0), ax2.toY(i1));
-      ctx2.lineTo(ax2.toX(t1), ax2.toY(i1));
-      ctx2.lineTo(ax2.toX(t1), ax2.toY(0));
-      ctx2.lineTo(ax2.toX(t2), ax2.toY(0));
-      ctx2.lineTo(ax2.toX(t2), ax2.toY(i3));
-      ctx2.lineTo(ax2.toX(t3), ax2.toY(i3));
-      ctx2.stroke();
+  // Draw Resistor Body
+  const cx = w / 2, cy = h * 0.30;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 220, cy);
+  ctx.lineTo(cx + 220, cy);
+  ctx.stroke();
 
-      ctx2.strokeStyle = '#fbbf24';
-      ctx2.setLineDash([4,4]);
-      ctx2.beginPath(); ctx2.moveTo(ax2.toX(tp), ax2.padT); ctx2.lineTo(ax2.toX(tp), canvasBottom.height - ax2.padB); ctx2.stroke();
-      ctx2.setLineDash([]);
+  ctx.fillStyle = '#e7d3b0';
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - 130, cy - 38, 260, 76, 18);
+  ctx.fill();
+  ctx.stroke();
 
-    } else {
-      const iPeak = parseFloat(document.getElementById('iPeak').value);
-      const v1 = parseFloat(document.getElementById('v1').value);
-      const v2 = parseFloat(document.getElementById('v2').value);
-      const tMid = parseFloat(document.getElementById('tMid').value);
-      const tEnd = 2 * tMid;
-      tProbe.max = tEnd;
-      const tp = Math.min(parseFloat(tProbe.value), tEnd);
+  const colors = [BAND_COLORS[d1], BAND_COLORS[d2], BAND_COLORS[String(mult)], BAND_COLORS[tol.toFixed(2)]];
+  const positions = [-85, -35, 15, 85];
+  positions.forEach((px, i) => {
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(cx + px, cy - 37, 18, 74);
+  });
 
-      document.getElementById('iPeakVal').textContent = iPeak;
-      document.getElementById('v1Val').textContent = v1;
-      document.getElementById('v2Val').textContent = v2;
-      document.getElementById('tMidVal').textContent = tMid;
-      document.getElementById('tProbeVal').textContent = `${tp.toFixed(1)} s`;
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 15px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Decoded Resistor: ${nom.toFixed(2)} \u03A9 \u00B1${(tol*100).toFixed(0)}%`, cx, cy - 56);
 
-      const iAt = t => (t <= tMid) ? (iPeak / tMid) * t : (iPeak / tMid) * (tEnd - t);
-      const vAt = t => (t < tMid) ? v1 : v2;
-      const pAt = t => vAt(t) * iAt(t); // mW
+  // Tolerance Number Line Bar
+  const bx = 80, by = h * 0.68, bw = w - 160;
+  const spanMin = nom * 0.85, spanMax = nom * 1.15;
+  const toX = val => bx + ((val - spanMin) / (spanMax - spanMin)) * bw;
 
-      // Energy in interval 1 (triangle area: 0.5 * base * height) and interval 2
-      const pPeak1 = v1 * iPeak; // mW
-      const pPeak2 = v2 * iPeak; // mW
-      const w1 = 0.5 * tMid * pPeak1; // mJ
-      const w2 = 0.5 * tMid * pPeak2; // mJ
-      const wTotal = w1 + w2;
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(bx, by - 14, bw, 28);
 
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Instantaneous Power p(t<sub>probe</sub>):</span><strong>${pAt(tp).toFixed(1)} mW</strong></div>
-        <div class="readout-row"><span>Energy [0, ${tMid} s] (W<sub>1</sub>):</span><strong>${w1.toFixed(1)} mJ</strong></div>
-        <div class="readout-row"><span>Energy [${tMid}, ${tEnd} s] (W<sub>2</sub>):</span><strong>${w2.toFixed(1)} mJ</strong></div>
-        <div class="readout-row"><span>Total Net Energy Absorbed (W<sub>net</sub>):</span><strong>${wTotal.toFixed(1)} mJ</strong></div>
-      `;
+  const xMin = toX(minR), xMax = toX(maxR);
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
+  ctx.fillRect(xMin, by - 14, xMax - xMin, 28);
 
-      // Plot i(t)
-      canvasTop.width = canvasTop.clientWidth;
-      const ctx1 = canvasTop.getContext('2d');
-      const ax1 = drawAxes(ctx1, canvasTop.width, canvasTop.height, tEnd, 0, iPeak * 1.2, 't (s)', 'i (mA)', 'Element Current i(t) [mA]');
-      ctx1.strokeStyle = '#38bdf8';
-      ctx1.lineWidth = 3;
-      ctx1.beginPath();
-      ctx1.moveTo(ax1.toX(0), ax1.toY(0));
-      ctx1.lineTo(ax1.toX(tMid), ax1.toY(iPeak));
-      ctx1.lineTo(ax1.toX(tEnd), ax1.toY(0));
-      ctx1.stroke();
+  // Dashed Bound Markers
+  ctx.save();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([6, 4]);
+  [xMin, xMax].forEach(x => {
+    ctx.beginPath(); ctx.moveTo(x, by - 28); ctx.lineTo(x, by + 28); ctx.stroke();
+  });
+  ctx.restore();
 
-      // Plot v(t)
-      canvasBottom.width = canvasBottom.clientWidth;
-      const ctx2 = canvasBottom.getContext('2d');
-      const vBound = Math.max(Math.abs(v1), Math.abs(v2), 2) * 1.25;
-      const ax2 = drawAxes(ctx2, canvasBottom.width, canvasBottom.height, tEnd, -vBound, vBound, 't (s)', 'v (V)', 'Element Voltage v(t) [V]');
-      ctx2.strokeStyle = '#fb7185';
-      ctx2.lineWidth = 3;
-      ctx2.beginPath();
-      ctx2.moveTo(ax2.toX(0), ax2.toY(v1));
-      ctx2.lineTo(ax2.toX(tMid), ax2.toY(v1));
-      ctx2.lineTo(ax2.toX(tMid), ax2.toY(v2));
-      ctx2.lineTo(ax2.toX(tEnd), ax2.toY(v2));
-      ctx2.stroke();
+  // Measured Needle
+  const xMeas = Math.max(bx, Math.min(bx + bw, toX(rMeas)));
+  ctx.strokeStyle = inSpec ? '#38bdf8' : '#fb7185';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(xMeas, by - 36); ctx.lineTo(xMeas, by + 36); ctx.stroke();
 
-      // Plot p(t)
-      canvasThird.width = canvasThird.clientWidth;
-      const ctx3 = canvasThird.getContext('2d');
-      const pBound = Math.max(Math.abs(pPeak1), Math.abs(pPeak2), 50) * 1.25;
-      const ax3 = drawAxes(ctx3, canvasThird.width, canvasThird.height, tEnd, -pBound, pBound, 't (s)', 'p (mW)', 'Instantaneous Power p(t) = v(t)·i(t) [mW]');
-      ctx3.strokeStyle = '#4ade80';
-      ctx3.lineWidth = 3;
-      ctx3.beginPath();
-      ctx3.moveTo(ax3.toX(0), ax3.toY(0));
-      ctx3.lineTo(ax3.toX(tMid), ax3.toY(pPeak1));
-      ctx3.lineTo(ax3.toX(tMid), ax3.toY(pPeak2));
-      ctx3.lineTo(ax3.toX(tEnd), ax3.toY(0));
-      ctx3.stroke();
-    }
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`R_min = ${minR.toFixed(1)}\u03A9`, xMin, by + 48);
+  ctx.fillText(`R_max = ${maxR.toFixed(1)}\u03A9`, xMax, by + 48);
+  ctx.fillStyle = inSpec ? '#38bdf8' : '#fb7185';
+  ctx.fillText(`DMM = ${rMeas.toFixed(2)}\u03A9`, xMeas, by - 44);
+  ctx.textAlign = 'left';
+}
+
+function drawModuleC(ctx, w, h) {
+  const C20 = parseFloat(document.getElementById('capSlider').value);
+  const Iload = parseFloat(document.getElementById('iloadSlider').value);
+  const k = parseFloat(document.getElementById('peukSlider').value);
+
+  document.getElementById('capVal').textContent = C20 + ' Ah';
+  document.getElementById('iloadVal').textContent = Iload + ' A';
+  document.getElementById('peukVal').textContent = k.toFixed(2);
+
+  const H = 20; // standard 20-hour rating
+  const tIdeal = C20 / Iload;
+  const tPeukert = H * Math.pow(C20 / (Iload * H), k);
+  const effCap = Iload * tPeukert;
+
+  document.getElementById('readout2').innerHTML = `
+    <div>Ideal Linear Runtime (<span class="badge-c">Solid Cyan</span>): <span class="badge-c">${tIdeal.toFixed(2)} hrs</span></div>
+    <div>Peukert Runtime (<span class="badge-a">Dashed Amber</span>): <span class="badge-a">${tPeukert.toFixed(2)} hrs</span></div>
+    <div>Effective Usable Capacity: <span class="badge-g">${effCap.toFixed(1)} Ah (${((effCap/C20)*100).toFixed(0)}%)</span></div>
+  `;
+
+  const gx = 75, gy = 55, gw = w - 115, gh = h - 115;
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('Peukert-Derated Battery Discharge Curve (State of Charge vs. Time)', gx, 34);
+  ctx.fillText('Discharge Time t (Hours)', gx + gw/2 - 70, gy + gh + 40);
+
+  ctx.save();
+  ctx.translate(gx - 48, gy + gh/2 + 55);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('State of Charge (%)', 0, 0);
+  ctx.restore();
+
+  const maxT = Math.max(5, Math.ceil(tIdeal * 1.15));
+  ctx.font = '12px monospace';
+  ctx.fillStyle = '#94a3b8';
+  for (let i = 0; i <= 5; i++) {
+    const tx = gx + (i/5)*gw;
+    ctx.fillText(((i/5)*maxT).toFixed(1) + 'h', tx - 14, gy + gh + 18);
+    const sy = gy + gh - (i/5)*gh;
+    ctx.fillText((i*20) + '%', gx - 38, sy + 4);
   }
 
-  update();
+  // Ideal Linear Curve (Solid Cyan)
+  ctx.save();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(gx, gy);
+  ctx.lineTo(gx + (tIdeal / maxT) * gw, gy + gh);
+  ctx.stroke();
+  ctx.restore();
+
+  // Peukert-Derated Curve (Dashed Amber)
+  ctx.save();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([9, 5]);
+  ctx.beginPath();
+  ctx.moveTo(gx, gy);
+  ctx.lineTo(gx + (tPeukert / maxT) * gw, gy + gh);
+  ctx.stroke();
+  ctx.restore();
+
+  // Cutoff Threshold (Dotted Rose)
+  ctx.save();
+  ctx.strokeStyle = '#fb7185';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3, 4]);
+  const yCut = gy + gh * 0.8;
+  ctx.beginPath(); ctx.moveTo(gx, yCut); ctx.lineTo(gx + gw, yCut); ctx.stroke();
+  ctx.restore();
+
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(`— Ideal Linear Discharge (${tIdeal.toFixed(2)} h)`, gx + 16, gy + 24);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`--- Peukert Derated (k = ${k.toFixed(2)}, ${tPeukert.toFixed(2)} h)`, gx + 16, gy + 44);
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText('··· 20% Depth-of-Discharge Safety Cutoff', gx + 16, yCut - 8);
+}
+
+window.addEventListener('resize', draw);
+window.addEventListener('load', draw);
 </script>
 </body>
 </html>
