@@ -1,377 +1,552 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — Ch 4: Network Topology, Parallel Circuits, KCL, Current Division &amp; Circuit Breakers</title>
-  <style>
-    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
-    h1 { font-size: 1.32rem; margin: 0; color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 12px; }
-    label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; color: #e2e8f0; }
-    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
-    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: #0369a1; }
-    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
-    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.88rem; border-bottom: 1px dashed #1e293b; }
-    .readout-row:last-child { border-bottom: none; }
-    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
-    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
-    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 260 — Parallel Circuits, KCL &amp; Current Divider</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title-group h1 { font-size: 16px; font-weight: 700; color: #fff; }
+  .title-group p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; align-items: center; }
+  .tab-btn {
+    background: #0f172a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 6px;
+  }
+  .live-btn.running { background: #e11d48; }
+  .main {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .control-group {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .control-row { margin-bottom: 8px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .sym { white-space: nowrap; }
+  .val { color: var(--cyan); font-family: monospace; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .badge-c { color: var(--cyan); font-weight: 700; }
+  .badge-g { color: var(--green); font-weight: 700; }
+  .badge-a { color: var(--amber); font-weight: 700; }
+  .badge-r { color: var(--rose); font-weight: 700; }
+  .canvas-wrap {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .canvas-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+  canvas {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .hidden { display: none !important; }
+</style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <h1>ENGR 260 — Ch 4: Network Topology, Parallel Circuits, KCL, Current Division &amp; Circuit Breakers</h1>
-      <div class="subtitle">Cañada College | Interactive Parallel Branch, Current Divider &amp; Overcurrent Protection Simulator</div>
+<header>
+  <div class="title-group">
+    <h1>ENGR 260 — Parallel Circuits, KCL &amp; Current Divider Rule</h1>
+    <p>Explore current division, supernode current-source reduction across nodes a–b, and parallel branch fuse protection.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab(0)">A: Current Divider</button>
+    <button class="tab-btn" onclick="setTab(1)">B: Supernode KCL</button>
+    <button class="tab-btn" onclick="setTab(2)">C: Parallel Fuse Lab</button>
+    <button class="live-btn" id="liveBtn" onclick="toggleLive()">&#9654; Live Sim</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- MODULE A -->
+  <div class="sidebar" id="side0">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Total Source Current (<i>I</i><sub>T</sub>)</span><span class="val" id="itAVal">12 A</span></div>
+        <input type="range" id="itASlider" min="2" max="24" step="1" value="12" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Branch 1 Resistor (<i>R</i><sub>1</sub>)</span><span class="val" id="r1AVal">30 &Omega;</span></div>
+        <input type="range" id="r1ASlider" min="10" max="100" step="5" value="30" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Branch 2 Resistor (<i>R</i><sub>2</sub>)</span><span class="val" id="r2AVal">60 &Omega;</span></div>
+        <input type="range" id="r2ASlider" min="10" max="100" step="5" value="60" oninput="draw()">
+      </div>
     </div>
-    <span class="badge" id="seedBadge">Session ID: --</span>
-  </header>
+    <div class="readout-box" id="readout0"></div>
+  </div>
 
-  <div class="grid">
-    <div class="card">
-      <h2>1. Experiment Module &amp; Parameters</h2>
-      <div class="control-group">
-        <label>Lab Module</label>
-        <select id="modeSelect">
-          <option value="parallel_cd">Module A: Parallel Resistors, Current Division &amp; Short/Open Faults</option>
-          <option value="kcl_topo">Module B: KCL Parallel Current Sources &amp; Network Topology (b = l + n &minus; 1)</option>
-          <option value="breaker">Module C: Parallel Household Loads, Fuses &amp; Circuit Breaker Trip</option>
-        </select>
+  <!-- MODULE B -->
+  <div class="sidebar hidden" id="side1">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Source 1 Upward (<i>I</i><sub>1</sub>)</span><span class="val" id="i1BVal">6 A</span></div>
+        <input type="range" id="i1BSlider" min="1" max="12" step="1" value="6" oninput="draw()">
       </div>
-
-      <div id="modA">
-        <div class="control-group">
-          <label>Source Type</label>
-          <select id="srcTypeA">
-            <option value="isrc">Ideal Current Source I_total (Current Divider Mode)</option>
-            <option value="vsrc">Ideal Voltage Source V_S (Exercise 5 Mode)</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label id="srcALabel">Total Source Current I (mA) <span class="val" id="srcAVal">50.0</span></label>
-          <input type="range" id="srcASlider" min="1" max="100" step="1" value="50" />
-        </div>
-        <div class="control-group">
-          <label>Branch 1 Resistor R<sub>1</sub> (&Omega;) <span class="val" id="r1AVal">600</span></label>
-          <input type="range" id="r1ASlider" min="100" max="2000" step="50" value="600" />
-        </div>
-        <div class="control-group">
-          <label>Branch 2 Resistor R<sub>2</sub> (&Omega;) <span class="val" id="r2AVal">400</span></label>
-          <input type="range" id="r2ASlider" min="100" max="2000" step="50" value="400" />
-        </div>
-        <div class="control-group">
-          <label>Branch 2 Fault Condition (Exercise 4 Check)</label>
-          <select id="faultB2">
-            <option value="normal">Normal Operating Resistor R2</option>
-            <option value="short">Short-Circuited Branch 2 (R2 = 0 &Omega;)</option>
-            <option value="open">Open-Circuited Branch 2 (R2 = &infin; &Omega;)</option>
-          </select>
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Source 2 Downward (<i>I</i><sub>2</sub>)</span><span class="val" id="i2BVal">2 A</span></div>
+        <input type="range" id="i2BSlider" min="0" max="10" step="1" value="2" oninput="draw()">
       </div>
-
-      <div id="modB" style="display:none;">
-        <div class="control-group">
-          <label>Current Source I<sub>1</sub> (Upward into Node a) [A] <span class="val" id="i1BVal">5.0</span></label>
-          <input type="range" id="i1BSlider" min="-10" max="10" step="0.5" value="5" />
-        </div>
-        <div class="control-group">
-          <label>Current Source I<sub>2</sub> (Downward out of Node a) [A] <span class="val" id="i2BVal">3.0</span></label>
-          <input type="range" id="i2BSlider" min="-10" max="10" step="0.5" value="3" />
-        </div>
-        <div class="control-group">
-          <label>Current Source I<sub>3</sub> (Upward into Node a) [A] <span class="val" id="i3BVal">4.0</span></label>
-          <input type="range" id="i3BSlider" min="-10" max="10" step="0.5" value="4" />
-        </div>
-        <div class="control-group">
-          <label>Load Resistor R<sub>L</sub> across a–b (&Omega;) <span class="val" id="rlBVal">10.0</span></label>
-          <input type="range" id="rlBSlider" min="2" max="50" step="1" value="10" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Source 3 Upward (<i>I</i><sub>3</sub>)</span><span class="val" id="i3BVal">4 A</span></div>
+        <input type="range" id="i3BSlider" min="1" max="12" step="1" value="4" oninput="draw()">
       </div>
-
-      <div id="modC" style="display:none;">
-        <div class="control-group">
-          <label>Circuit Breaker / Fuse Rating (A) <span class="val" id="cbRatingVal">15.0</span></label>
-          <input type="range" id="cbRatingSlider" min="5" max="30" step="5" value="15" />
-        </div>
-        <div class="control-group">
-          <label>Space Heater Branch (120 V / 10 &Omega; = 12 A)</label>
-          <select id="load1">
-            <option value="1">Switch ON (12.0 A)</option>
-            <option value="0">Switch OFF (0 A)</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label>Microwave Branch (120 V / 15 &Omega; = 8 A)</label>
-          <select id="load2">
-            <option value="0">Switch OFF (0 A)</option>
-            <option value="1">Switch ON (8.0 A)</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label>LED Lamp Branch (120 V / 120 &Omega; = 1 A)</label>
-          <select id="load3">
-            <option value="1">Switch ON (1.0 A)</option>
-            <option value="0">Switch OFF (0 A)</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label>Incoming Feeder Wire Resistance R<sub>wire</sub> (&Omega;) <span class="val" id="rWireVal">0.20</span></label>
-          <input type="range" id="rWireSlider" min="0.05" max="0.50" step="0.05" value="0.20" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Load Resistor (<i>R</i><sub>L</sub>)</span><span class="val" id="rlBVal">15 &Omega;</span></div>
+        <input type="range" id="rlBSlider" min="5" max="50" step="5" value="15" oninput="draw()">
       </div>
-
-      <button id="randBtn">Generate Randomized Validation Preset</button>
-      <div class="readout-box" id="readouts"></div>
-      <div class="note" id="moduleNote"></div>
     </div>
+    <div class="readout-box" id="readout1"></div>
+  </div>
 
-    <div class="card">
-      <h2>2. Interactive Circuit Diagram &amp; Branch Analysis</h2>
-      <canvas id="canvasTop" height="270"></canvas>
-      <canvas id="canvasBottom" height="230"></canvas>
+  <!-- MODULE C -->
+  <div class="sidebar hidden" id="side2">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Line Voltage (<i>V</i><sub>line</sub>)</span><span class="val">120 V</span></div>
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Main Fuse Rating (<i>I</i><sub>fuse</sub>)</span><span class="val" id="fuseCVal">15 A</span></div>
+        <input type="range" id="fuseCSlider" min="10" max="25" step="5" value="15" oninput="draw()">
+      </div>
+      <label class="chk-row"><input type="checkbox" id="chkHeater" checked onchange="draw()"> Space Heater (12 &Omega; &rarr; 10.0 A)</label>
+      <label class="chk-row"><input type="checkbox" id="chkMicro" checked onchange="draw()"> Microwave Oven (15 &Omega; &rarr; 8.0 A)</label>
+      <label class="chk-row"><input type="checkbox" id="chkLamp" checked onchange="draw()"> LED Lamp Array (120 &Omega; &rarr; 1.0 A)</label>
     </div>
+    <div class="readout-box" id="readout2"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="canvas-header">Parallel Circuit Schematic &amp; Branch Current Analysis</div>
+    <canvas id="simCanvas"></canvas>
   </div>
 </div>
 
 <script>
-  const seed = Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
-  const modeSelect = document.getElementById('modeSelect');
-  const modA = document.getElementById('modA'), modB = document.getElementById('modB'), modC = document.getElementById('modC');
-  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
-  const canvasTop = document.getElementById('canvasTop'), canvasBottom = document.getElementById('canvasBottom');
+let activeTab = 0;
+let liveRunning = false;
+let livePhase = 0;
+let animId = null;
 
-  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
-  modeSelect.addEventListener('change', () => {
-    const m = modeSelect.value;
-    modA.style.display = m === 'parallel_cd' ? 'block' : 'none';
-    modB.style.display = m === 'kcl_topo' ? 'block' : 'none';
-    modC.style.display = m === 'breaker' ? 'block' : 'none';
-    update();
-  });
+function setTab(idx) {
+  activeTab = idx;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  [0,1,2].forEach(i => document.getElementById('side' + i).classList.toggle('hidden', i !== idx));
+  draw();
+}
 
-  document.getElementById('randBtn').addEventListener('click', () => {
-    const m = modeSelect.value;
-    if (m === 'parallel_cd') {
-      document.getElementById('faultB2').value = 'normal';
-      document.getElementById('srcASlider').value = Math.floor(Math.random()*60)+20;
-      document.getElementById('r1ASlider').value = (Math.floor(Math.random()*12)+2)*100;
-      document.getElementById('r2ASlider').value = (Math.floor(Math.random()*12)+2)*100;
-    } else if (m === 'kcl_topo') {
-      document.getElementById('i1BSlider').value = Math.floor(Math.random()*8)+1;
-      document.getElementById('i2BSlider').value = Math.floor(Math.random()*6)+1;
-      document.getElementById('i3BSlider').value = Math.floor(Math.random()*8)+1;
-      document.getElementById('rlBSlider').value = Math.floor(Math.random()*20)+5;
-    } else {
-      document.getElementById('load1').value = '1';
-      document.getElementById('load2').value = Math.random() > 0.5 ? '1' : '0';
-      document.getElementById('load3').value = '1';
-    }
-    update();
-  });
+function toggleLive() {
+  liveRunning = !liveRunning;
+  const btn = document.getElementById('liveBtn');
+  btn.textContent = liveRunning ? '⏸ Pause' : '▶ Live Sim';
+  btn.classList.toggle('running', liveRunning);
+  if (liveRunning) stepLive();
+  else cancelAnimationFrame(animId);
+}
 
-  function update() {
-    const m = modeSelect.value;
-    canvasTop.width = canvasTop.clientWidth;
-    canvasBottom.width = canvasBottom.clientWidth;
-    const ctx1 = canvasTop.getContext('2d'), ctx2 = canvasBottom.getContext('2d');
-
-    if (m === 'parallel_cd') {
-      const stype = document.getElementById('srcTypeA').value;
-      const sval = parseFloat(document.getElementById('srcASlider').value);
-      const r1 = parseFloat(document.getElementById('r1ASlider').value);
-      const r2 = parseFloat(document.getElementById('r2ASlider').value);
-      const fault = document.getElementById('faultB2').value;
-
-      document.getElementById('srcALabel').innerHTML = stype === 'isrc'
-        ? `Total Source Current I (mA) <span class="val" id="srcAVal">${sval.toFixed(1)}</span>`
-        : `Source Voltage V<sub>S</sub> (V) <span class="val" id="srcAVal">${sval.toFixed(1)}</span>`;
-      document.getElementById('r1AVal').textContent = r1;
-      document.getElementById('r2AVal').textContent = r2;
-
-      let req = 0, vNode = 0, iTot_ma = 0, i1_ma = 0, i2_ma = 0;
-      if (fault === 'short') {
-        req = 0;
-        if (stype === 'isrc') { vNode = 0; iTot_ma = sval; i1_ma = 0; i2_ma = sval; }
-        else { vNode = sval; iTot_ma = Infinity; i1_ma = (sval/r1)*1000; i2_ma = Infinity; }
-      } else if (fault === 'open') {
-        req = r1;
-        if (stype === 'isrc') { iTot_ma = sval; i1_ma = sval; i2_ma = 0; vNode = (sval/1000)*r1; }
-        else { vNode = sval; i1_ma = (sval/r1)*1000; i2_ma = 0; iTot_ma = i1_ma; }
-      } else {
-        req = (r1 * r2) / (r1 + r2);
-        if (stype === 'isrc') {
-          iTot_ma = sval; i1_ma = sval * (r2 / (r1 + r2)); i2_ma = sval * (r1 / (r1 + r2)); vNode = (sval / 1000) * req;
-        } else {
-          vNode = sval; i1_ma = (sval / r1) * 1000; i2_ma = (sval / r2) * 1000; iTot_ma = i1_ma + i2_ma;
-        }
-      }
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Equivalent Parallel Resistance R<sub>eq</sub>:</span><strong>${req.toFixed(2)} &Omega;</strong></div>
-        <div class="readout-row"><span>Common Node Voltage V<sub>ab</sub>:</span><strong>${vNode.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Total Source Current I<sub>total</sub>:</span><strong>${isFinite(iTot_ma) ? iTot_ma.toFixed(2)+' mA' : '∞ (Short!)'}</strong></div>
-        <div class="readout-row"><span>Branch Currents: i<sub>1</sub> (R<sub>1</sub>) | i<sub>2</sub> (R<sub>2</sub>):</span><strong>${i1_ma.toFixed(2)} mA | ${isFinite(i2_ma) ? i2_ma.toFixed(2)+' mA' : '∞ (Short!)'}</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Parallel Current Division:</strong> Parallel elements share the exact same two nodes (<em>V<sub>1</sub> = V<sub>2</sub> = V<sub>ab</sub></em>).`;
-
-      ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
-      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText('Two-Branch Parallel Circuit & Current Divider (Node a top, Node b bottom)', 18, 24);
-      const xS = 100, x1 = canvasTop.width*0.48, x2 = canvasTop.width*0.78, yT = 65, yB = 215;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.beginPath(); ctx1.moveTo(xS,yB); ctx1.lineTo(xS,yT); ctx1.lineTo(x2,yT);
-      ctx1.moveTo(xS,yB); ctx1.lineTo(x2,yB);
-      ctx1.moveTo(x1,yT); ctx1.lineTo(x1,yB);
-      if (fault !== 'open') { ctx1.moveTo(x2,yT); ctx1.lineTo(x2,yB); }
-      else { ctx1.moveTo(x2,yT); ctx1.lineTo(x2,115); ctx1.moveTo(x2,165); ctx1.lineTo(x2,yB); }
-      ctx1.stroke();
-
-      ctx1.fillStyle = '#1e3a8a'; ctx1.beginPath(); ctx1.arc(xS,(yT+yB)/2,24,0,2*Math.PI); ctx1.fill(); ctx1.stroke();
-      ctx1.fillStyle = '#fff'; ctx1.fillText(stype==='isrc' ? `↑${sval}mA` : `+${sval}V`, xS-22, (yT+yB)/2+4);
-
-      ctx1.fillStyle = '#0f172a'; ctx1.fillRect(x1-15, 105, 30, 70); ctx1.strokeRect(x1-15, 105, 30, 70);
-      ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`R1=${r1}Ω`, x1+22, 144);
-
-      if (fault === 'normal') {
-        ctx1.fillStyle = '#0f172a'; ctx1.fillRect(x2-15, 105, 30, 70); ctx1.strokeRect(x2-15, 105, 30, 70);
-        ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`R2=${r2}Ω`, x2+22, 144);
-      } else if (fault === 'short') {
-        ctx1.strokeStyle = '#fb7185'; ctx1.lineWidth = 4;
-        ctx1.beginPath(); ctx1.moveTo(x2,yT); ctx1.lineTo(x2,yB); ctx1.stroke();
-        ctx1.fillStyle = '#fb7185'; ctx1.fillText('SHORT (0Ω)', x2+12, 144);
-      } else {
-        ctx1.fillStyle = '#fbbf24'; ctx1.fillText('OPEN (∞)', x2+12, 144);
-      }
-
-      ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('KCL Branch Current Split (I_total = i1 + i2)', 20, 24);
-      if (isFinite(iTot_ma)) {
-        const bars = [
-          { label: 'Total I_source', val: iTot_ma, col: '#38bdf8' },
-          { label: 'Branch i1 (R1)', val: i1_ma, col: '#4ade80' },
-          { label: 'Branch i2 (R2)', val: i2_ma, col: '#fbbf24' }
-        ];
-        const maxI = Math.max(iTot_ma, 10);
-        bars.forEach((b, idx) => {
-          const bx = 95 + idx * ((canvasBottom.width - 190)/3), bh = (b.val / maxI) * 130;
-          ctx2.fillStyle = b.col; ctx2.fillRect(bx, 185 - bh, 68, bh);
-          ctx2.fillText(`${b.val.toFixed(1)} mA`, bx+4, 185 - bh - 7);
-          ctx2.fillStyle = '#94a3b8'; ctx2.fillText(b.label, bx-4, 206);
-        });
-      }
-
-    } else if (m === 'kcl_topo') {
-      const i1 = parseFloat(document.getElementById('i1BSlider').value);
-      const i2 = parseFloat(document.getElementById('i2BSlider').value);
-      const i3 = parseFloat(document.getElementById('i3BSlider').value);
-      const rl = parseFloat(document.getElementById('rlBSlider').value);
-      document.getElementById('i1BVal').textContent = i1.toFixed(1);
-      document.getElementById('i2BVal').textContent = i2.toFixed(1);
-      document.getElementById('i3BVal').textContent = i3.toFixed(1);
-      document.getElementById('rlBVal').textContent = rl.toFixed(1);
-
-      const iNet = i1 - i2 + i3, vab = iNet * rl;
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Equivalent Current Source I<sub>T</sub> = I<sub>1</sub> &minus; I<sub>2</sub> + I<sub>3</sub>:</span><strong>${iNet.toFixed(2)} A</strong></div>
-        <div class="readout-row"><span>Terminal Voltage V<sub>ab</sub> = I<sub>T</sub> &middot; R<sub>L</sub>:</span><strong>${vab.toFixed(2)} V</strong></div>
-        <div class="readout-row"><span>Topology Count (b branches, n nodes):</span><strong>b = 4, n = 2</strong></div>
-        <div class="readout-row"><span>Independent Loops l = b &minus; n + 1:</span><strong>3 Independent Loops</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>KCL &amp; Network Topology:</strong> Parallel current sources combine algebraically at Node <em>a</em>: <em>I<sub>T</sub> = I<sub>1</sub> &minus; I<sub>2</sub> + I<sub>3</sub></em>.`;
-
-      ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
-      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText('Parallel Current Sources & Load (b = 4 branches, n = 2 nodes, l = 3 loops)', 18, 24);
-      const xs = [110, 250, 390, canvasTop.width - 130], yT = 65, yB = 215;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.beginPath(); ctx1.moveTo(xs[0],yT); ctx1.lineTo(xs[3],yT); ctx1.moveTo(xs[0],yB); ctx1.lineTo(xs[3],yB);
-      xs.forEach(x => { ctx1.moveTo(x,yT); ctx1.lineTo(x,yB); });
-      ctx1.stroke();
-
-      const srcs = [ {lbl:`I1=${i1}A ↑`, col:'#1e3a8a'}, {lbl:`I2=${i2}A ↓`, col:'#78350f'}, {lbl:`I3=${i3}A ↑`, col:'#1e3a8a'} ];
-      srcs.forEach((s, idx) => {
-        ctx1.fillStyle = s.col; ctx1.beginPath(); ctx1.arc(xs[idx], (yT+yB)/2, 22, 0, 2*Math.PI); ctx1.fill(); ctx1.stroke();
-        ctx1.fillStyle = '#fff'; ctx1.fillText(s.lbl, xs[idx]-28, yT-12);
-      });
-      ctx1.fillStyle = '#0f172a'; ctx1.fillRect(xs[3]-15, 105, 30, 70); ctx1.strokeRect(xs[3]-15, 105, 30, 70);
-      ctx1.fillStyle = '#fbbf24'; ctx1.fillText(`RL=${rl}Ω`, xs[3]+22, 144);
-
-      ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('Algebraic Current Summation at Top Supernode a', 20, 24);
-      ctx2.fillStyle = '#94a3b8'; ctx2.font = '13px sans-serif';
-      ctx2.fillText(`Entering Node a:  I1 (${i1.toFixed(1)} A) + I3 (${i3.toFixed(1)} A) = ${(i1+i3).toFixed(1)} A`, 35, 70);
-      ctx2.fillText(`Leaving via I2:   I2 (${i2.toFixed(1)} A)`, 35, 105);
-      ctx2.fillStyle = '#4ade80'; ctx2.font = 'bold 14px sans-serif';
-      ctx2.fillText(`Net Current into Load RL:  I_T = ${iNet.toFixed(2)} A  →  V_ab = ${vab.toFixed(2)} V`, 35, 150);
-
-    } else {
-      const rating = parseFloat(document.getElementById('cbRatingSlider').value);
-      const l1 = parseInt(document.getElementById('load1').value);
-      const l2 = parseInt(document.getElementById('load2').value);
-      const l3 = parseInt(document.getElementById('load3').value);
-      const rWire = parseFloat(document.getElementById('rWireSlider').value);
-
-      document.getElementById('cbRatingVal').textContent = rating.toFixed(1);
-      document.getElementById('rWireVal').textContent = rWire.toFixed(2);
-
-      const iTot = l1*12.0 + l2*8.0 + l3*1.0, tripped = iTot > rating, iActual = tripped ? 0.0 : iTot, pWire = (iActual * iActual) * rWire;
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Demanded Parallel Current:</span><strong>${iTot.toFixed(1)} A (Rating: ${rating.toFixed(1)} A)</strong></div>
-        <div class="readout-row"><span>Breaker / Fuse Status:</span><strong style="color:${tripped?'#fb7185':'#4ade80'}">${tripped ? 'TRIPPED / OPEN CIRCUIT!' : 'CLOSED (Normal Operation)'}</strong></div>
-        <div class="readout-row"><span>Actual Feeder Current:</span><strong>${iActual.toFixed(1)} A</strong></div>
-        <div class="readout-row"><span>Feeder Wire Heating Power P = I&sup2;R<sub>wire</sub>:</span><strong>${pWire.toFixed(2)} W</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Fuses &amp; Circuit Breakers:</strong> Household appliances are wired in <strong>parallel</strong> across 120 V. If total current exceeds the breaker rating, the series breaker trips open to prevent <em>I&sup2;R</em> wire overheating.`;
-
-      ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
-      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText('120 V AC Residential Parallel Panel with Series Circuit Breaker', 18, 24);
-      const xSrc = 85, xBrk = 195, xL1 = 330, xL2 = 460, xL3 = 590, yT = 65, yB = 215;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.beginPath(); ctx1.moveTo(xSrc,yB); ctx1.lineTo(xSrc,yT); ctx1.lineTo(xBrk-25,yT);
-      if (!tripped) { ctx1.lineTo(xL3,yT); } else { ctx1.moveTo(xBrk-25,yT); ctx1.lineTo(xBrk+20,yT-24); ctx1.moveTo(xBrk+25,yT); ctx1.lineTo(xL3,yT); }
-      ctx1.moveTo(xSrc,yB); ctx1.lineTo(xL3,yB); ctx1.stroke();
-
-      ctx1.fillStyle = tripped ? '#fb7185' : '#4ade80';
-      ctx1.fillText(tripped ? 'BREAKER OPEN' : 'BREAKER CLOSED', xBrk-45, yT-30);
-
-      const loads = [{ x: xL1, on: l1===1, name: 'Heater (12A)' }, { x: xL2, on: l2===1, name: 'Micro (8A)' }, { x: xL3, on: l3===1, name: 'Lamp (1A)' }];
-      loads.forEach(ld => {
-        ctx1.strokeStyle = ld.on && !tripped ? '#fbbf24' : '#475569';
-        ctx1.beginPath(); ctx1.moveTo(ld.x,yT); ctx1.lineTo(ld.x,yB); ctx1.stroke();
-        ctx1.fillStyle = ld.on && !tripped ? '#fbbf24' : '#94a3b8';
-        ctx1.fillText(ld.name, ld.x-35, (yT+yB)/2);
-      });
-
-      ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('Total Parallel Current Demand vs. Breaker Trip Limit', 20, 24);
-      const maxBar = 30, barW = Math.min(iTot / maxBar, 1.0) * (canvasBottom.width - 140), limX = 70 + (rating / maxBar) * (canvasBottom.width - 140);
-      ctx2.fillStyle = tripped ? '#fb7185' : '#38bdf8'; ctx2.fillRect(70, 75, barW, 45);
-      ctx2.strokeStyle = '#fbbf24'; ctx2.lineWidth = 3;
-      ctx2.beginPath(); ctx2.moveTo(limX, 55); ctx2.lineTo(limX, 140); ctx2.stroke();
-      ctx2.fillStyle = '#fbbf24'; ctx2.fillText(`Trip Limit (${rating} A)`, limX-42, 160);
-    }
+function stepLive() {
+  if (!liveRunning) return;
+  livePhase += 0.015;
+  if (activeTab === 0) {
+    document.getElementById('r1ASlider').value = Math.round(55 + 45 * Math.sin(livePhase));
+  } else if (activeTab === 1) {
+    document.getElementById('rlBSlider').value = Math.round(25 + 20 * Math.sin(livePhase));
+  } else if (activeTab === 2) {
+    document.getElementById('fuseCSlider').value = Math.round(17.5 + 7.5 * Math.sin(livePhase));
   }
-  update();
+  draw();
+  animId = requestAnimationFrame(stepLive);
+}
+
+function resizeCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
+
+function drawResistor(ctx, x1, y1, x2, y2, color='#f59e0b') {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const lead = (len - 48) / 2;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
+  const steps = 6, stepLen = 48 / steps;
+  for (let i = 0; i < steps; i++) {
+    const mid = lead + (i + 0.5) * stepLen;
+    const end = lead + (i + 1) * stepLen;
+    const s = (i % 2 === 0) ? 1 : -1;
+    ctx.lineTo(x1 + ux * mid + nx * 7 * s, y1 + uy * mid + ny * 7 * s);
+    if (i === steps - 1) ctx.lineTo(x1 + ux * end, y1 + uy * end);
+  }
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function drawCurrentSource(ctx, x, y, up, color, label) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x, y + 12); ctx.stroke();
+  ctx.beginPath();
+  if (up) {
+    ctx.moveTo(x, y - 14); ctx.lineTo(x - 6, y - 4); ctx.lineTo(x + 6, y - 4);
+  } else {
+    ctx.moveTo(x, y + 14); ctx.lineTo(x - 6, y + 4); ctx.lineTo(x + 6, y + 4);
+  }
+  ctx.fill();
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(label, x + 28, y + 5);
+}
+
+function draw() {
+  const canvas = document.getElementById('simCanvas');
+  const { ctx, w, h } = resizeCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  if (activeTab === 0) drawModuleA(ctx, w, h);
+  else if (activeTab === 1) drawModuleB(ctx, w, h);
+  else drawModuleC(ctx, w, h);
+}
+
+function drawModuleA(ctx, w, h) {
+  const IT = parseFloat(document.getElementById('itASlider').value);
+  const R1 = parseFloat(document.getElementById('r1ASlider').value);
+  const R2 = parseFloat(document.getElementById('r2ASlider').value);
+
+  document.getElementById('itAVal').textContent = IT + ' A';
+  document.getElementById('r1AVal').textContent = R1 + ' \u03A9';
+  document.getElementById('r2AVal').textContent = R2 + ' \u03A9';
+
+  const Req = (R1 * R2) / (R1 + R2);
+  const Vab = IT * Req;
+  const I1 = IT * (R2 / (R1 + R2));
+  const I2 = IT * (R1 / (R1 + R2));
+
+  document.getElementById('readout0').innerHTML = `
+    <div>Equivalent Resistance (<i>R</i><sub>eq</sub>): <strong>${Req.toFixed(2)} &Omega;</strong></div>
+    <div>Parallel Node Voltage (<i>V</i><sub>ab</sub>): <span class="badge-c">${Vab.toFixed(2)} V</span></div>
+    <div>Branch 1 Current (<span class="badge-a"><i>I</i><sub>1</sub></span>): <span class="badge-a">${I1.toFixed(2)} A</span></div>
+    <div>Branch 2 Current (<span class="badge-g"><i>I</i><sub>2</sub></span>): <span class="badge-g">${I2.toFixed(2)} A</span></div>
+    <div>KCL Verification: <strong>${I1.toFixed(2)} + ${I2.toFixed(2)} = ${IT.toFixed(2)} A</strong></div>
+  `;
+
+  const x1 = w * 0.22, x2 = w * 0.50, x3 = w * 0.78;
+  const yT = h * 0.24, yB = h * 0.76, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, yT); ctx.lineTo(x3, yT);
+  ctx.moveTo(x1, yB); ctx.lineTo(x3, yB);
+  ctx.moveTo(x1, yT); ctx.lineTo(x1, yMid - 22);
+  ctx.moveTo(x1, yMid + 22); ctx.lineTo(x1, yB);
+  ctx.stroke();
+
+  drawCurrentSource(ctx, x1, yMid, true, '#38bdf8', `IT = ${IT}A`);
+  drawResistor(ctx, x2, yT, x2, yB, '#f59e0b');
+  drawResistor(ctx, x3, yT, x3, yB, '#10b981');
+
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`R1 = ${R1}\u03A9`, x2 + 16, yMid - 10);
+  ctx.fillText(`I1 = ${I1.toFixed(2)}A \u2193`, x2 + 16, yMid + 14);
+
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`R2 = ${R2}\u03A9`, x3 + 16, yMid - 10);
+  ctx.fillText(`I2 = ${I2.toFixed(2)}A \u2193`, x3 + 16, yMid + 14);
+}
+
+function drawModuleB(ctx, w, h) {
+  const I1 = parseFloat(document.getElementById('i1BSlider').value);
+  const I2 = parseFloat(document.getElementById('i2BSlider').value);
+  const I3 = parseFloat(document.getElementById('i3BSlider').value);
+  const RL = parseFloat(document.getElementById('rlBSlider').value);
+
+  document.getElementById('i1BVal').textContent = I1 + ' A';
+  document.getElementById('i2BVal').textContent = I2 + ' A';
+  document.getElementById('i3BVal').textContent = I3 + ' A';
+  document.getElementById('rlBVal').textContent = RL + ' \u03A9';
+
+  const Inet = I1 - I2 + I3;
+  const Vab = Inet * RL;
+
+  document.getElementById('readout1').innerHTML = `
+    <div>Top Supernode <strong>a</strong> Net Current (<i>I</i><sub>net</sub>): <span class="badge-c">${Inet.toFixed(1)} A</span></div>
+    <div>Load Current (<i>I</i><sub>L</sub> across <strong>a–b</strong>): <span class="badge-a">${Inet.toFixed(1)} A</span></div>
+    <div>Terminal Voltage (<i>V</i><sub>ab</sub>): <span class="badge-g">${Vab.toFixed(1)} V</span></div>
+  `;
+
+  // 4 well-separated parallel branches: I1, I2, I3, and RL on far right
+  const xs = [w * 0.16, w * 0.37, w * 0.58, w * 0.80];
+  const yT = h * 0.25, yB = h * 0.76, yMid = (yT + yB) / 2;
+
+  // Highlight Supernode 'a' along top rail
+  ctx.save();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+  ctx.setLineDash([6, 4]);
+  ctx.fillRect(xs[0] - 18, yT - 18, (xs[3] - xs[0]) + 36, 36);
+  ctx.strokeRect(xs[0] - 18, yT - 18, (xs[3] - xs[0]) + 36, 36);
+  ctx.restore();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('Supernode a (Top Rail)', xs[0], yT - 26);
+
+  // Main rails
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xs[0], yT); ctx.lineTo(xs[3], yT);
+  ctx.moveTo(xs[0], yB); ctx.lineTo(xs[3], yB);
+  xs.slice(0, 3).forEach(x => {
+    ctx.moveTo(x, yT); ctx.lineTo(x, yMid - 22);
+    ctx.moveTo(x, yMid + 22); ctx.lineTo(x, yB);
+  });
+  ctx.stroke();
+
+  drawCurrentSource(ctx, xs[0], yMid, true, '#38bdf8', `I1=${I1}A`);
+  drawCurrentSource(ctx, xs[1], yMid, false, '#fb7185', `I2=${I2}A`);
+  drawCurrentSource(ctx, xs[2], yMid, true, '#10b981', `I3=${I3}A`);
+
+  // Dedicated Load Resistor RL branch across terminals a and b
+  drawResistor(ctx, xs[3], yT, xs[3], yB, '#f59e0b');
+
+  // Node 'a' and Node 'b' markers
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(xs[3], yT, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(xs[3], yB, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillText('Node a', xs[3] + 10, yT + 4);
+  ctx.fillText('Node b (Ref)', xs[3] + 10, yB + 4);
+
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`RL = ${RL}\u03A9`, xs[3] + 16, yMid - 8);
+  ctx.fillText(`Vab = ${Vab.toFixed(1)}V`, xs[3] + 16, yMid + 14);
+}
+
+function drawModuleC(ctx, w, h) {
+  const fuseRating = parseFloat(document.getElementById('fuseCSlider').value);
+  const hasHeater = document.getElementById('chkHeater').checked;
+  const hasMicro = document.getElementById('chkMicro').checked;
+  const hasLamp = document.getElementById('chkLamp').checked;
+
+  document.getElementById('fuseCVal').textContent = fuseRating + ' A';
+
+  const iHeater = hasHeater ? 10.0 : 0;
+  const iMicro = hasMicro ? 8.0 : 0;
+  const iLamp = hasLamp ? 1.0 : 0;
+  const iTotal = iHeater + iMicro + iLamp;
+  const blown = iTotal > fuseRating;
+
+  document.getElementById('readout2').innerHTML = `
+    <div>Space Heater: <span class="badge-a">${iHeater.toFixed(1)} A</span> | Microwave: <span class="badge-c">${iMicro.toFixed(1)} A</span></div>
+    <div>LED Lamp Array: <span class="badge-g">${iLamp.toFixed(1)} A</span></div>
+    <div>Total Line Current (<i>I</i><sub>total</sub>): <span class="${blown ? 'badge-r' : 'badge-c'}">${iTotal.toFixed(1)} A / ${fuseRating} A Fuse</span></div>
+    <div>Circuit Status: <span class="${blown ? 'badge-r' : 'badge-g'}">${blown ? 'FUSE BLOWN (OPEN CIRCUIT!)' : 'NORMAL OPERATION'}</span></div>
+  `;
+
+  // Compact layout guaranteed to fit inside iframe width
+  const xSrc = w * 0.11, xFuse1 = w * 0.22, xFuse2 = w * 0.34;
+  const xB1 = w * 0.48, xB2 = w * 0.68, xB3 = w * 0.87;
+  const yT = h * 0.18, yB = h * 0.56, yMid = (yT + yB) / 2;
+
+  // Source 120V
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(xSrc, yMid, 20, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText('120V AC', xSrc - 26, yMid - 28);
+
+  // Main feeder wires
+  ctx.strokeStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.moveTo(xSrc, yMid - 20); ctx.lineTo(xSrc, yT); ctx.lineTo(xFuse1, yT);
+  ctx.moveTo(xFuse2, yT); ctx.lineTo(xB3, yT);
+  ctx.moveTo(xSrc, yMid + 20); ctx.lineTo(xSrc, yB); ctx.lineTo(xB3, yB);
+  ctx.stroke();
+
+  // IEEE S-Curve Fuse Symbol between xFuse1 and xFuse2
+  const fMid = (xFuse1 + xFuse2) / 2;
+  ctx.strokeStyle = blown ? '#fb7185' : '#10b981';
+  ctx.lineWidth = 3;
+  if (!blown) {
+    ctx.beginPath();
+    ctx.moveTo(xFuse1, yT);
+    ctx.bezierCurveTo(xFuse1 + 12, yT - 16, fMid - 4, yT - 16, fMid, yT);
+    ctx.bezierCurveTo(fMid + 4, yT + 16, xFuse2 - 12, yT + 16, xFuse2, yT);
+    ctx.stroke();
+  } else {
+    // Blown / Melted gap
+    ctx.beginPath();
+    ctx.moveTo(xFuse1, yT); ctx.lineTo(fMid - 10, yT - 8);
+    ctx.moveTo(fMid + 10, yT + 8); ctx.lineTo(xFuse2, yT);
+    ctx.stroke();
+  }
+  ctx.fillStyle = blown ? '#fb7185' : '#10b981';
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText(blown ? `FUSE BLOWN (${fuseRating}A)` : `Fuse (${fuseRating}A)`, xFuse1 - 6, yT - 20);
+
+  // Three Parallel Load Branches (All visible!)
+  const branches = [
+    { x: xB1, active: hasHeater, name: 'Space Heater', val: '12\u03A9 (10A)', color: '#f59e0b' },
+    { x: xB2, active: hasMicro, name: 'Microwave', val: '15\u03A9 (8A)', color: '#38bdf8' },
+    { x: xB3, active: hasLamp, name: 'LED Lamp', val: '120\u03A9 (1A)', color: '#10b981' }
+  ];
+  branches.forEach(b => {
+    const col = (!blown && b.active) ? b.color : '#475569';
+    if (b.active) {
+      drawResistor(ctx, b.x, yT, b.x, yB, col);
+    } else {
+      // Open switch break
+      ctx.strokeStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(b.x, yT); ctx.lineTo(b.x, yMid - 14);
+      ctx.lineTo(b.x - 12, yMid + 10);
+      ctx.moveTo(b.x, yMid + 14); ctx.lineTo(b.x, yB);
+      ctx.stroke();
+    }
+    ctx.fillStyle = col;
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText(b.name, b.x - 36, yB + 18);
+    ctx.fillText(b.val, b.x - 32, yB + 34);
+  });
+
+  // Lower Gauge: Total Current vs. Fuse Rating
+  const gx = 60, gy = h * 0.75, gw = w - 120, gh = 28;
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(gx, gy, gw, gh);
+  const maxScale = 30;
+  const fillW = Math.min(gw, (iTotal / maxScale) * gw);
+  ctx.fillStyle = blown ? '#fb7185' : '#10b981';
+  ctx.fillRect(gx, gy, fillW, gh);
+
+  const fuseX = gx + (fuseRating / maxScale) * gw;
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(fuseX, gy - 8); ctx.lineTo(fuseX, gy + gh + 8); ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`Total Load Current: ${iTotal.toFixed(1)} A  |  Fuse Trip Threshold: ${fuseRating} A`, gx, gy - 12);
+}
+
+window.addEventListener('resize', draw);
+window.addEventListener('load', draw);
 </script>
 </body>
 </html>
