@@ -1,472 +1,771 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — First-Order Transients (Pt 2): Step Response &amp; LTspice .tran Lab</title>
-  <style>
-    :root {
-      --bg: #0f172a; --panel: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8;
-      --accent: #38bdf8; --accent2: #10b981; --warn: #f59e0b; --danger: #f43f5e;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    header {
-      background: #020617; border-bottom: 1px solid var(--border);
-      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-    }
-    header h1 { margin: 0; font-size: 1.2rem; color: var(--accent); }
-    header p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab-btn {
-      background: var(--panel); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.82rem;
-    }
-    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
-    main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
-    .tab-content { display: none; }
-    .tab-content.active { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
-    @media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-    .card h2 { margin-top: 0; font-size: 1.04rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--accent); }
-    .control-group { margin-bottom: 12px; }
-    .control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: #e2e8f0; }
-    .control-group label span { color: var(--warn); font-weight: 700; font-variant-numeric: tabular-nums; }
-    input[type="range"], select { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    select { background: #020617; color: var(--text); border: 1px solid var(--border); padding: 7px; border-radius: 6px; }
-    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .metric { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-    .metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
-    .metric .m-val { font-size: 1.0rem; font-weight: 700; color: var(--accent2); margin-top: 2px; font-variant-numeric: tabular-nums; }
-    canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
-    .formula-box {
-      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
-      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.82rem; color: var(--accent);
-      white-space: pre-wrap;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENGR 260 — First-Order Transients (Part 2): Step Response &amp; LTspice .tran Workbench</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #0b1324;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 640px;
+    max-height: 640px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; }
+  .title-block p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 98px;
+  }
+  .live-btn.paused { background: #d97706; border-color: #fbbf24; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 7px; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sym { display: inline-flex; align-items: baseline; }
+  .sym sub { font-size: 10px; line-height: 1; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .metrics {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-label { color: var(--muted); font-size: 11px; }
+  .metric-val { font-weight: 700; font-size: 13px; }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .preset-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .preset-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #475569; }
+  .preset-text { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .canvas-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+  }
+</style>
 </head>
 <body>
+
 <header>
-  <div>
-    <h1>ENGR 260: First-Order Transients (Part 2) — Step Response &amp; LTspice <code>.tran</code> Lab</h1>
-    <p>Cañada College Engineering • Class A (LTspice &amp; Singularity Functions) + Class B (Driven RC &amp; RL Complete Response)</p>
+  <div class="title-block">
+    <h1>First-Order Transients (Part 2): Step Response &amp; LTspice <code>.tran</code> Workbench</h1>
+    <p>Complete first-order response <em>x</em>(<em>t</em>) = <em>x</em>(&infin;) + [<em>x</em>(0) &minus; <em>x</em>(&infin;)]<em>e</em><sup>&minus;<em>t</em>/&tau;</sup> and SPICE pulse/<code>.ic</code> validation.</p>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('modA1', this)">A1. LTspice .tran &amp; .ic</button>
-    <button class="tab-btn" onclick="switchTab('modA2', this)">A2. Singularity &amp; Pulse Lab</button>
-    <button class="tab-btn" onclick="switchTab('modB1', this)">B1. Driven RC (Prob 7.42)</button>
-    <button class="tab-btn" onclick="switchTab('modB2', this)">B2. Driven RL (PP 7.12)</button>
+    <button class="tab-btn active" data-mod="A1">A1: LTspice .tran Pulse</button>
+    <button class="tab-btn" data-mod="A2">A2: LTspice .ic Directive</button>
+    <button class="tab-btn" data-mod="B1">B1: RC Step Response</button>
+    <button class="tab-btn" data-mod="B2">B2: RL Step Response</button>
   </div>
+  <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
 </header>
 
-<main>
-  <!-- MODULE A1: LTSPICE .TRAN & .IC WORKBENCH -->
-  <section id="modA1" class="tab-content active">
-    <div class="card">
-      <h2>Class A1: LTspice <code>.tran</code> &amp; <code>.ic</code> Workbench</h2>
-      <div class="control-group">
-        <label>Benchmark Circuit</label>
-        <select id="a1_mode" onchange="drawModA1()">
-          <option value="ex71">Ex. 7.1: Source-Free RC with .ic V(n1)=V0</option>
-          <option value="ex73">Ex. 7.3: Dependent-Source RL (H1 &amp; Dummy V1=0)</option>
-        </select>
-      </div>
-      <div class="control-group">
-        <label>Initial Condition (V<sub>0</sub> or I<sub>0</sub>) <span id="l_a1init">15 V</span></label>
-        <input type="range" id="i_a1init" min="2" max="30" step="1" value="15" oninput="drawModA1()">
-      </div>
-      <div class="control-group">
-        <label>Resistance R <span id="l_a1r">4 &Omega;</span></label>
-        <input type="range" id="i_a1r" min="1" max="20" step="1" value="4" oninput="drawModA1()">
-      </div>
-      <div class="control-group">
-        <label>Storage Element (C [F] or L [H]) <span id="l_a1x">0.10</span></label>
-        <input type="range" id="i_a1x" min="0.05" max="1.00" step="0.05" value="0.10" oninput="drawModA1()">
-      </div>
-      <div class="control-group">
-        <label>LTspice Stop Time (t<sub>stop</sub>) <span id="l_a1tstop">2.0 s</span></label>
-        <input type="range" id="i_a1tstop" min="0.5" max="5.0" step="0.5" value="2.0" oninput="drawModA1()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Time Constant (&tau;)</div><div class="m-val" id="o_a1tau">0.400 s</div></div>
-        <div class="metric"><div class="m-label">Recommended 5&tau; Stop</div><div class="m-val" id="o_a15tau">2.000 s</div></div>
-        <div class="metric"><div class="m-label">Value at t = &tau;</div><div class="m-val" id="o_a1vt">5.52 V</div></div>
-        <div class="metric"><div class="m-label">Value at t<sub>stop</sub></div><div class="m-val" id="o_a1end" style="color:var(--warn);">0.10 V</div></div>
-      </div>
-      <div class="formula-box" id="f_modA1">* LTspice Netlist Directive:
-.ic V(n1)=15
-.tran 0 2.0 0 0.002 uic</div>
+<div class="workspace">
+  <div class="controls">
+    <div id="sliders" class="slider-group"></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="preset-box">
+      <button id="presetBtn" class="preset-btn">Generate Randomized Validation Preset</button>
+      <div id="presetText" class="preset-text">Click to load randomized verification parameters.</div>
     </div>
-    <div class="card">
-      <h2>Simulated LTspice Transient Waveform &amp; Netlist Verification</h2>
-      <canvas id="cA1" width="760" height="420"></canvas>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <span id="panelTitle">Item A1: LTspice .tran Square-Wave Charge &amp; Discharge</span>
+      <div id="legend" class="legend"></div>
     </div>
-  </section>
-
-  <!-- MODULE A2: SINGULARITY & PULSE SWITCHING LAB -->
-  <section id="modA2" class="tab-content">
-    <div class="card">
-      <h2>Class A2: Singularity &amp; Pulse Switching</h2>
-      <div class="control-group">
-        <label>Waveform Type</label>
-        <select id="a2_type" onchange="drawModA2()">
-          <option value="step">Delayed Step: v(t) = A·u(t - t1)</option>
-          <option value="pulse">Rectangular Pulse: A·[u(t - t1) - u(t - t2)]</option>
-          <option value="ramp">Shifted Ramp: v(t) = K·r(t - t1)</option>
-        </select>
-      </div>
-      <div class="control-group">
-        <label>Amplitude / Slope (A or K) <span id="l_a2amp">10.0</span></label>
-        <input type="range" id="i_a2amp" min="-15" max="20" step="1" value="10" oninput="drawModA2()">
-      </div>
-      <div class="control-group">
-        <label>Start Time t<sub>1</sub> <span id="l_a2t1">1.0 s</span></label>
-        <input type="range" id="i_a2t1" min="0.0" max="4.0" step="0.5" value="1.0" oninput="drawModA2()">
-      </div>
-      <div class="control-group">
-        <label>End Time t<sub>2</sub> (Pulse Only) <span id="l_a2t2">3.5 s</span></label>
-        <input type="range" id="i_a2t2" min="1.0" max="6.0" step="0.5" value="3.5" oninput="drawModA2()">
-      </div>
-      <div class="control-group">
-        <label>Evaluation Time t<sub>eval</sub> <span id="l_a2teval">2.0 s</span></label>
-        <input type="range" id="i_a2teval" min="0.0" max="7.0" step="0.25" value="2.0" oninput="drawModA2()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Evaluated v(t<sub>eval</sub>)</div><div class="m-val" id="o_a2val">10.00 V</div></div>
-        <div class="metric"><div class="m-label">Derivative dv/dt at t<sub>eval</sub></div><div class="m-val" id="o_a2der" style="color:var(--warn);">0.00 V/s</div></div>
-      </div>
-      <div class="formula-box" id="f_modA2">v(t) = 10·u(t - 1.0) | At t = 2.0 s: v(2.0) = 10.00 V</div>
-    </div>
-    <div class="card">
-      <h2>Piecewise Singularity Waveform v(t) &amp; Switching Transitions</h2>
-      <canvas id="cA2" width="760" height="420"></canvas>
-    </div>
-  </section>
-
-  <!-- MODULE B1: STEP-DRIVEN RC CIRCUIT (PROBLEM 7.42) -->
-  <section id="modB1" class="tab-content">
-    <div class="card">
-      <h2>Class B1: Step-Driven RC (Prob 7.42)</h2>
-      <div class="control-group">
-        <label>Initial Voltage v(0) <span id="l_b1v0">4.0 V</span></label>
-        <input type="range" id="i_b1v0" min="0" max="24" step="1" value="4" oninput="drawModB1()">
-      </div>
-      <div class="control-group">
-        <label>Final Forced Voltage v(&infin;) = V<sub>Th</sub> <span id="l_b1vinf">16.0 V</span></label>
-        <input type="range" id="i_b1vinf" min="0" max="30" step="1" value="16" oninput="drawModB1()">
-      </div>
-      <div class="control-group">
-        <label>Post-Switch R<sub>Th</sub> <span id="l_b1rth">5 k&Omega;</span></label>
-        <input type="range" id="i_b1rth" min="1" max="20" step="1" value="5" oninput="drawModB1()">
-      </div>
-      <div class="control-group">
-        <label>Capacitance C <span id="l_b1c">20 &mu;F</span></label>
-        <input type="range" id="i_b1c" min="5" max="100" step="5" value="20" oninput="drawModB1()">
-      </div>
-      <div class="control-group">
-        <label>Time Probe t <span id="l_b1t">100 ms</span></label>
-        <input type="range" id="i_b1t" min="0" max="600" step="10" value="100" oninput="drawModB1()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Time Constant (&tau; = R<sub>Th</sub>C)</div><div class="m-val" id="o_b1tau">100.0 ms</div></div>
-        <div class="metric"><div class="m-label">Complete v(t) at Probe</div><div class="m-val" id="o_b1vt">11.59 V</div></div>
-        <div class="metric"><div class="m-label">Forced Part v(&infin;)</div><div class="m-val" id="o_b1forced">16.00 V</div></div>
-        <div class="metric"><div class="m-label">Natural Part [v(0)-v(&infin;)]e<sup>-t/&tau;</sup></div><div class="m-val" id="o_b1nat" style="color:var(--warn);">-4.41 V</div></div>
-      </div>
-      <div class="formula-box" id="f_modB1">v(t) = 16 + (4 - 16)·e^(-t / 100 ms) V</div>
-    </div>
-    <div class="card">
-      <h2>Complete RC Step Response: v(t) = v(&infin;) + [v(0) &minus; v(&infin;)]e<sup>&minus;t/&tau;</sup></h2>
-      <canvas id="cB1" width="760" height="420"></canvas>
-    </div>
-  </section>
-
-  <!-- MODULE B2: STEP-DRIVEN RL CIRCUIT (PRACTICE PROBLEM 7.12) -->
-  <section id="modB2" class="tab-content">
-    <div class="card">
-      <h2>Class B2: Step-Driven RL (PP 7.12)</h2>
-      <div class="control-group">
-        <label>Initial Inductor Current i(0) <span id="l_b2i0">2.0 A</span></label>
-        <input type="range" id="i_b2i0" min="0" max="10" step="0.5" value="2.0" oninput="drawModB2()">
-      </div>
-      <div class="control-group">
-        <label>Final Forced Current i(&infin;) <span id="l_b2iinf">6.0 A</span></label>
-        <input type="range" id="i_b2iinf" min="0" max="12" step="0.5" value="6.0" oninput="drawModB2()">
-      </div>
-      <div class="control-group">
-        <label>Post-Switch R<sub>Th</sub> <span id="l_b2rth">4 &Omega;</span></label>
-        <input type="range" id="i_b2rth" min="1" max="20" step="1" value="4" oninput="drawModB2()">
-      </div>
-      <div class="control-group">
-        <label>Inductance L <span id="l_b2l">0.80 H</span></label>
-        <input type="range" id="i_b2l" min="0.1" max="2.0" step="0.1" value="0.8" oninput="drawModB2()">
-      </div>
-      <div class="control-group">
-        <label>Time Probe t <span id="l_b2t">0.20 s</span></label>
-        <input type="range" id="i_b2t" min="0.0" max="1.5" step="0.05" value="0.20" oninput="drawModB2()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Time Constant (&tau; = L/R<sub>Th</sub>)</div><div class="m-val" id="o_b2tau">0.200 s</div></div>
-        <div class="metric"><div class="m-label">Complete i(t) at Probe</div><div class="m-val" id="o_b2it">4.528 A</div></div>
-        <div class="metric"><div class="m-label">Inductor Voltage v<sub>L</sub>(t)</div><div class="m-val" id="o_b2vl" style="color:var(--danger);">+5.89 V</div></div>
-        <div class="metric"><div class="m-label">Initial Jump v<sub>L</sub>(0<sup>+</sup>)</div><div class="m-val" id="o_b2vl0" style="color:var(--warn);">+16.00 V</div></div>
-      </div>
-      <div class="formula-box" id="f_modB2">i(t) = 6.0 + (2.0 - 6.0)·e^(-t / 0.20 s) A</div>
-    </div>
-    <div class="card">
-      <h2>Complete RL Step Response: i(t) = i(&infin;) + [i(0) &minus; i(&infin;)]e<sup>&minus;t/&tau;</sup></h2>
-      <canvas id="cB2" width="760" height="420"></canvas>
-    </div>
-  </section>
-</main>
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
 
 <script>
-  function switchTab(id, btn) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    btn.classList.add('active');
-    if (id === 'modA1') drawModA1();
-    if (id === 'modA2') drawModA2();
-    if (id === 'modB1') drawModB1();
-    if (id === 'modB2') drawModB2();
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slidersEl = document.getElementById('sliders');
+const metricsEl = document.getElementById('metrics');
+const presetTextEl = document.getElementById('presetText');
+const panelTitleEl = document.getElementById('panelTitle');
+const legendEl = document.getElementById('legend');
+const liveBtn = document.getElementById('liveBtn');
+
+let currentMod = 'A1';
+let isLive = false;
+let animId = null;
+
+const state = {
+  A1: { vp: 10.0, r: 4.0, c: 10.0, tProbe: 120 },
+  A2: { vs: 12.0, vic: 3.0, r: 5.0, c: 15.0 },
+  B1: { vs: 12.0, v0: 2.0, r: 5.0, c: 16.0, tProbe: 100 },
+  B2: { vs: 15.0, i0: 0.5, r: 5.0, l: 150, tProbe: 40 }
+};
+
+const moduleConfigs = {
+  A1: {
+    title: 'Item A1: LTspice .tran PULSE(0 Vp 0 1n 1n Ton Tper) RC Simulation',
+    legend: [
+      { label: 'V(out) Capacitor (Solid)', color: '#38bdf8' },
+      { label: 'V(in) Pulse (Dashed)', color: '#fbbf24' },
+      { label: 'Cursor Probe', color: '#34d399' }
+    ],
+    sliders: [
+      { key: 'vp', label: '<span class="sym">Pulse V<sub>p</sub></span>', min: 4, max: 16, step: 1, fmt: v => `${v.toFixed(0)} V` },
+      { key: 'r', label: '<span class="sym">R<sub>1</sub></span>', min: 1, max: 12, step: 0.5, fmt: v => `${v.toFixed(1)} kΩ` },
+      { key: 'c', label: '<span class="sym">C<sub>1</sub></span>', min: 2, max: 25, step: 1, fmt: v => `${v.toFixed(0)} μF` },
+      { key: 'tProbe', label: '<span class="sym">Cursor t</span>', min: 0, max: 500, step: 5, fmt: v => `${v.toFixed(0)} ms` }
+    ]
+  },
+  A2: {
+    title: 'Item A2: LTspice .ic V(out)=Vic Initial Condition vs UIC Comparison',
+    legend: [
+      { label: 'With .ic V(out)=Vic (Solid)', color: '#34d399' },
+      { label: 'Zero-State V(0)=0 (Dashed)', color: '#38bdf8' },
+      { label: 'Target Vs (Dotted)', color: '#fb7185' }
+    ],
+    sliders: [
+      { key: 'vs', label: '<span class="sym">Step Source V<sub>s</sub></span>', min: 5, max: 16, step: 1, fmt: v => `${v.toFixed(0)} V` },
+      { key: 'vic', label: '<span class="sym">.ic V(out) = V<sub>0</sub></span>', min: -4, max: 14, step: 1, fmt: v => `${v.toFixed(0)} V` },
+      { key: 'r', label: '<span class="sym">R<sub>1</sub></span>', min: 1, max: 15, step: 0.5, fmt: v => `${v.toFixed(1)} kΩ` },
+      { key: 'c', label: '<span class="sym">C<sub>1</sub></span>', min: 5, max: 30, step: 1, fmt: v => `${v.toFixed(0)} μF` }
+    ]
+  },
+  B1: {
+    title: 'Item B1: Complete RC Step Response vC(t) = Vs + (V0 − Vs)·e^(−t/RC)',
+    legend: [
+      { label: 'Total vC(t) (Solid)', color: '#38bdf8' },
+      { label: 'Final Vs (Dashed)', color: '#34d399' },
+      { label: 'Probe t', color: '#fbbf24' }
+    ],
+    sliders: [
+      { key: 'vs', label: '<span class="sym">Source V<sub>s</sub></span>', min: 2, max: 16, step: 1, fmt: v => `${v.toFixed(0)} V` },
+      { key: 'v0', label: '<span class="sym">Initial V<sub>0</sub></span>', min: 0, max: 14, step: 1, fmt: v => `${v.toFixed(0)} V` },
+      { key: 'r', label: '<span class="sym">Resistance R</span>', min: 1, max: 15, step: 0.5, fmt: v => `${v.toFixed(1)} kΩ` },
+      { key: 'c', label: '<span class="sym">Capacitance C</span>', min: 5, max: 35, step: 1, fmt: v => `${v.toFixed(0)} μF` },
+      { key: 'tProbe', label: '<span class="sym">Probe Time t</span>', min: 0, max: 400, step: 5, fmt: v => `${v.toFixed(0)} ms` }
+    ]
+  },
+  B2: {
+    title: 'Item B2: Complete RL Step Response iL(t) = (Vs/R) + (I0 − Vs/R)·e^(−t/(L/R))',
+    legend: [
+      { label: 'Total iL(t) (Solid)', color: '#34d399' },
+      { label: 'Steady-State Vs/R (Dashed)', color: '#38bdf8' },
+      { label: 'Probe t', color: '#fbbf24' }
+    ],
+    sliders: [
+      { key: 'vs', label: '<span class="sym">Source V<sub>s</sub></span>', min: 5, max: 24, step: 1, fmt: v => `${v.toFixed(0)} V` },
+      { key: 'i0', label: '<span class="sym">Initial I<sub>0</sub></span>', min: 0, max: 4.0, step: 0.5, fmt: v => `${v.toFixed(1)} A` },
+      { key: 'r', label: '<span class="sym">Resistance R</span>', min: 2, max: 20, step: 1, fmt: v => `${v.toFixed(0)} Ω` },
+      { key: 'l', label: '<span class="sym">Inductance L</span>', min: 50, max: 400, step: 10, fmt: v => `${v.toFixed(0)} mH` },
+      { key: 'tProbe', label: '<span class="sym">Probe Time t</span>', min: 0, max: 150, step: 2, fmt: v => `${v.toFixed(0)} ms` }
+    ]
+  }
+};
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function buildUI() {
+  const cfg = moduleConfigs[currentMod];
+  panelTitleEl.textContent = cfg.title;
+  legendEl.innerHTML = cfg.legend.map(l => `<span style="color:${l.color}">&#9632; ${l.label}</span>`).join('');
+  slidersEl.innerHTML = cfg.sliders.map(s => {
+    const val = state[currentMod][s.key];
+    return `
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>${s.label}</span>
+          <span id="val_${s.key}" class="c-cyan">${s.fmt(val)}</span>
+        </div>
+        <input type="range" id="rng_${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}">
+      </div>
+    `;
+  }).join('');
+
+  cfg.sliders.forEach(s => {
+    const rng = document.getElementById(`rng_${s.key}`);
+    rng.addEventListener('input', () => {
+      state[currentMod][s.key] = parseFloat(rng.value);
+      document.getElementById(`val_${s.key}`).innerHTML = s.fmt(state[currentMod][s.key]);
+      updateMetrics();
+      draw();
+    });
+  });
+
+  generatePreset(true);
+  updateMetrics();
+  resizeCanvas();
+  draw();
+}
+
+function evalPulseRC(t, vp, tau) {
+  // Half-period = 250 ms
+  if (t <= 250) {
+    return vp * (1 - Math.exp(-t / tau));
+  }
+  const v250 = vp * (1 - Math.exp(-250 / tau));
+  return v250 * Math.exp(-(t - 250) / tau);
+}
+
+function updateMetrics() {
+  const st = state[currentMod];
+  if (currentMod === 'A1') {
+    const tau = st.r * st.c;
+    const vout = evalPulseRC(st.tProbe, st.vp, tau);
+    const vin = st.tProbe <= 250 ? st.vp : 0;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Time Constant &tau; = R<sub>1</sub>C<sub>1</sub></span><span class="metric-val c-amber">${tau.toFixed(1)} ms</span></div>
+      <div class="metric-item"><span class="metric-label">V(out) at t=${st.tProbe}ms</span><span class="metric-val c-cyan">${vout.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">V(in) Pulse State</span><span class="metric-val c-green">${vin.toFixed(0)} V (${st.tProbe<=250?'HIGH':'LOW'})</span></div>
+      <div class="metric-item"><span class="metric-label">SPICE Directive</span><span class="metric-val c-rose">.tran 0 500m 0</span></div>
+    `;
+  } else if (currentMod === 'A2') {
+    const tau = st.r * st.c;
+    const v1Tau = st.vs + (st.vic - st.vs) * Math.exp(-1);
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Time Constant &tau;</span><span class="metric-val c-amber">${tau.toFixed(1)} ms</span></div>
+      <div class="metric-item"><span class="metric-label">Initial .ic V(0)</span><span class="metric-val c-green">${st.vic.toFixed(1)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Final V(&infin;)</span><span class="metric-val c-cyan">${st.vs.toFixed(1)} V</span></div>
+      <div class="metric-item"><span class="metric-label">V(out) at t = 1&tau;</span><span class="metric-val c-rose">${v1Tau.toFixed(2)} V</span></div>
+    `;
+  } else if (currentMod === 'B1') {
+    const tau = st.r * st.c;
+    const vt = st.vs + (st.v0 - st.vs) * Math.exp(-st.tProbe / tau);
+    const icMa = (st.vs - vt) / st.r;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Time Constant &tau; = RC</span><span class="metric-val c-amber">${tau.toFixed(1)} ms</span></div>
+      <div class="metric-item"><span class="metric-label">v<sub>C</sub>(${st.tProbe} ms)</span><span class="metric-val c-cyan">${vt.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Current i<sub>C</sub>(${st.tProbe} ms)</span><span class="metric-val c-green">${icMa.toFixed(2)} mA</span></div>
+      <div class="metric-item"><span class="metric-label">Steady-State v<sub>C</sub>(&infin;)</span><span class="metric-val c-rose">${st.vs.toFixed(1)} V</span></div>
+    `;
+  } else if (currentMod === 'B2') {
+    const tau = st.l / st.r;
+    const iInf = st.vs / st.r;
+    const it = iInf + (st.i0 - iInf) * Math.exp(-st.tProbe / tau);
+    const vl = st.vs - it * st.r;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Time Constant &tau; = L/R</span><span class="metric-val c-amber">${tau.toFixed(1)} ms</span></div>
+      <div class="metric-item"><span class="metric-label">i<sub>L</sub>(${st.tProbe} ms)</span><span class="metric-val c-green">${it.toFixed(2)} A</span></div>
+      <div class="metric-item"><span class="metric-label">Steady-State I(&infin;)</span><span class="metric-val c-cyan">${iInf.toFixed(2)} A</span></div>
+      <div class="metric-item"><span class="metric-label">Inductor v<sub>L</sub>(${st.tProbe} ms)</span><span class="metric-val c-rose">${vl.toFixed(2)} V</span></div>
+    `;
+  }
+}
+
+function generatePreset(initial = false) {
+  if (!initial) {
+    if (currentMod === 'A1') {
+      state.A1.vp = [8, 10, 12, 15][Math.floor(Math.random()*4)];
+      state.A1.r = [2, 4, 5, 8][Math.floor(Math.random()*4)];
+      state.A1.c = [5, 10, 15, 20][Math.floor(Math.random()*4)];
+      state.A1.tProbe = state.A1.r * state.A1.c;
+    } else if (currentMod === 'A2') {
+      state.A2.vs = [10, 12, 15][Math.floor(Math.random()*3)];
+      state.A2.vic = [-2, 0, 4, 6][Math.floor(Math.random()*4)];
+      state.A2.r = [2, 4, 5, 10][Math.floor(Math.random()*4)];
+      state.A2.c = [10, 15, 20][Math.floor(Math.random()*3)];
+    } else if (currentMod === 'B1') {
+      state.B1.vs = [10, 12, 15][Math.floor(Math.random()*3)];
+      state.B1.v0 = [0, 2, 4, 6][Math.floor(Math.random()*4)];
+      state.B1.r = [2, 4, 5, 10][Math.floor(Math.random()*4)];
+      state.B1.c = [10, 15, 20, 25][Math.floor(Math.random()*4)];
+      state.B1.tProbe = state.B1.r * state.B1.c;
+    } else if (currentMod === 'B2') {
+      state.B2.vs = [10, 12, 16, 20][Math.floor(Math.random()*4)];
+      state.B2.i0 = [0, 0.5, 1.0, 1.5][Math.floor(Math.random()*4)];
+      state.B2.r = [4, 5, 8, 10][Math.floor(Math.random()*4)];
+      state.B2.l = [100, 160, 200, 300][Math.floor(Math.random()*4)];
+      state.B2.tProbe = Math.round(state.B2.l / state.B2.r);
+    }
+    const cfg = moduleConfigs[currentMod];
+    cfg.sliders.forEach(s => {
+      const rng = document.getElementById(`rng_${s.key}`);
+      if (rng) {
+        rng.value = state[currentMod][s.key];
+        document.getElementById(`val_${s.key}`).innerHTML = s.fmt(state[currentMod][s.key]);
+      }
+    });
+    updateMetrics();
+    draw();
   }
 
-  function drawAxes(ctx, W, H, xLabel, yLabel) {
-    const pad = { l: 64, r: 28, t: 28, b: 48 };
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+  const st = state[currentMod];
+  if (currentMod === 'A1') {
+    const tau = st.r * st.c;
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> &tau; = ${tau.toFixed(1)} ms. At t=${st.tProbe}ms, V(out) = <strong>${evalPulseRC(st.tProbe, st.vp, tau).toFixed(2)} V</strong>.`;
+  } else if (currentMod === 'A2') {
+    const v1 = st.vs + (st.vic - st.vs) * Math.exp(-1);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> .ic V(out)=${st.vic}V, V<sub>s</sub>=${st.vs}V &rarr; at t=1&tau;, V(out) = <strong>${v1.toFixed(2)} V</strong>.`;
+  } else if (currentMod === 'B1') {
+    const tau = st.r * st.c;
+    const vt = st.vs + (st.v0 - st.vs) * Math.exp(-st.tProbe / tau);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> &tau;=${tau.toFixed(1)}ms, v<sub>C</sub>(${st.tProbe}ms) = <strong>${vt.toFixed(2)} V</strong>.`;
+  } else if (currentMod === 'B2') {
+    const tau = st.l / st.r;
+    const iInf = st.vs / st.r;
+    const it = iInf + (st.i0 - iInf) * Math.exp(-st.tProbe / tau);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> &tau;=${tau.toFixed(1)}ms, I(&infin;)=${iInf.toFixed(2)}A, i<sub>L</sub>(${st.tProbe}ms) = <strong>${it.toFixed(2)} A</strong>.`;
+  }
+}
+
+document.getElementById('presetBtn').addEventListener('click', () => generatePreset(false));
+
+function drawStepInset(ix, iy, iw, ih, mode, st) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(ix, iy, iw, ih);
+  ctx.strokeRect(ix, iy, iw, ih);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+
+  const xL = ix + 44, xR = ix + iw - 48, yT = iy + 36, yB = iy + ih - 22;
+  const yMid = (yT + yB) / 2;
+
+  if (mode === 'A1' || mode === 'A2' || mode === 'B1') {
+    const title = mode === 'A1' ? 'LTspice Schematic (.tran)' : (mode === 'A2' ? 'LTspice Schematic (.ic)' : 'Step RC Circuit (t = 0)');
+    ctx.fillText(title, ix + 10, iy + 18);
+
+    // Voltage source circle on left
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(xL, yMid, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('+', xL, yMid - 3); ctx.fillText('−', xL, yMid + 11);
+
+    // Top wire + resistor
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H - pad.b); ctx.lineTo(W - pad.r, H - pad.b);
-    ctx.stroke();
-    ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(xLabel, (pad.l + W - pad.r) / 2, H - 12);
-    ctx.save(); ctx.translate(18, (pad.t + H - pad.b) / 2); ctx.rotate(-Math.PI / 2);
-    ctx.fillText(yLabel, 0, 0); ctx.restore();
-    return pad;
-  }
-
-  function drawModA1() {
-    const mode = document.getElementById('a1_mode').value;
-    const initVal = parseFloat(document.getElementById('i_a1init').value);
-    const r = parseFloat(document.getElementById('i_a1r').value);
-    const x = parseFloat(document.getElementById('i_a1x').value);
-    const tstop = parseFloat(document.getElementById('i_a1tstop').value);
-
-    const unit = mode === 'ex71' ? 'V' : 'A';
-    document.getElementById('l_a1init').textContent = `${initVal.toFixed(0)} ${unit}`;
-    document.getElementById('l_a1r').textContent = `${r.toFixed(0)} Ω`;
-    document.getElementById('l_a1x').textContent = `${x.toFixed(2)} ${mode === 'ex71' ? 'F' : 'H'}`;
-    document.getElementById('l_a1tstop').textContent = `${tstop.toFixed(1)} s`;
-
-    const tau = mode === 'ex71' ? (r * x) : (x / r);
-    const valTau = initVal * Math.exp(-1);
-    const valEnd = initVal * Math.exp(-tstop / tau);
-
-    document.getElementById('o_a1tau').textContent = `${tau.toFixed(3)} s`;
-    document.getElementById('o_a15tau').textContent = `${(5 * tau).toFixed(3)} s`;
-    document.getElementById('o_a1vt').textContent = `${valTau.toFixed(2)} ${unit}`;
-    document.getElementById('o_a1end').textContent = `${valEnd.toFixed(3)} ${unit}`;
-
-    if (mode === 'ex71') {
-      document.getElementById('f_modA1').textContent =
-        `* Ex. 7.1 RC Netlist:\n.ic V(n1)=${initVal}\n.tran 0 ${tstop.toFixed(1)} 0 ${(tstop / 1000).toFixed(4)} uic`;
-    } else {
-      document.getElementById('f_modA1').textContent =
-        `* Ex. 7.3 RL + Dependent Source H1 (Dummy V1=0 Sense):\nV1 n2 0 0\nH1 n3 0 V1 ${r}\n.ic I(L1)=${initVal}\n.tran 0 ${tstop.toFixed(1)} 0 ${(tstop / 1000).toFixed(4)} uic`;
+    ctx.moveTo(xL, yT); ctx.lineTo(xL, yMid - 14);
+    ctx.moveTo(xL, yMid + 14); ctx.lineTo(xL, yB);
+    ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
+    ctx.moveTo(xL, yT); ctx.lineTo(xL + 35, yT);
+    for (let i = 0; i < 6; i++) {
+      ctx.lineTo(xL + 35 + (i + 0.5) * 7, yT + (i % 2 === 0 ? -5 : 5));
     }
-
-    const c = document.getElementById('cA1');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
-    ctx.clearRect(0, 0, W, H);
-    const pad = drawAxes(ctx, W, H, 'LTspice Simulation Time t [s]', mode === 'ex71' ? 'V(n1) [V]' : 'I(L1) [A]');
-    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath();
-    for (let px = 0; px <= pw; px += 2) {
-      const t = (px / pw) * tstop;
-      const y = H - pad.b - Math.exp(-t / tau) * ph;
-      px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
-    }
+    ctx.lineTo(xR, yT);
+    // Capacitor on right
+    ctx.moveTo(xR, yT); ctx.lineTo(xR, yMid - 5);
+    ctx.moveTo(xR, yMid + 5); ctx.lineTo(xR, yB);
     ctx.stroke();
 
-    if (tau <= tstop) {
-      const xTau = pad.l + (tau / tstop) * pw;
-      const yTau = H - pad.b - Math.exp(-1) * ph;
-      ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(xTau, yTau, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(`t = τ (${tau.toFixed(2)} s): ${valTau.toFixed(2)} ${unit}`, xTau + 10, yTau - 8);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(xR - 11, yMid - 5); ctx.lineTo(xR + 11, yMid - 5);
+    ctx.moveTo(xR - 11, yMid + 5); ctx.lineTo(xR + 11, yMid + 5);
+    ctx.stroke();
+
+    // Labels
+    ctx.fillStyle = '#fbbf24'; ctx.textAlign = 'right';
+    ctx.fillText(mode === 'A1' ? `Vp=${st.vp}V` : `Vs=${st.vs}V`, xL - 17, yMid + 4);
+    ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'center';
+    ctx.fillText(`R=${st.r}kΩ`, (xL + xR) / 2, yT - 8);
+    ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'left';
+    ctx.fillText(`C=${st.c}μF`, xR + 13, yMid + 4);
+    if (mode !== 'A1') {
+      const vInit = mode === 'A2' ? st.vic : st.v0;
+      ctx.fillStyle = '#34d399'; ctx.font = '11px sans-serif';
+      ctx.fillText(`V(0)=${vInit}V`, xR - 22, yB - 6);
     }
+  } else {
+    ctx.fillText('Step RL Circuit (t = 0)', ix + 10, iy + 18);
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(xL, yMid, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('+', xL, yMid - 3); ctx.fillText('−', xL, yMid + 11);
+
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xL, yT); ctx.lineTo(xL, yMid - 14);
+    ctx.moveTo(xL, yMid + 14); ctx.lineTo(xL, yB);
+    ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
+    ctx.moveTo(xL, yT); ctx.lineTo(xL + 35, yT);
+    for (let i = 0; i < 6; i++) {
+      ctx.lineTo(xL + 35 + (i + 0.5) * 7, yT + (i % 2 === 0 ? -5 : 5));
+    }
+    ctx.lineTo(xR, yT);
+    ctx.moveTo(xR, yT); ctx.lineTo(xR, yMid - 16);
+    ctx.moveTo(xR, yMid + 16); ctx.lineTo(xR, yB);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.arc(xR, yMid - 12 + k * 8, 4, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#fbbf24'; ctx.textAlign = 'right';
+    ctx.fillText(`Vs=${st.vs}V`, xL - 17, yMid + 4);
+    ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'center';
+    ctx.fillText(`R=${st.r}Ω`, (xL + xR) / 2, yT - 8);
+    ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
+    ctx.fillText(`L=${st.l}mH`, xR + 8, yMid - 2);
+    ctx.fillText(`I₀=${st.i0}A`, xR + 8, yMid + 13);
+  }
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, w, h);
+
+  const gx = 68, gy = 26, gw = w - 96, gh = h - 76;
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+  for (let g = 1; g < 4; g++) {
+    const yy = gy + (g / 4) * gh;
+    ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
   }
 
-  function drawModA2() {
-    const type = document.getElementById('a2_type').value;
-    const amp = parseFloat(document.getElementById('i_a2amp').value);
-    const t1 = parseFloat(document.getElementById('i_a2t1').value);
-    const t2 = Math.max(t1 + 0.5, parseFloat(document.getElementById('i_a2t2').value));
-    const teval = parseFloat(document.getElementById('i_a2teval').value);
+  if (currentMod === 'A1') {
+    const st = state.A1;
+    const maxT = 500, maxV = 18;
+    const tau = st.r * st.c;
 
-    document.getElementById('l_a2amp').textContent = amp.toFixed(1);
-    document.getElementById('l_a2t1').textContent = `${t1.toFixed(1)} s`;
-    document.getElementById('l_a2t2').textContent = `${t2.toFixed(1)} s`;
-    document.getElementById('l_a2teval').textContent = `${teval.toFixed(2)} s`;
+    // Dashed Vin pulse
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
+    const yHi = gy + gh - (st.vp / maxV) * gh;
+    const xMid = gx + 0.5 * gw;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + gh); ctx.lineTo(gx, yHi);
+    ctx.lineTo(xMid, yHi); ctx.lineTo(xMid, gy + gh);
+    ctx.lineTo(gx + gw, gy + gh);
+    ctx.stroke(); ctx.restore();
 
-    function evalFn(t) {
-      if (type === 'step') return t >= t1 ? amp : 0;
-      if (type === 'pulse') return (t >= t1 && t < t2) ? amp : 0;
-      return t >= t1 ? amp * (t - t1) : 0;
-    }
-
-    const vEval = evalFn(teval);
-    let derStr = '0.00 V/s';
-    if (type === 'ramp') derStr = teval >= t1 ? `${amp.toFixed(2)} V/s` : '0.00 V/s';
-    else if (Math.abs(teval - t1) < 1e-6 || (type === 'pulse' && Math.abs(teval - t2) < 1e-6)) derStr = 'Impulse δ(t)';
-
-    document.getElementById('o_a2val').textContent = `${vEval.toFixed(2)} V`;
-    document.getElementById('o_a2der').textContent = derStr;
-
-    if (type === 'step') document.getElementById('f_modA2').textContent = `v(t) = ${amp}·u(t - ${t1.toFixed(1)}) V`;
-    else if (type === 'pulse') document.getElementById('f_modA2').textContent = `v(t) = ${amp}·[u(t - ${t1.toFixed(1)}) - u(t - ${t2.toFixed(1)})] V`;
-    else document.getElementById('f_modA2').textContent = `v(t) = ${amp}·r(t - ${t1.toFixed(1)}) = ${amp}(t - ${t1.toFixed(1)})u(t - ${t1.toFixed(1)}) V`;
-
-    const c = document.getElementById('cA2');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
-    ctx.clearRect(0, 0, W, H);
-    const pad = drawAxes(ctx, W, H, 'Time t [s]', 'Amplitude v(t) [V]');
-    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-    const tMax = 7.0;
-    const yZero = H - pad.b - ph * 0.35;
-    const yScale = (ph * 0.55) / 25.0;
-
-    // Zero axis
-    ctx.strokeStyle = '#334155'; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(pad.l, yZero); ctx.lineTo(W - pad.r, yZero); ctx.stroke(); ctx.setLineDash([]);
-
-    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.beginPath();
-    for (let px = 0; px <= pw; px += 1) {
-      const t = (px / pw) * tMax;
-      const y = yZero - evalFn(t) * yScale;
-      px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
+    // Solid V(out)
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const t = (i / 160) * maxT;
+      const v = evalPulseRC(t, st.vp, tau);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - (v / maxV) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
 
-    const xEval = pad.l + (teval / tMax) * pw;
-    const yEval = yZero - vEval * yScale;
-    ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(xEval, yEval, 6, 0, Math.PI * 2); ctx.fill();
-  }
+    // Probe
+    const xP = gx + (st.tProbe / maxT) * gw;
+    const yP = gy + gh - (evalPulseRC(st.tProbe, st.vp, tau) / maxV) * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xP, gy); ctx.lineTo(xP, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.arc(xP, yP, 6, 0, Math.PI * 2); ctx.fill();
 
-  function drawModB1() {
-    const v0 = parseFloat(document.getElementById('i_b1v0').value);
-    const vinf = parseFloat(document.getElementById('i_b1vinf').value);
-    const rth = parseFloat(document.getElementById('i_b1rth').value);
-    const cap = parseFloat(document.getElementById('i_b1c').value);
-    const tms = parseFloat(document.getElementById('i_b1t').value);
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Simulation Time t (ms)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Node Voltage (V)', 0, 0); ctx.restore();
 
-    document.getElementById('l_b1v0').textContent = `${v0.toFixed(1)} V`;
-    document.getElementById('l_b1vinf').textContent = `${vinf.toFixed(1)} V`;
-    document.getElementById('l_b1rth').textContent = `${rth.toFixed(0)} kΩ`;
-    document.getElementById('l_b1c').textContent = `${cap.toFixed(0)} μF`;
-    document.getElementById('l_b1t').textContent = `${tms.toFixed(0)} ms`;
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 100, 200, 300, 400, 500].forEach(t => ctx.fillText(`${t}`, gx + (t / maxT) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [0, 6, 12, 18].forEach(v => ctx.fillText(`${v}V`, gx - 8, gy + gh - (v / maxV) * gh + 5));
 
-    const tauMs = rth * cap;
-    const natPart = (v0 - vinf) * Math.exp(-tms / tauMs);
-    const vt = vinf + natPart;
+    drawStepInset(gx + gw - 255, gy + 12, 242, 118, 'A1', st);
+  } else if (currentMod === 'A2') {
+    const st = state.A2;
+    const maxT = 400, minV = -5, maxV = 18;
+    const tau = st.r * st.c;
+    const mapY = v => gy + gh - ((v - minV) / (maxV - minV)) * gh;
 
-    document.getElementById('o_b1tau').textContent = `${tauMs.toFixed(1)} ms`;
-    document.getElementById('o_b1vt').textContent = `${vt.toFixed(2)} V`;
-    document.getElementById('o_b1forced').textContent = `${vinf.toFixed(2)} V`;
-    document.getElementById('o_b1nat').textContent = `${natPart >= 0 ? '+' : ''}${natPart.toFixed(2)} V`;
-    document.getElementById('f_modB1').textContent =
-      `v(t) = ${vinf} + (${v0} - ${vinf})·e^(-t / ${tauMs.toFixed(0)} ms) V | v(${tms} ms) = ${vt.toFixed(2)} V`;
+    // 0V axis
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gx, mapY(0)); ctx.lineTo(gx + gw, mapY(0)); ctx.stroke();
 
-    const c = document.getElementById('cB1');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
-    ctx.clearRect(0, 0, W, H);
-    const pad = drawAxes(ctx, W, H, 'Time t [ms]', 'Capacitor Voltage v(t) [V]');
-    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-    const tMax = Math.max(5 * tauMs, tms * 1.15, 200);
-    const vMax = Math.max(v0, vinf, 10) * 1.15;
+    // Dotted Vs
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, mapY(st.vs)); ctx.lineTo(gx + gw, mapY(st.vs)); ctx.stroke(); ctx.restore();
 
-    // Steady-state dashed line
-    const yInf = H - pad.b - (vinf / vMax) * ph;
-    ctx.strokeStyle = '#10b981'; ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.moveTo(pad.l, yInf); ctx.lineTo(W - pad.r, yInf); ctx.stroke(); ctx.setLineDash([]);
+    // Dashed Zero-state V(0)=0
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const v = st.vs * (1 - Math.exp(-t / tau));
+      const px = gx + (t / maxT) * gw;
+      if (i === 0) ctx.moveTo(px, mapY(v)); else ctx.lineTo(px, mapY(v));
+    }
+    ctx.stroke(); ctx.restore();
 
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath();
-    for (let px = 0; px <= pw; px += 2) {
-      const t = (px / pw) * tMax;
-      const v = vinf + (v0 - vinf) * Math.exp(-t / tauMs);
-      const y = H - pad.b - (v / vMax) * ph;
-      px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
+    // Solid .ic V(out)=Vic
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const v = st.vs + (st.vic - st.vs) * Math.exp(-t / tau);
+      const px = gx + (t / maxT) * gw;
+      if (i === 0) ctx.moveTo(px, mapY(v)); else ctx.lineTo(px, mapY(v));
     }
     ctx.stroke();
 
-    const xProbe = pad.l + (tms / tMax) * pw;
-    const yProbe = H - pad.b - (vt / vMax) * ph;
-    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(xProbe, yProbe, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(`v(${tms} ms) = ${vt.toFixed(2)} V (Target v(∞) = ${vinf} V)`, pad.l + 16, pad.t + 18);
-  }
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Simulation Time t (ms)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Capacitor Voltage V(out) (V)', 0, 0); ctx.restore();
 
-  function drawModB2() {
-    const i0 = parseFloat(document.getElementById('i_b2i0').value);
-    const iinf = parseFloat(document.getElementById('i_b2iinf').value);
-    const rth = parseFloat(document.getElementById('i_b2rth').value);
-    const L = parseFloat(document.getElementById('i_b2l').value);
-    const t = parseFloat(document.getElementById('i_b2t').value);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 100, 200, 300, 400].forEach(t => ctx.fillText(`${t}`, gx + (t / maxT) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [-5, 0, 5, 10, 15].forEach(v => ctx.fillText(`${v}V`, gx - 8, mapY(v) + 5));
 
-    document.getElementById('l_b2i0').textContent = `${i0.toFixed(1)} A`;
-    document.getElementById('l_b2iinf').textContent = `${iinf.toFixed(1)} A`;
-    document.getElementById('l_b2rth').textContent = `${rth.toFixed(0)} Ω`;
-    document.getElementById('l_b2l').textContent = `${L.toFixed(2)} H`;
-    document.getElementById('l_b2t').textContent = `${t.toFixed(2)} s`;
+    drawStepInset(gx + gw - 255, gy + gh - 128, 242, 118, 'A2', st);
+  } else if (currentMod === 'B1') {
+    const st = state.B1;
+    const maxT = 400, maxV = 18;
+    const tau = st.r * st.c;
 
-    const tau = L / rth;
-    const it = iinf + (i0 - iinf) * Math.exp(-t / tau);
-    const vl = rth * (iinf - i0) * Math.exp(-t / tau);
-    const vl0 = rth * (iinf - i0);
+    // Dashed Vs steady-state
+    const ySs = gy + gh - (st.vs / maxV) * gh;
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, ySs); ctx.lineTo(gx + gw, ySs); ctx.stroke(); ctx.restore();
 
-    document.getElementById('o_b2tau').textContent = `${tau.toFixed(3)} s`;
-    document.getElementById('o_b2it').textContent = `${it.toFixed(3)} A`;
-    document.getElementById('o_b2vl').textContent = `${vl >= 0 ? '+' : ''}${vl.toFixed(2)} V`;
-    document.getElementById('o_b2vl0').textContent = `${vl0 >= 0 ? '+' : ''}${vl0.toFixed(2)} V`;
-    document.getElementById('f_modB2').textContent =
-      `i(t) = ${iinf.toFixed(1)} + (${i0.toFixed(1)} - ${iinf.toFixed(1)})·e^(-t / ${tau.toFixed(3)} s) A`;
-
-    const c = document.getElementById('cB2');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
-    ctx.clearRect(0, 0, W, H);
-    const pad = drawAxes(ctx, W, H, 'Time t [s]', 'Inductor Current i(t) [A]');
-    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-    const tMax = Math.max(5 * tau, t * 1.15, 0.4);
-    const iMax = Math.max(i0, iinf, 4) * 1.15;
-
-    const yInf = H - pad.b - (iinf / iMax) * ph;
-    ctx.strokeStyle = '#10b981'; ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.moveTo(pad.l, yInf); ctx.lineTo(W - pad.r, yInf); ctx.stroke(); ctx.setLineDash([]);
-
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath();
-    for (let px = 0; px <= pw; px += 2) {
-      const ts = (px / pw) * tMax;
-      const cur = iinf + (i0 - iinf) * Math.exp(-ts / tau);
-      const y = H - pad.b - (cur / iMax) * ph;
-      px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
+    // Solid vC(t)
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const v = st.vs + (st.v0 - st.vs) * Math.exp(-t / tau);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - (v / maxV) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
 
-    const xProbe = pad.l + (t / tMax) * pw;
-    const yProbe = H - pad.b - (it / iMax) * ph;
-    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(xProbe, yProbe, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(`i(${t.toFixed(2)} s) = ${it.toFixed(3)} A (Target i(∞) = ${iinf.toFixed(1)} A)`, pad.l + 16, pad.t + 18);
-  }
+    const xP = gx + (st.tProbe / maxT) * gw;
+    const vP = st.vs + (st.v0 - st.vs) * Math.exp(-st.tProbe / tau);
+    const yP = gy + gh - (vP / maxV) * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xP, gy); ctx.lineTo(xP, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(xP, yP, 6, 0, Math.PI * 2); ctx.fill();
 
-  drawModA1();
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Time After Switch Closes t (ms)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Capacitor Voltage vC(t) (V)', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 100, 200, 300, 400].forEach(t => ctx.fillText(`${t}`, gx + (t / maxT) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [0, 6, 12, 18].forEach(v => ctx.fillText(`${v}V`, gx - 8, gy + gh - (v / maxV) * gh + 5));
+
+    drawStepInset(gx + gw - 255, gy + gh - 128, 242, 118, 'B1', st);
+  } else if (currentMod === 'B2') {
+    const st = state.B2;
+    const maxT = 150, maxI = 12;
+    const tau = st.l / st.r;
+    const iInf = st.vs / st.r;
+
+    const ySs = gy + gh - (Math.min(maxI, iInf) / maxI) * gh;
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, ySs); ctx.lineTo(gx + gw, ySs); ctx.stroke(); ctx.restore();
+
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const cur = iInf + (st.i0 - iInf) * Math.exp(-t / tau);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - (Math.min(maxI, cur) / maxI) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    const xP = gx + (st.tProbe / maxT) * gw;
+    const curP = iInf + (st.i0 - iInf) * Math.exp(-st.tProbe / tau);
+    const yP = gy + gh - (Math.min(maxI, curP) / maxI) * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xP, gy); ctx.lineTo(xP, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(xP, yP, 6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Time After Switch Closes t (ms)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Inductor Current iL(t) (A)', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 30, 60, 90, 120, 150].forEach(t => ctx.fillText(`${t}`, gx + (t / maxT) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [0, 3, 6, 9, 12].forEach(v => ctx.fillText(`${v}A`, gx - 8, gy + gh - (v / maxI) * gh + 5));
+
+    drawStepInset(gx + gw - 255, gy + gh - 128, 242, 118, 'B2', st);
+  }
+}
+
+function tick() {
+  if (!isLive) return;
+  if (currentMod === 'A1' || currentMod === 'B1' || currentMod === 'B2') {
+    const maxT = currentMod === 'A1' ? 500 : (currentMod === 'B1' ? 400 : 150);
+    const step = currentMod === 'B2' ? 0.8 : 2.5;
+    state[currentMod].tProbe = (state[currentMod].tProbe + step) % maxT;
+    const rng = document.getElementById('rng_tProbe');
+    if (rng) {
+      rng.value = state[currentMod].tProbe;
+      const cfg = moduleConfigs[currentMod].sliders.find(s => s.key === 'tProbe');
+      document.getElementById('val_tProbe').innerHTML = cfg.fmt(state[currentMod].tProbe);
+    }
+  } else if (currentMod === 'A2') {
+    state.A2.vic = -4 + ((state.A2.vic + 4 + 0.08) % 18);
+    const rng = document.getElementById('rng_vic');
+    if (rng) {
+      rng.value = state.A2.vic;
+      document.getElementById('val_vic').innerHTML = moduleConfigs.A2.sliders[1].fmt(state.A2.vic);
+    }
+  }
+  updateMetrics();
+  draw();
+  animId = requestAnimationFrame(tick);
+}
+
+liveBtn.addEventListener('click', () => {
+  isLive = !isLive;
+  liveBtn.textContent = isLive ? '⏸ Pause' : '▶ Live Sim';
+  liveBtn.classList.toggle('paused', isLive);
+  if (isLive) tick();
+  else cancelAnimationFrame(animId);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMod = btn.dataset.mod;
+    buildUI();
+  });
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+buildUI();
 </script>
 </body>
 </html>
