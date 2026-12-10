@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ENGR 260 — AC Analysis (Part 1): Sinusoids, True RMS &amp; Fourier Harmonics</title>
+<title>ENGR 260 — AC Analysis (Part 1): Sinusoids, True RMS &amp; Frequency Filtering</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -176,12 +176,12 @@
 
 <header>
   <div class="title-block">
-    <h1>AC Analysis (Part 1): Sinusoids, True RMS &amp; Fourier Harmonics</h1>
-    <p>Analyze <em>v</em>(<em>t</em>) = <em>V</em><sub>dc</sub> + <em>V</em><sub>m</sub>cos(&omega;<em>t</em> + &theta;), True RMS heating equivalence, and harmonic spectrum filtering.</p>
+    <h1>AC Analysis (Part 1): Sinusoids, True RMS &amp; Frequency Filtering</h1>
+    <p>Analyze <em>v</em>(<em>t</em>) = <em>V</em><sub>dc</sub> + <em>V</em><sub>m</sub>cos(&omega;<em>t</em> + &theta;), True RMS heating equivalence, and continuous vs. discrete AC filtering.</p>
   </div>
   <div class="tabs">
     <button class="tab-btn active" data-mod="1">Item 1: Sinusoids &amp; True RMS</button>
-    <button class="tab-btn" data-mod="2">Item 2: Fourier Harmonics &amp; Filter</button>
+    <button class="tab-btn" data-mod="2">Item 2: Low-Pass Frequency Filter</button>
   </div>
   <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
 </header>
@@ -221,7 +221,7 @@ let phaseShift = 0;
 
 const state = {
   1: { vm: 10.0, vdc: 2.0, freq: 60, theta: 30 },
-  2: { vp: 10.0, f0: 100, fc: 150, filterType: 'RC' }
+  2: { vin: 10.0, fTest: 100, fc: 200, filterType: 'RC' }
 };
 
 function resizeCanvas() {
@@ -270,10 +270,11 @@ function buildUI() {
       });
     });
   } else {
-    panelTitleEl.textContent = 'Item 2: Square-Wave Fourier Harmonic Spectrum & Series RC/RL Low-Pass Filter';
+    panelTitleEl.textContent = 'Item 2: Continuous Low-Pass Frequency Response |Vout(f)| & Discrete Test Tone';
     legendEl.innerHTML = `
-      <span style="color:#38bdf8">&#9632; Input Harmonic Vn (V)</span>
-      <span style="color:#34d399">&#9632; Filtered Output Vout,n (V)</span>
+      <span style="color:#34d399">&#9632; Continuous |Vout(f)| (Solid)</span>
+      <span style="color:#38bdf8">&#9632; Input |Vin| (Dashed)</span>
+      <span style="color:#fbbf24">&#9632; Test f / Discrete Harmonics</span>
     `;
     const st = state[2];
     slidersEl.innerHTML = `
@@ -285,12 +286,12 @@ function buildUI() {
         </select>
       </div>
       <div class="slider-row">
-        <div class="slider-label"><span class="sym">Square-Wave V<sub>p</sub></span><span id="val_vp" class="c-cyan">${st.vp.toFixed(1)} V</span></div>
-        <input type="range" id="rng_vp" min="2" max="15" step="0.5" value="${st.vp}">
+        <div class="slider-label"><span class="sym">Input Amplitude |V<sub>in</sub>|</span><span id="val_vin" class="c-cyan">${st.vin.toFixed(1)} V</span></div>
+        <input type="range" id="rng_vin" min="4" max="16" step="0.5" value="${st.vin}">
       </div>
       <div class="slider-row">
-        <div class="slider-label"><span class="sym">Fundamental f<sub>0</sub></span><span id="val_f0" class="c-cyan">${st.f0} Hz</span></div>
-        <input type="range" id="rng_f0" min="50" max="250" step="10" value="${st.f0}">
+        <div class="slider-label"><span class="sym">Test Frequency f<sub>test</sub></span><span id="val_fTest" class="c-amber">${Math.round(st.fTest)} Hz</span></div>
+        <input type="range" id="rng_fTest" min="20" max="900" step="10" value="${st.fTest}">
       </div>
       <div class="slider-row">
         <div class="slider-label"><span class="sym">Cutoff Frequency f<sub>c</sub></span><span id="val_fc" class="c-green">${st.fc} Hz</span></div>
@@ -301,11 +302,11 @@ function buildUI() {
       state[2].filterType = e.target.value;
       updateMetrics(); draw();
     });
-    ['vp', 'f0', 'fc'].forEach(k => {
+    ['vin', 'fTest', 'fc'].forEach(k => {
       document.getElementById(`rng_${k}`).addEventListener('input', e => {
         state[2][k] = parseFloat(e.target.value);
-        document.getElementById('val_vp').textContent = `${state[2].vp.toFixed(1)} V`;
-        document.getElementById('val_f0').textContent = `${state[2].f0} Hz`;
+        document.getElementById('val_vin').textContent = `${state[2].vin.toFixed(1)} V`;
+        document.getElementById('val_fTest').textContent = `${Math.round(state[2].fTest)} Hz`;
         document.getElementById('val_fc').textContent = `${state[2].fc} Hz`;
         updateMetrics(); draw();
       });
@@ -331,17 +332,15 @@ function updateMetrics() {
     `;
   } else {
     const st = state[2];
-    const v1In = (4 * st.vp) / Math.PI;
-    const h1 = 1 / Math.sqrt(1 + Math.pow(st.f0 / st.fc, 2));
-    const v1Out = v1In * h1;
-    const v3In = v1In / 3;
-    const h3 = 1 / Math.sqrt(1 + Math.pow((3 * st.f0) / st.fc, 2));
-    const v3Out = v3In * h3;
+    const hGain = 1 / Math.sqrt(1 + Math.pow(st.fTest / st.fc, 2));
+    const vOut = st.vin * hGain;
+    const phaseLag = -(Math.atan2(st.fTest, st.fc) * 180) / Math.PI;
+    const v3Out = st.vin / Math.sqrt(1 + Math.pow((3 * st.fTest) / st.fc, 2));
     metricsEl.innerHTML = `
-      <div class="metric-item"><span class="metric-label">1st Harmonic V<sub>1,in</sub></span><span class="metric-val c-cyan">${v1In.toFixed(2)} V</span></div>
-      <div class="metric-item"><span class="metric-label">1st Filtered V<sub>1,out</sub></span><span class="metric-val c-green">${v1Out.toFixed(2)} V</span></div>
-      <div class="metric-item"><span class="metric-label">3rd Harmonic V<sub>3,in</sub></span><span class="metric-val c-amber">${v3In.toFixed(2)} V</span></div>
-      <div class="metric-item"><span class="metric-label">3rd Filtered V<sub>3,out</sub></span><span class="metric-val c-rose">${v3Out.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Gain |H(f<sub>test</sub>)|</span><span class="metric-val c-cyan">${hGain.toFixed(3)} V/V</span></div>
+      <div class="metric-item"><span class="metric-label">Output |V<sub>out</sub>(f<sub>test</sub>)|</span><span class="metric-val c-green">${vOut.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Phase Shift &angle;H(f)</span><span class="metric-val c-amber">${phaseLag.toFixed(1)}&deg;</span></div>
+      <div class="metric-item"><span class="metric-label">At 3&middot;f<sub>test</sub> (${Math.round(3*st.fTest)}Hz)</span><span class="metric-val c-rose">${v3Out.toFixed(2)} V</span></div>
     `;
   }
 }
@@ -359,14 +358,14 @@ function generatePreset(initial = false) {
       document.getElementById('val_freq').textContent = `${state[1].freq} Hz`;
       document.getElementById('val_theta').innerHTML = `${state[1].theta}&deg;`;
     } else {
-      state[2].vp = [5, 8, 10, 12][Math.floor(Math.random()*4)];
-      state[2].f0 = [60, 100, 120][Math.floor(Math.random()*3)];
+      state[2].vin = [8, 10, 12, 15][Math.floor(Math.random()*4)];
+      state[2].fTest = [60, 100, 200, 400][Math.floor(Math.random()*4)];
       state[2].fc = [100, 150, 200, 300][Math.floor(Math.random()*4)];
       state[2].filterType = Math.random() > 0.5 ? 'RC' : 'RL';
       document.getElementById('sel_filter').value = state[2].filterType;
-      ['vp', 'f0', 'fc'].forEach(k => document.getElementById(`rng_${k}`).value = state[2][k]);
-      document.getElementById('val_vp').textContent = `${state[2].vp.toFixed(1)} V`;
-      document.getElementById('val_f0').textContent = `${state[2].f0} Hz`;
+      ['vin', 'fTest', 'fc'].forEach(k => document.getElementById(`rng_${k}`).value = state[2][k]);
+      document.getElementById('val_vin').textContent = `${state[2].vin.toFixed(1)} V`;
+      document.getElementById('val_fTest').textContent = `${state[2].fTest} Hz`;
       document.getElementById('val_fc').textContent = `${state[2].fc} Hz`;
     }
     updateMetrics();
@@ -379,8 +378,8 @@ function generatePreset(initial = false) {
     presetTextEl.innerHTML = `<strong>Validation Check:</strong> V<sub>dc</sub>=${st.vdc}V, V<sub>m</sub>=${st.vm}V &rarr; True V<sub>rms</sub> = &radic;(V<sub>dc</sub><sup>2</sup> + V<sub>m</sub><sup>2</sup>/2) = <strong>${vrms.toFixed(2)} V</strong>.`;
   } else {
     const st = state[2];
-    const v1Out = ((4 * st.vp) / Math.PI) / Math.sqrt(1 + Math.pow(st.f0 / st.fc, 2));
-    presetTextEl.innerHTML = `<strong>Validation Check:</strong> ${st.filterType} filter (f<sub>c</sub>=${st.fc}Hz) passes f<sub>0</sub>=${st.f0}Hz at <strong>${v1Out.toFixed(2)} V</strong> while attenuating higher odd harmonics.`;
+    const vOut = st.vin / Math.sqrt(1 + Math.pow(st.fTest / st.fc, 2));
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> ${st.filterType} low-pass (f<sub>c</sub>=${st.fc}Hz): at f<sub>test</sub>=${Math.round(st.fTest)}Hz, |V<sub>out</sub>| = |V<sub>in</sub>|/&radic;(1+(f/f<sub>c</sub>)<sup>2</sup>) = <strong>${vOut.toFixed(2)} V</strong> (at f=f<sub>c</sub>, |V<sub>out</sub>| = 0.707&middot;V<sub>in</sub>).`;
   }
 }
 
@@ -403,7 +402,6 @@ function drawFilterInset(ix, iy, iw, ih, type, fc) {
   const yT = iy + 44, yB = iy + ih - 22;
   const yC = (yT + yB) / 2;
 
-  // Input source circle
   ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(xL, yC, 13, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
@@ -417,7 +415,6 @@ function drawFilterInset(ix, iy, iw, ih, type, fc) {
   ctx.stroke();
 
   if (type === 'RC') {
-    // Series R on top
     ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(xL, yT); ctx.lineTo(xL + 22, yT);
@@ -427,7 +424,6 @@ function drawFilterInset(ix, iy, iw, ih, type, fc) {
     ctx.moveTo(xMid, yC + 5); ctx.lineTo(xMid, yB);
     ctx.stroke();
 
-    // Capacitor shunt
     ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(xMid - 10, yC - 5); ctx.lineTo(xMid + 10, yC - 5);
@@ -439,7 +435,6 @@ function drawFilterInset(ix, iy, iw, ih, type, fc) {
     ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
     ctx.fillText('C', xMid + 13, yC + 4);
   } else {
-    // Series L on top
     ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(xL, yT); ctx.lineTo(xL + 24, yT);
@@ -453,7 +448,6 @@ function drawFilterInset(ix, iy, iw, ih, type, fc) {
       ctx.stroke();
     }
 
-    // Shunt R
     ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(xMid, yT); ctx.lineTo(xMid, yC - 16);
@@ -487,20 +481,16 @@ function draw() {
     const midY = gy + gh / 2;
     const mapY = v => midY - (v / maxV) * (gh / 2);
 
-    // Zero line
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
 
-    // Dotted Vdc line
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(gx, mapY(st.vdc)); ctx.lineTo(gx + gw, mapY(st.vdc)); ctx.stroke(); ctx.restore();
 
-    // Dashed True Vrms line
     const vrms = Math.sqrt(st.vdc * st.vdc + 0.5 * st.vm * st.vm);
     ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(gx, mapY(vrms)); ctx.lineTo(gx + gw, mapY(vrms)); ctx.stroke(); ctx.restore();
 
-    // Solid Sinusoid v(t) over 2 cycles
     const thetaRad = (st.theta * Math.PI) / 180;
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
     ctx.beginPath();
@@ -513,7 +503,6 @@ function draw() {
     }
     ctx.stroke();
 
-    // Large accessible labels
     ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
     const totalMs = (2000 / st.freq);
     ctx.fillText(`Time t (ms) — 2 Cycles (T = ${(1000/st.freq).toFixed(1)} ms)`, gx + gw / 2, gy + gh + 36);
@@ -528,9 +517,8 @@ function draw() {
     [-20, -10, 0, 10, 20].forEach(v => ctx.fillText(`${v}V`, gx - 8, mapY(v) + 5));
   } else {
     const st = state[2];
-    const harmonics = [1, 3, 5, 7, 9];
+    const maxF = 1000;
     const maxV = 18;
-    const v1In = (4 * st.vp) / Math.PI;
 
     // Horizontal grid lines
     ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
@@ -539,48 +527,70 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
     }
 
-    const groupW = gw / harmonics.length;
-    const barW = Math.min(36, groupW * 0.28);
+    // Dashed constant input level |Vin|
+    const yVin = gy + gh - (st.vin / maxV) * gh;
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, yVin); ctx.lineTo(gx + gw, yVin); ctx.stroke(); ctx.restore();
 
-    harmonics.forEach((n, idx) => {
-      const fn = n * st.f0;
-      const vinN = v1In / n;
-      const hMag = 1 / Math.sqrt(1 + Math.pow(fn / st.fc, 2));
-      const voutN = vinN * hMag;
+    // Dotted cutoff frequency fc marker (0.707 * Vin)
+    const xFc = gx + (st.fc / maxF) * gw;
+    const yFc = gy + gh - ((st.vin * Math.SQRT1_2) / maxV) * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xFc, gy); ctx.lineTo(xFc, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.arc(xFc, yFc, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`fc=${st.fc}Hz (−3dB)`, Math.min(xFc + 6, gx + gw - 110), gy + 16);
 
-      const cx = gx + (idx + 0.5) * groupW;
-      const hIn = (Math.min(maxV, vinN) / maxV) * gh;
-      const hOut = (Math.min(maxV, voutN) / maxV) * gh;
+    // Continuous frequency response curve |Vout(f)| across 0..1000 Hz
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const f = (i / 180) * maxF;
+      const vOut = st.vin / Math.sqrt(1 + Math.pow(f / st.fc, 2));
+      const px = gx + (f / maxF) * gw;
+      const py = gy + gh - (vOut / maxV) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
 
-      // Input bar
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(cx - barW - 3, gy + gh - hIn, barW, hIn);
-      // Filtered output bar
-      ctx.fillStyle = '#34d399';
-      ctx.fillRect(cx + 3, gy + gh - hOut, barW, hOut);
+    // Discrete test frequency & multiples (f_test, 3f_test, 5f_test, 7f_test) sampled onto the continuous curve
+    [1, 3, 5, 7].forEach((mult, idx) => {
+      const fDiscrete = mult * st.fTest;
+      if (fDiscrete <= maxF) {
+        const vDisc = st.vin / Math.sqrt(1 + Math.pow(fDiscrete / st.fc, 2));
+        const px = gx + (fDiscrete / maxF) * gw;
+        const py = gy + gh - (vDisc / maxV) * gh;
 
-      // Value labels above bars
-      ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillText(`${vinN.toFixed(1)}`, cx - barW / 2 - 3, gy + gh - hIn - 6);
-      ctx.fillStyle = '#34d399';
-      ctx.fillText(`${voutN.toFixed(1)}`, cx + barW / 2 + 3, gy + gh - hOut - 6);
+        // Vertical stem showing discrete frequency sample
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = idx === 0 ? '#fbbf24' : 'rgba(251, 191, 36, 0.55)';
+        ctx.lineWidth = idx === 0 ? 2.5 : 1.5;
+        ctx.beginPath(); ctx.moveTo(px, gy + gh); ctx.lineTo(px, py); ctx.stroke();
+        ctx.restore();
 
-      // X-axis harmonic label
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillText(`n=${n} (${fn}Hz)`, cx, gy + gh + 18);
+        ctx.fillStyle = idx === 0 ? '#fbbf24' : '#f59e0b';
+        ctx.beginPath(); ctx.arc(px, py, idx === 0 ? 6.5 : 4.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        const tag = idx === 0 ? `f=${Math.round(fDiscrete)}Hz (${vDisc.toFixed(1)}V)` : `${mult}f (${vDisc.toFixed(1)}V)`;
+        ctx.fillText(tag, px, py - 10);
+      }
     });
 
     ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Odd Harmonic Order n & Frequency (Hz)', gx + gw / 2, gy + gh + 38);
+    ctx.fillText('Input Signal Frequency f (Hz) — Continuous Curve & Discrete Test Frequencies (f, 3f, 5f, 7f)', gx + gw / 2, gy + gh + 36);
     ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
-    ctx.fillText('Harmonic Amplitude (V)', 0, 0); ctx.restore();
+    ctx.fillText('Output Amplitude |Vout(f)| (V)', 0, 0); ctx.restore();
 
-    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 200, 400, 600, 800, 1000].forEach(f => ctx.fillText(`${f}`, gx + (f / maxF) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
     [0, 6, 12, 18].forEach(v => ctx.fillText(`${v}V`, gx - 8, gy + gh - (v / maxV) * gh + 5));
 
     // Circuit inset in upper-right
-    drawFilterInset(gx + gw - 275, gy + 12, 262, 122, st.filterType, st.fc);
+    drawFilterInset(gx + gw - 275, gy + 24, 262, 118, st.filterType, st.fc);
   }
 }
 
@@ -590,9 +600,9 @@ function tick() {
     phaseShift += 0.05;
     draw();
   } else {
-    state[2].fc = 50 + ((state[2].fc - 50 + 3) % 550);
-    document.getElementById('rng_fc').value = state[2].fc;
-    document.getElementById('val_fc').textContent = `${Math.round(state[2].fc)} Hz`;
+    state[2].fTest = 20 + ((state[2].fTest - 20 + 3) % 880);
+    document.getElementById('rng_fTest').value = state[2].fTest;
+    document.getElementById('val_fTest').textContent = `${Math.round(state[2].fTest)} Hz`;
     updateMetrics(); draw();
   }
   animId = requestAnimationFrame(tick);
