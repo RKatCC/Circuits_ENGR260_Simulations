@@ -1,349 +1,709 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>ENGR 260 — First-Order Transients (Pt 1): Source-Free RC &amp; RL Circuits</title>
-	<style>
-		:root {
-			--bg: #0f172a; --panel: #1e293b; --border: #334155;
-			--text: #f8fafc; --muted: #94a3b8;
-			--accent: #38bdf8; --accent2: #10b981; --warn: #f59e0b; --danger: #f43f5e;
-		}
-		* { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-		body { margin: 0; background: var(--bg); color: var(--text); }
-		header {
-			background: #020617; border-bottom: 1px solid var(--border);
-			padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-		}
-		header h1 { margin: 0; font-size: 1.22rem; color: var(--accent); }
-		header p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
-		.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-		.tab-btn {
-			background: var(--panel); color: var(--text); border: 1px solid var(--border);
-			padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
-		}
-		.tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
-		main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
-		.tab-content { display: none; }
-		.tab-content.active { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
-		@media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
-		.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-		.card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--accent); }
-		.control-group { margin-bottom: 12px; }
-		.control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: #e2e8f0; }
-		.control-group label span { color: var(--warn); font-weight: 700; font-variant-numeric: tabular-nums; }
-		input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-		.telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-		.metric { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-		.metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
-		.metric .m-val { font-size: 1.02rem; font-weight: 700; color: var(--accent2); margin-top: 2px; font-variant-numeric: tabular-nums; }
-		canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
-		.formula-box {
-			background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
-			margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.83rem; color: var(--accent);
-		}
-	</style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENGR 260 — First-Order Transients (Part 1): Source-Free RC &amp; RL Natural Response</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #0b1324;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 640px;
+    max-height: 640px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; }
+  .title-block p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 98px;
+  }
+  .live-btn.paused { background: #d97706; border-color: #fbbf24; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 8px; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sym { display: inline-flex; align-items: baseline; }
+  .sym sub { font-size: 10px; line-height: 1; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .metrics {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-label { color: var(--muted); font-size: 11px; }
+  .metric-val { font-weight: 700; font-size: 13px; }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .preset-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .preset-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #475569; }
+  .preset-text { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .canvas-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+  }
+</style>
 </head>
 <body>
+
 <header>
-	<div>
-		<h1>ENGR 260: First-Order Transients (Part 1) — Source-Free RC &amp; RL Circuits</h1>
-		<p>Cañada College Engineering • Natural Response (&tau; = RC &amp; &tau; = L/R), Energy Dissipation &amp; Dependent-Source R<sub>Th</sub></p>
-	</div>
-	<div class="tabs">
-		<button class="tab-btn active" onclick="switchTab('modA', this)">A. Source-Free RC &amp; Energy</button>
-		<button class="tab-btn" onclick="switchTab('modB', this)">B. Multi-Resistor RC (Ex. 2)</button>
-		<button class="tab-btn" onclick="switchTab('modC', this)">C. Source-Free &amp; Dep. RL</button>
-	</div>
+  <div class="title-block">
+    <h1>First-Order Transients (Part 1): Source-Free RC &amp; RL Natural Response</h1>
+    <p>Analyze exponential natural decay <em>x</em>(<em>t</em>) = <em>X</em><sub>0</sub><em>e</em><sup>&minus;<em>t</em>/&tau;</sup>, time constants &tau;, and energy dissipation.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-mod="A">Item A: Source-Free RC</button>
+    <button class="tab-btn" data-mod="B">Item B: &tau; Decay Milestones</button>
+    <button class="tab-btn" data-mod="C">Item C: Source-Free RL</button>
+  </div>
+  <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
 </header>
 
-<main>
-	<section id="modA" class="tab-content active">
-		<div class="card">
-			<h2>Module A: Source-Free RC Circuit</h2>
-			<div class="control-group">
-				<label>Initial Capacitor Voltage V<sub>0</sub> <span id="l_av0">20 V</span></label>
-				<input type="range" id="i_av0" min="5" max="50" step="1" value="20" oninput="drawModA()">
-			</div>
-			<div class="control-group">
-				<label>Discharge Resistor R <span id="l_ar">5 k&Omega;</span></label>
-				<input type="range" id="i_ar" min="1" max="20" step="1" value="5" oninput="drawModA()">
-			</div>
-			<div class="control-group">
-				<label>Capacitance C <span id="l_ac">40 &mu;F</span></label>
-				<input type="range" id="i_ac" min="10" max="200" step="10" value="40" oninput="drawModA()">
-			</div>
-			<div class="control-group">
-				<label>Time Probe t <span id="l_at">200 ms</span></label>
-				<input type="range" id="i_at" min="0" max="1500" step="10" value="200" oninput="drawModA()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Time Constant (&tau; = RC)</div><div class="m-val" id="o_atau">200.0 ms</div></div>
-				<div class="metric"><div class="m-label">Voltage v(t) at Probe</div><div class="m-val" id="o_avt">7.36 V</div></div>
-				<div class="metric"><div class="m-label">Total Energy w<sub>R</sub>(&infin;)</div><div class="m-val" id="o_awtot">8.00 mJ</div></div>
-				<div class="metric"><div class="m-label">Energy Dissipated w<sub>R</sub>(t)</div><div class="m-val" id="o_awdiss" style="color:var(--warn);">6.92 mJ (86.5%)</div></div>
-			</div>
-			<div class="formula-box" id="f_modA">v(t) = 20·e^(-t / 200 ms) V | At t = &tau;: v(&tau;) = 7.36 V</div>
-		</div>
-		<div class="card">
-			<h2>Capacitor Voltage v(t) &amp; Cumulative Resistor Energy Dissipation w<sub>R</sub>(t)</h2>
-			<canvas id="cA" width="760" height="420"></canvas>
-		</div>
-	</section>
-
-	<section id="modB" class="tab-content">
-		<div class="card">
-			<h2>Module B: Multi-Resistor RC (Ex. 2)</h2>
-			<div class="control-group">
-				<label>Initial Voltage V<sub>0</sub> <span id="l_bv0">15 V</span></label>
-				<input type="range" id="i_bv0" min="5" max="40" step="1" value="15" oninput="drawModB()">
-			</div>
-			<div class="control-group">
-				<label>Equivalent Thévenin R<sub>eq</sub> <span id="l_breq">4 &Omega;</span></label>
-				<input type="range" id="i_breq" min="1" max="20" step="1" value="4" oninput="drawModB()">
-			</div>
-			<div class="control-group">
-				<label>Capacitance C <span id="l_bc">0.10 F</span></label>
-				<input type="range" id="i_bc" min="0.05" max="0.50" step="0.05" value="0.10" oninput="drawModB()">
-			</div>
-			<div class="control-group">
-				<label>Time Probe t <span id="l_bt">0.80 s</span></label>
-				<input type="range" id="i_bt" min="0.0" max="3.0" step="0.05" value="0.80" oninput="drawModB()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Time Constant (&tau; = R<sub>eq</sub>C)</div><div class="m-val" id="o_btau">0.400 s</div></div>
-				<div class="metric"><div class="m-label">Settling Time (5&tau;)</div><div class="m-val" id="o_b5tau">2.000 s</div></div>
-				<div class="metric"><div class="m-label">Voltage v(t) at Probe</div><div class="m-val" id="o_bvt">2.03 V</div></div>
-				<div class="metric"><div class="m-label">Initial Current i(0<sup>+</sup>)</div><div class="m-val" id="o_bi0" style="color:var(--warn);">3.75 A</div></div>
-			</div>
-			<div class="formula-box" id="f_modB">v(t) = 15·e^(-t / 0.40 s) V | v(0.80 s) = 2.03 V</div>
-		</div>
-		<div class="card">
-			<h2>Thévenin-Reduced RC Decay Curve with 1&tau; through 5&tau; Landmarks</h2>
-			<canvas id="cB" width="760" height="420"></canvas>
-		</div>
-	</section>
-
-	<section id="modC" class="tab-content">
-		<div class="card">
-			<h2>Module C: Source-Free &amp; Dep. RL</h2>
-			<div class="control-group">
-				<label>Initial Inductor Current I<sub>0</sub> <span id="l_ci0">4.0 A</span></label>
-				<input type="range" id="i_ci0" min="1" max="15" step="0.5" value="4.0" oninput="drawModC()">
-			</div>
-			<div class="control-group">
-				<label>Inductance L <span id="l_cl">2.0 H</span></label>
-				<input type="range" id="i_cl" min="0.5" max="10.0" step="0.5" value="2.0" oninput="drawModC()">
-			</div>
-			<div class="control-group">
-				<label>Effective Thévenin R<sub>Th</sub> <span id="l_crth">8.0 &Omega;</span></label>
-				<input type="range" id="i_crth" min="1" max="25" step="1" value="8" oninput="drawModC()">
-			</div>
-			<div class="control-group">
-				<label>Time Probe t <span id="l_ct">0.25 s</span></label>
-				<input type="range" id="i_ct" min="0.0" max="2.5" step="0.05" value="0.25" oninput="drawModC()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Time Constant (&tau; = L/R<sub>Th</sub>)</div><div class="m-val" id="o_ctau">0.250 s</div></div>
-				<div class="metric"><div class="m-label">Current i(t) at Probe</div><div class="m-val" id="o_cit">1.472 A</div></div>
-				<div class="metric"><div class="m-label">Inductor Voltage v<sub>L</sub>(t)</div><div class="m-val" id="o_cvl" style="color:var(--danger);">-11.77 V</div></div>
-				<div class="metric"><div class="m-label">Initial Energy w<sub>L</sub>(0)</div><div class="m-val" id="o_cwl">16.00 J</div></div>
-			</div>
-			<div class="formula-box" id="f_modC">&tau; = L / R_Th = 2.0 / 8.0 = 0.250 s | i(0.25 s) = 1.472 A</div>
-		</div>
-		<div class="card">
-			<h2>Source-Free RL Natural Current i(t) &amp; Inductor Back-Voltage v<sub>L</sub>(t)</h2>
-			<canvas id="cC" width="760" height="420"></canvas>
-		</div>
-	</section>
-</main>
+<div class="workspace">
+  <div class="controls">
+    <div id="sliders" class="slider-group"></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="preset-box">
+      <button id="presetBtn" class="preset-btn">Generate Randomized Validation Preset</button>
+      <div id="presetText" class="preset-text">Click to load randomized verification parameters.</div>
+    </div>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <span id="panelTitle">Item A: Source-Free RC Natural Response v(t) = V₀·e^(−t/RC)</span>
+      <div id="legend" class="legend"></div>
+    </div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
 
 <script>
-	function switchTab(id, btn) {
-		document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-		document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-		document.getElementById(id).classList.add('active');
-		btn.classList.add('active');
-		if (id === 'modA') drawModA();
-		if (id === 'modB') drawModB();
-		if (id === 'modC') drawModC();
-	}
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slidersEl = document.getElementById('sliders');
+const metricsEl = document.getElementById('metrics');
+const presetTextEl = document.getElementById('presetText');
+const panelTitleEl = document.getElementById('panelTitle');
+const legendEl = document.getElementById('legend');
+const liveBtn = document.getElementById('liveBtn');
 
-	function drawAxes(ctx, W, H, xLabel, yLabel) {
-		const pad = { l: 64, r: 28, t: 28, b: 48 };
-		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-		ctx.beginPath();
-		ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H - pad.b); ctx.lineTo(W - pad.r, H - pad.b);
-		ctx.stroke();
-		ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-		ctx.fillText(xLabel, (pad.l + W - pad.r) / 2, H - 12);
-		ctx.save(); ctx.translate(18, (pad.t + H - pad.b) / 2); ctx.rotate(-Math.PI / 2);
-		ctx.fillText(yLabel, 0, 0); ctx.restore();
-		return pad;
-	}
+let currentMod = 'A';
+let isLive = false;
+let animId = null;
 
-	function drawModA() {
-		const v0 = parseFloat(document.getElementById('i_av0').value);
-		const rk = parseFloat(document.getElementById('i_ar').value);
-		const cuf = parseFloat(document.getElementById('i_ac').value);
-		const tms = parseFloat(document.getElementById('i_at').value);
+const state = {
+  A: { v0: 12.0, r: 5.0, c: 20.0, tProbe: 100 },
+  B: { tau1: 40, tau2: 120, tProbe: 100 },
+  C: { i0: 4.0, r: 10.0, l: 250, tProbe: 25 }
+};
 
-		document.getElementById('l_av0').textContent = `${v0.toFixed(0)} V`;
-		document.getElementById('l_ar').textContent = `${rk.toFixed(0)} kΩ`;
-		document.getElementById('l_ac').textContent = `${cuf.toFixed(0)} μF`;
-		document.getElementById('l_at').textContent = `${tms.toFixed(0)} ms`;
+const moduleConfigs = {
+  A: {
+    title: 'Item A: Source-Free RC Natural Response (τ = R·C)',
+    legend: [
+      { label: 'Capacitor vC(t) (Solid)', color: '#38bdf8' },
+      { label: 'Resistor iR(t) (Dashed)', color: '#34d399' },
+      { label: 'Time Probe t', color: '#fbbf24' }
+    ],
+    sliders: [
+      { key: 'v0', label: '<span class="sym">Initial V<sub>0</sub></span>', min: 2, max: 20, step: 0.5, fmt: v => `${v.toFixed(1)} V` },
+      { key: 'r', label: '<span class="sym">Resistance R</span>', min: 1, max: 20, step: 0.5, fmt: v => `${v.toFixed(1)} kΩ` },
+      { key: 'c', label: '<span class="sym">Capacitance C</span>', min: 5, max: 50, step: 1, fmt: v => `${v.toFixed(0)} μF` },
+      { key: 'tProbe', label: '<span class="sym">Probe Time t</span>', min: 0, max: 500, step: 5, fmt: v => `${v.toFixed(0)} ms` }
+    ]
+  },
+  B: {
+    title: 'Item B: Time Constant τ Comparison & 1τ–5τ Decay Benchmarks',
+    legend: [
+      { label: 'Fast Decay τ₁ (Solid)', color: '#38bdf8' },
+      { label: 'Slow Decay τ₂ (Dashed)', color: '#fbbf24' },
+      { label: '36.8% (1τ) Ref (Dotted)', color: '#fb7185' }
+    ],
+    sliders: [
+      { key: 'tau1', label: '<span class="sym">Fast &tau;<sub>1</sub></span>', min: 15, max: 100, step: 5, fmt: v => `${v.toFixed(0)} ms` },
+      { key: 'tau2', label: '<span class="sym">Slow &tau;<sub>2</sub></span>', min: 60, max: 220, step: 10, fmt: v => `${v.toFixed(0)} ms` },
+      { key: 'tProbe', label: '<span class="sym">Probe Time t</span>', min: 0, max: 500, step: 5, fmt: v => `${v.toFixed(0)} ms` }
+    ]
+  },
+  C: {
+    title: 'Item C: Source-Free RL Natural Response (τ = L / R)',
+    legend: [
+      { label: 'Inductor iL(t) (Solid)', color: '#34d399' },
+      { label: 'Resistor vR(t) (Dashed)', color: '#38bdf8' },
+      { label: 'Time Probe t', color: '#fbbf24' }
+    ],
+    sliders: [
+      { key: 'i0', label: '<span class="sym">Initial I<sub>0</sub></span>', min: 0.5, max: 8.0, step: 0.5, fmt: v => `${v.toFixed(1)} A` },
+      { key: 'r', label: '<span class="sym">Resistance R</span>', min: 2, max: 40, step: 1, fmt: v => `${v.toFixed(0)} Ω` },
+      { key: 'l', label: '<span class="sym">Inductance L</span>', min: 50, max: 500, step: 10, fmt: v => `${v.toFixed(0)} mH` },
+      { key: 'tProbe', label: '<span class="sym">Probe Time t</span>', min: 0, max: 120, step: 1, fmt: v => `${v.toFixed(0)} ms` }
+    ]
+  }
+};
 
-		const tauMs = rk * cuf;
-		const vt = v0 * Math.exp(-tms / tauMs);
-		const wTotMj = 0.5 * (cuf * 1e-6) * v0 * v0 * 1e3;
-		const pctDiss = (1 - Math.exp(-2 * tms / tauMs)) * 100;
-		const wDissMj = wTotMj * (pctDiss / 100);
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
-		document.getElementById('o_atau').textContent = `${tauMs.toFixed(1)} ms`;
-		document.getElementById('o_avt').textContent = `${vt.toFixed(2)} V`;
-		document.getElementById('o_awtot').textContent = `${wTotMj.toFixed(2)} mJ`;
-		document.getElementById('o_awdiss').textContent = `${wDissMj.toFixed(2)} mJ (${pctDiss.toFixed(1)}%)`;
-		document.getElementById('f_modA').textContent =
-			`v(t) = ${v0}·e^(-t / ${tauMs.toFixed(0)} ms) V | v(${tms} ms) = ${vt.toFixed(2)} V | w_R(∞) = ${wTotMj.toFixed(2)} mJ`;
+function buildUI() {
+  const cfg = moduleConfigs[currentMod];
+  panelTitleEl.textContent = cfg.title;
+  legendEl.innerHTML = cfg.legend.map(l => `<span style="color:${l.color}">&#9632; ${l.label}</span>`).join('');
+  slidersEl.innerHTML = cfg.sliders.map(s => {
+    const val = state[currentMod][s.key];
+    return `
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>${s.label}</span>
+          <span id="val_${s.key}" class="c-cyan">${s.fmt(val)}</span>
+        </div>
+        <input type="range" id="rng_${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}">
+      </div>
+    `;
+  }).join('');
 
-		const c = document.getElementById('cA');
-		const ctx = c.getContext('2d');
-		const W = c.width, H = c.height;
-		ctx.clearRect(0, 0, W, H);
-		const pad = drawAxes(ctx, W, H, 'Time t [ms]', 'Normalized Amplitude (% of V0 or w_total)');
-		const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-		const tMax = Math.max(5 * tauMs, tms * 1.15, 200);
+  cfg.sliders.forEach(s => {
+    const rng = document.getElementById(`rng_${s.key}`);
+    rng.addEventListener('input', () => {
+      state[currentMod][s.key] = parseFloat(rng.value);
+      document.getElementById(`val_${s.key}`).innerHTML = s.fmt(state[currentMod][s.key]);
+      updateMetrics();
+      draw();
+    });
+  });
 
-		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath();
-		for (let px = 0; px <= pw; px += 2) {
-			const t = (px / pw) * tMax;
-			const y = H - pad.b - Math.exp(-t / tauMs) * ph;
-			px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
-		}
-		ctx.stroke();
+  generatePreset(true);
+  updateMetrics();
+  resizeCanvas();
+  draw();
+}
 
-		ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.beginPath();
-		for (let px = 0; px <= pw; px += 2) {
-			const t = (px / pw) * tMax;
-			const y = H - pad.b - (1 - Math.exp(-2 * t / tauMs)) * ph;
-			px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
-		}
-		ctx.stroke(); ctx.setLineDash([]);
+function updateMetrics() {
+  const st = state[currentMod];
+  if (currentMod === 'A') {
+    const tauMs = st.r * st.c; // kOhm * uF = ms
+    const vt = st.v0 * Math.exp(-st.tProbe / tauMs);
+    const itMa = (vt / st.r); // V / kOhm = mA
+    const w0 = 0.5 * st.c * 1e-6 * st.v0 * st.v0 * 1000; // mJ
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Time Constant &tau; = RC</span><span class="metric-val c-amber">${tauMs.toFixed(1)} ms</span></div>
+      <div class="metric-item"><span class="metric-label">v<sub>C</sub>(${st.tProbe} ms)</span><span class="metric-val c-cyan">${vt.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">i<sub>R</sub>(${st.tProbe} ms)</span><span class="metric-val c-green">${itMa.toFixed(2)} mA</span></div>
+      <div class="metric-item"><span class="metric-label">Initial Energy W<sub>0</sub></span><span class="metric-val c-rose">${w0.toFixed(2)} mJ</span></div>
+    `;
+  } else if (currentMod === 'B') {
+    const p1 = 100 * Math.exp(-st.tProbe / st.tau1);
+    const p2 = 100 * Math.exp(-st.tProbe / st.tau2);
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Fast Curve at t=${st.tProbe}ms</span><span class="metric-val c-cyan">${p1.toFixed(1)}% of X<sub>0</sub></span></div>
+      <div class="metric-item"><span class="metric-label">Slow Curve at t=${st.tProbe}ms</span><span class="metric-val c-amber">${p2.toFixed(1)}% of X<sub>0</sub></span></div>
+      <div class="metric-item"><span class="metric-label">5&tau; Settling (&tau;<sub>1</sub>)</span><span class="metric-val c-green">${(5 * st.tau1).toFixed(0)} ms (&lt;0.7%)</span></div>
+      <div class="metric-item"><span class="metric-label">5&tau; Settling (&tau;<sub>2</sub>)</span><span class="metric-val c-rose">${(5 * st.tau2).toFixed(0)} ms (&lt;0.7%)</span></div>
+    `;
+  } else if (currentMod === 'C') {
+    const tauMs = (st.l / st.r); // mH / Ohm = ms
+    const it = st.i0 * Math.exp(-st.tProbe / tauMs);
+    const vr = it * st.r;
+    const w0 = 0.5 * st.l * 1e-3 * st.i0 * st.i0; // J
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Time Constant &tau; = L/R</span><span class="metric-val c-amber">${tauMs.toFixed(1)} ms</span></div>
+      <div class="metric-item"><span class="metric-label">i<sub>L</sub>(${st.tProbe} ms)</span><span class="metric-val c-green">${it.toFixed(2)} A</span></div>
+      <div class="metric-item"><span class="metric-label">v<sub>R</sub>(${st.tProbe} ms)</span><span class="metric-val c-cyan">${vr.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Initial Energy W<sub>0</sub></span><span class="metric-val c-rose">${w0.toFixed(2)} J</span></div>
+    `;
+  }
+}
 
-		const xProbe = pad.l + (tms / tMax) * pw;
-		const yV = H - pad.b - (vt / v0) * ph;
-		ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.5;
-		ctx.beginPath(); ctx.moveTo(xProbe, pad.t); ctx.lineTo(xProbe, H - pad.b); ctx.stroke();
-		ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(xProbe, yV, 6, 0, Math.PI * 2); ctx.fill();
+function generatePreset(initial = false) {
+  if (!initial) {
+    if (currentMod === 'A') {
+      state.A.v0 = [8, 10, 15, 18][Math.floor(Math.random()*4)];
+      state.A.r = [2, 4, 5, 10][Math.floor(Math.random()*4)];
+      state.A.c = [10, 20, 25, 40][Math.floor(Math.random()*4)];
+      state.A.tProbe = state.A.r * state.A.c; // set probe to 1*tau
+    } else if (currentMod === 'B') {
+      state.B.tau1 = [25, 40, 50][Math.floor(Math.random()*3)];
+      state.B.tau2 = [100, 140, 180][Math.floor(Math.random()*3)];
+      state.B.tProbe = state.B.tau1;
+    } else if (currentMod === 'C') {
+      state.C.i0 = [2, 4, 5, 6][Math.floor(Math.random()*4)];
+      state.C.r = [5, 10, 20, 25][Math.floor(Math.random()*4)];
+      state.C.l = [100, 200, 250, 400][Math.floor(Math.random()*4)];
+      state.C.tProbe = Math.round(state.C.l / state.C.r);
+    }
+    const cfg = moduleConfigs[currentMod];
+    cfg.sliders.forEach(s => {
+      const rng = document.getElementById(`rng_${s.key}`);
+      if (rng) {
+        rng.value = state[currentMod][s.key];
+        document.getElementById(`val_${s.key}`).innerHTML = s.fmt(state[currentMod][s.key]);
+      }
+    });
+    updateMetrics();
+    draw();
+  }
 
-		ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-		ctx.fillStyle = '#38bdf8'; ctx.fillText(`— Capacitor Voltage v(t) = ${vt.toFixed(2)} V`, pad.l + 18, pad.t + 18);
-		ctx.fillStyle = '#f59e0b'; ctx.fillText(`-- Energy Dissipated w_R(t) = ${pctDiss.toFixed(1)}%`, pad.l + 18, pad.t + 38);
-	}
+  const st = state[currentMod];
+  if (currentMod === 'A') {
+    const tau = st.r * st.c;
+    const vt = st.v0 * Math.exp(-st.tProbe / tau);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> R=${st.r}k&Omega;, C=${st.c}&mu;F &rarr; &tau; = <strong>${tau.toFixed(1)} ms</strong>. At t=${st.tProbe}ms, v<sub>C</sub>(t) = <strong>${vt.toFixed(2)} V</strong>.`;
+  } else if (currentMod === 'B') {
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> At t = &tau;<sub>1</sub> (${st.tau1}ms), fast response drops to <strong>36.8%</strong> (e<sup>&minus;1</sup>), while &tau;<sub>2</sub> is at <strong>${(100*Math.exp(-st.tau1/st.tau2)).toFixed(1)}%</strong>.`;
+  } else if (currentMod === 'C') {
+    const tau = st.l / st.r;
+    const it = st.i0 * Math.exp(-st.tProbe / tau);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> L=${st.l}mH, R=${st.r}&Omega; &rarr; &tau; = <strong>${tau.toFixed(1)} ms</strong>. At t=${st.tProbe}ms, i<sub>L</sub>(t) = <strong>${it.toFixed(2)} A</strong>.`;
+  }
+}
 
-	function drawModB() {
-		const v0 = parseFloat(document.getElementById('i_bv0').value);
-		const req = parseFloat(document.getElementById('i_breq').value);
-		const cap = parseFloat(document.getElementById('i_bc').value);
-		const t = parseFloat(document.getElementById('i_bt').value);
+document.getElementById('presetBtn').addEventListener('click', () => generatePreset(false));
 
-		document.getElementById('l_bv0').textContent = `${v0.toFixed(0)} V`;
-		document.getElementById('l_breq').textContent = `${req.toFixed(0)} Ω`;
-		document.getElementById('l_bc').textContent = `${cap.toFixed(2)} F`;
-		document.getElementById('l_bt').textContent = `${t.toFixed(2)} s`;
+function drawRCInset(ix, iy, iw, ih, st) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(ix, iy, iw, ih);
+  ctx.strokeRect(ix, iy, iw, ih);
 
-		const tau = req * cap;
-		const vt = v0 * Math.exp(-t / tau);
-		const i0 = v0 / req;
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Source-Free RC Circuit (t ≥ 0)', ix + 10, iy + 18);
 
-		document.getElementById('o_btau').textContent = `${tau.toFixed(3)} s`;
-		document.getElementById('o_b5tau').textContent = `${(5 * tau).toFixed(3)} s`;
-		document.getElementById('o_bvt').textContent = `${vt.toFixed(2)} V`;
-		document.getElementById('o_bi0').textContent = `${i0.toFixed(2)} A`;
-		document.getElementById('f_modB').textContent =
-			`τ = R_eq·C = ${req} × ${cap.toFixed(2)} = ${tau.toFixed(3)} s | v(${t.toFixed(2)} s) = ${vt.toFixed(2)} V`;
+  const xL = ix + 48, xR = ix + iw - 54, yT = iy + 36, yB = iy + ih - 22;
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xL, yT); ctx.lineTo(xR, yT);
+  ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
+  // Capacitor leads
+  const yMid = (yT + yB) / 2;
+  ctx.moveTo(xL, yT); ctx.lineTo(xL, yMid - 6);
+  ctx.moveTo(xL, yMid + 6); ctx.lineTo(xL, yB);
+  ctx.stroke();
 
-		const c = document.getElementById('cB');
-		const ctx = c.getContext('2d');
-		const W = c.width, H = c.height;
-		ctx.clearRect(0, 0, W, H);
-		const pad = drawAxes(ctx, W, H, 'Time t [s]', 'Capacitor Voltage v(t) [V]');
-		const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-		const tMax = Math.max(5.5 * tau, t * 1.15, 0.5);
+  // Capacitor plates
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(xL - 13, yMid - 6); ctx.lineTo(xL + 13, yMid - 6);
+  ctx.moveTo(xL - 13, yMid + 6); ctx.lineTo(xL + 13, yMid + 6);
+  ctx.stroke();
 
-		for (let k = 1; k <= 5; k++) {
-			const xk = pad.l + ((k * tau) / tMax) * pw;
-			if (xk <= W - pad.r) {
-				ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.2;
-				ctx.beginPath(); ctx.moveTo(xk, pad.t); ctx.lineTo(xk, H - pad.b); ctx.stroke();
-				ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-				ctx.fillText(`${k}τ`, xk, pad.t + 14);
-			}
-		}
+  // Resistor zigzag on right leg
+  ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xR, yT); ctx.lineTo(xR, yMid - 18);
+  for (let i = 0; i < 6; i++) {
+    const py = yMid - 18 + (i + 0.5) * 6;
+    ctx.lineTo(xR + (i % 2 === 0 ? 6 : -6), py);
+  }
+  ctx.lineTo(xR, yMid + 18); ctx.lineTo(xR, yB);
+  ctx.stroke();
 
-		ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3; ctx.beginPath();
-		for (let px = 0; px <= pw; px += 2) {
-			const ts = (px / pw) * tMax;
-			const y = H - pad.b - Math.exp(-ts / tau) * ph;
-			px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
-		}
-		ctx.stroke();
+  // Polarity & Labels
+  ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(`+ V₀=${st.v0}V`, xL - 16, yMid - 8);
+  ctx.fillText(`− C=${st.c}μF`, xL - 16, yMid + 14);
+  ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
+  ctx.fillText(`R=${st.r}kΩ`, xR + 10, yMid + 4);
+  ctx.fillStyle = '#fbbf24'; ctx.textAlign = 'center';
+  ctx.fillText('i(t) →', (xL + xR) / 2, yT - 5);
+  ctx.restore();
+}
 
-		const xProbe = pad.l + (t / tMax) * pw;
-		const yProbe = H - pad.b - (vt / v0) * ph;
-		ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(xProbe, yProbe, 6, 0, Math.PI * 2); ctx.fill();
-		ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-		ctx.fillText(`Probe: (${t.toFixed(2)} s, ${vt.toFixed(2)} V)`, Math.min(xProbe + 10, W - 185), Math.max(yProbe - 10, pad.t + 25));
-	}
+function drawRLInset(ix, iy, iw, ih, st) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(ix, iy, iw, ih);
+  ctx.strokeRect(ix, iy, iw, ih);
 
-	function drawModC() {
-		const i0 = parseFloat(document.getElementById('i_ci0').value);
-		const L = parseFloat(document.getElementById('i_cl').value);
-		const rth = parseFloat(document.getElementById('i_crth').value);
-		const t = parseFloat(document.getElementById('i_ct').value);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Source-Free RL Circuit (t ≥ 0)', ix + 10, iy + 18);
 
-		document.getElementById('l_ci0').textContent = `${i0.toFixed(1)} A`;
-		document.getElementById('l_cl').textContent = `${L.toFixed(1)} H`;
-		document.getElementById('l_crth').textContent = `${rth.toFixed(1)} Ω`;
-		document.getElementById('l_ct').textContent = `${t.toFixed(2)} s`;
+  const xL = ix + 52, xR = ix + iw - 54, yT = iy + 36, yB = iy + ih - 22;
+  const yMid = (yT + yB) / 2;
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xL, yT); ctx.lineTo(xR, yT);
+  ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
+  ctx.moveTo(xL, yT); ctx.lineTo(xL, yMid - 18);
+  ctx.moveTo(xL, yMid + 18); ctx.lineTo(xL, yB);
+  ctx.stroke();
 
-		const tau = L / rth;
-		const it = i0 * Math.exp(-t / tau);
-		const vl = -rth * it;
-		const w0 = 0.5 * L * i0 * i0;
+  // Inductor coils on left leg
+  ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+  for (let k = 0; k < 4; k++) {
+    ctx.beginPath();
+    ctx.arc(xL, yMid - 13.5 + k * 9, 4.5, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+  }
 
-		document.getElementById('o_ctau').textContent = `${tau.toFixed(3)} s`;
-		document.getElementById('o_cit').textContent = `${it.toFixed(3)} A`;
-		document.getElementById('o_cvl').textContent = `${vl.toFixed(2)} V`;
-		document.getElementById('o_cwl').textContent = `${w0.toFixed(2)} J`;
-		document.getElementById('f_modC').textContent =
-			`τ = L / R_Th = ${L.toFixed(1)} / ${rth.toFixed(1)} = ${tau.toFixed(3)} s | i(${t.toFixed(2)} s) = ${it.toFixed(3)} A`;
+  // Resistor zigzag on right leg
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xR, yT); ctx.lineTo(xR, yMid - 18);
+  for (let i = 0; i < 6; i++) {
+    const py = yMid - 18 + (i + 0.5) * 6;
+    ctx.lineTo(xR + (i % 2 === 0 ? 6 : -6), py);
+  }
+  ctx.lineTo(xR, yMid + 18); ctx.lineTo(xR, yB);
+  ctx.stroke();
 
-		const c = document.getElementById('cC');
-		const ctx = c.getContext('2d');
-		const W = c.width, H = c.height;
-		ctx.clearRect(0, 0, W, H);
-		const pad = drawAxes(ctx, W, H, 'Time t [s]', 'Inductor Current i(t) [A]');
-		const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-		const tMax = Math.max(5.5 * tau, t * 1.15, 0.3);
+  ctx.fillStyle = '#34d399'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(`L=${st.l}mH`, xL - 8, yMid - 4);
+  ctx.fillText(`↓ I₀=${st.i0}A`, xL - 8, yMid + 13);
+  ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'left';
+  ctx.fillText(`R=${st.r}Ω`, xR + 10, yMid + 4);
+  ctx.restore();
+}
 
-		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath();
-		for (let px = 0; px <= pw; px += 2) {
-			const ts = (px / pw) * tMax;
-			const y = H - pad.b - Math.exp(-ts / tau) * ph;
-			px === 0 ? ctx.moveTo(pad.l + px, y) : ctx.lineTo(pad.l + px, y);
-		}
-		ctx.stroke();
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, w, h);
 
-		const xProbe = pad.l + (t / tMax) * pw;
-		const yProbe = H - pad.b - (it / i0) * ph;
-		ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(xProbe, yProbe, 6, 0, Math.PI * 2); ctx.fill();
-		ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-		ctx.fillText(`i(${t.toFixed(2)} s) = ${it.toFixed(3)} A | v_L = ${vl.toFixed(2)} V`, Math.min(xProbe + 10, W - 220), Math.max(yProbe - 10, pad.t + 25));
-	}
+  const gx = 68, gy = 26, gw = w - 96, gh = h - 76;
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(gx, gy, gw, gh);
 
-	drawModA();
+  // Horizontal grid lines
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+  for (let g = 1; g < 4; g++) {
+    const yy = gy + (g / 4) * gh;
+    ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
+  }
+
+  if (currentMod === 'A') {
+    const st = state.A;
+    const maxT = 500;
+    const tau = st.r * st.c;
+    const maxV = 20;
+
+    // Solid vC(t)
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const v = st.v0 * Math.exp(-t / tau);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - (v / maxV) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Dashed iR(t) normalized to same 20 mA full scale
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const curMa = (st.v0 / st.r) * Math.exp(-t / tau);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - (Math.min(maxV, curMa) / maxV) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.restore();
+
+    // Probe line
+    const xProbe = gx + (st.tProbe / maxT) * gw;
+    const vProbe = st.v0 * Math.exp(-st.tProbe / tau);
+    const yProbe = gy + gh - (vProbe / maxV) * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xProbe, gy); ctx.lineTo(xProbe, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(xProbe, yProbe, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Large accessible labels
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Time t (ms)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Voltage vC (V) / Current iR (mA)', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 100, 200, 300, 400, 500].forEach(t => ctx.fillText(`${t}`, gx + (t / maxT) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [0, 5, 10, 15, 20].forEach(v => ctx.fillText(`${v}`, gx - 8, gy + gh - (v / maxV) * gh + 5));
+
+    // Inset schematic in upper-right
+    drawRCInset(gx + gw - 255, gy + 12, 242, 118, st);
+  } else if (currentMod === 'B') {
+    const st = state.B;
+    const maxT = 500;
+
+    // 36.8% (1 tau) dotted reference
+    const y1Tau = gy + gh - 0.3679 * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, y1Tau); ctx.lineTo(gx + gw, y1Tau); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fb7185'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('36.8% (1τ)', gx + 8, y1Tau - 6);
+
+    // Solid fast tau1
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const pct = Math.exp(-t / st.tau1);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - pct * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Dashed slow tau2
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const pct = Math.exp(-t / st.tau2);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - pct * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.restore();
+
+    // Probe vertical cursor
+    const xProbe = gx + (st.tProbe / maxT) * gw;
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xProbe, gy); ctx.lineTo(xProbe, gy + gh); ctx.stroke(); ctx.restore();
+
+    // Milestone table card inside upper-right
+    const bx = gx + gw - 220, by = gy + 14;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)'; ctx.strokeStyle = '#475569';
+    ctx.fillRect(bx, by, 206, 126); ctx.strokeRect(bx, by, 206, 126);
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('Universal Decay Benchmarks', bx + 10, by + 20);
+    ctx.font = '13px sans-serif'; ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('• t = 1τ  →  36.8% remaining', bx + 10, by + 42);
+    ctx.fillText('• t = 2τ  →  13.5% remaining', bx + 10, by + 62);
+    ctx.fillText('• t = 3τ  →   5.0% remaining', bx + 10, by + 82);
+    ctx.fillText('• t = 4τ  →   1.8% remaining', bx + 10, by + 102);
+    ctx.fillStyle = '#34d399';
+    ctx.fillText('• t = 5τ  →   0.7% (Settled)', bx + 10, by + 120);
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Time t (ms)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Normalized Response x(t) / X₀ (%)', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 100, 200, 300, 400, 500].forEach(t => ctx.fillText(`${t}`, gx + (t / maxT) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [0, 25, 50, 75, 100].forEach(p => ctx.fillText(`${p}%`, gx - 8, gy + gh - (p / 100) * gh + 5));
+  } else if (currentMod === 'C') {
+    const st = state.C;
+    const maxT = 120;
+    const tau = st.l / st.r;
+    const maxI = 8.0;
+
+    // Solid iL(t)
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const cur = st.i0 * Math.exp(-t / tau);
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - (cur / maxI) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Dashed vR(t) scaled by /10 so 80V maps to top of chart
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * maxT;
+      const vrScaled = (st.i0 * st.r * Math.exp(-t / tau)) / 10;
+      const px = gx + (t / maxT) * gw;
+      const py = gy + gh - (Math.min(maxI, vrScaled) / maxI) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.restore();
+
+    const xProbe = gx + (st.tProbe / maxT) * gw;
+    const iProbe = st.i0 * Math.exp(-st.tProbe / tau);
+    const yProbe = gy + gh - (iProbe / maxI) * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xProbe, gy); ctx.lineTo(xProbe, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(xProbe, yProbe, 6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Time t (ms)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Current iL (A) / Scaled vR (×10 V)', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 20, 40, 60, 80, 100, 120].forEach(t => ctx.fillText(`${t}`, gx + (t / maxT) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [0, 2, 4, 6, 8].forEach(v => ctx.fillText(`${v}A`, gx - 8, gy + gh - (v / maxI) * gh + 5));
+
+    // Inset RL circuit schematic
+    drawRLInset(gx + gw - 255, gy + 12, 242, 118, st);
+  }
+}
+
+function tick() {
+  if (!isLive) return;
+  const maxT = currentMod === 'C' ? 120 : 500;
+  const step = currentMod === 'C' ? 0.6 : 2.5;
+  state[currentMod].tProbe = (state[currentMod].tProbe + step) % maxT;
+  const rng = document.getElementById('rng_tProbe');
+  if (rng) {
+    rng.value = state[currentMod].tProbe;
+    const cfg = moduleConfigs[currentMod].sliders.find(s => s.key === 'tProbe');
+    document.getElementById('val_tProbe').innerHTML = cfg.fmt(state[currentMod].tProbe);
+  }
+  updateMetrics();
+  draw();
+  animId = requestAnimationFrame(tick);
+}
+
+liveBtn.addEventListener('click', () => {
+  isLive = !isLive;
+  liveBtn.textContent = isLive ? '⏸ Pause' : '▶ Live Sim';
+  liveBtn.classList.toggle('paused', isLive);
+  if (isLive) tick();
+  else cancelAnimationFrame(animId);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMod = btn.dataset.mod;
+    buildUI();
+  });
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+buildUI();
 </script>
 </body>
 </html>
