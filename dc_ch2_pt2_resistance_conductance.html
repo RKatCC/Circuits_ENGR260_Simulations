@@ -249,6 +249,7 @@
 let activeTab = 0;
 let liveRunning = false;
 let livePhase = 0;
+let dischargeFrac = 0;
 let animId = null;
 
 const BAND_COLORS = {
@@ -259,6 +260,7 @@ const BAND_COLORS = {
 
 function setTab(idx) {
   activeTab = idx;
+  dischargeFrac = 0;
   document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
   [0,1,2].forEach(i => document.getElementById('side' + i).classList.toggle('hidden', i !== idx));
   draw();
@@ -269,16 +271,22 @@ function toggleLive() {
   const btn = document.getElementById('liveBtn');
   btn.textContent = liveRunning ? '⏸ Pause' : '▶ Live Sim';
   btn.classList.toggle('running', liveRunning);
-  if (liveRunning) stepLive();
-  else cancelAnimationFrame(animId);
+  if (liveRunning) {
+    dischargeFrac = 0;
+    stepLive();
+  } else {
+    cancelAnimationFrame(animId);
+    draw();
+  }
 }
 
 function stepLive() {
   if (!liveRunning) return;
-  livePhase += 0.03;
+  livePhase += 0.012; // Smooth, calm sweep speed
   if (activeTab === 0) {
-    const L = Math.round(105 + 95 * Math.sin(livePhase));
-    document.getElementById('lenSlider').value = L;
+    // Sweep applied voltage smoothly along a fixed resistor curve (no axis jitter)
+    const Vs = Math.round(13 + 11 * Math.sin(livePhase));
+    document.getElementById('vsSlider').value = Vs;
   } else if (activeTab === 1) {
     const nom = (parseInt(b1.value)*10 + parseInt(b2.value)) * parseFloat(b3.value);
     const tol = parseFloat(b4.value);
@@ -289,8 +297,8 @@ function stepLive() {
     rmeasSlider.step = Math.max(0.01, (maxS - minS)/200);
     rmeasSlider.value = ((minS + maxS)/2 + ((maxS - minS)/2)*Math.sin(livePhase)).toFixed(2);
   } else if (activeTab === 2) {
-    const il = Math.round(31 + 29 * Math.sin(livePhase));
-    document.getElementById('iloadSlider').value = il;
+    // Advance discharge clock smoothly from 0 -> 100% of ideal runtime while keeping curves completely stationary
+    dischargeFrac = (dischargeFrac + 0.0035) % 1.0;
   }
   draw();
   animId = requestAnimationFrame(stepLive);
@@ -381,9 +389,8 @@ function drawModuleA(ctx, w, h) {
   ctx.restore();
 
   const maxV = 24;
-  const maxI = Math.max(5, Math.ceil((24 / R) * 1.2));
+  const maxI = Math.max(5, Math.ceil((24 / R) * 1.25));
 
-  // Grid & ticks
   ctx.font = '12px monospace';
   ctx.fillStyle = '#94a3b8';
   for (let i = 0; i <= 4; i++) {
@@ -428,7 +435,6 @@ function drawModuleA(ctx, w, h) {
   ctx.font = 'bold 13px system-ui';
   ctx.fillText(`(${Vs}V, ${I.toFixed(2)}A)`, Math.min(gx + gw - 95, opX + 10), Math.max(gy + 20, opY - 8));
 
-  // Legend
   ctx.fillStyle = '#38bdf8';
   ctx.fillText('— Active Wire (Solid)', gx + 14, gy + 22);
   ctx.fillStyle = '#10b981';
@@ -462,7 +468,6 @@ function drawModuleB(ctx, w, h) {
     <div>Status: <span class="${inSpec ? 'badge-g' : 'badge-r'}">${inSpec ? 'PASS — Within Tolerance' : 'FAIL — Out of Spec'}</span></div>
   `;
 
-  // Draw Resistor Body
   const cx = w / 2, cy = h * 0.30;
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 6;
@@ -491,7 +496,6 @@ function drawModuleB(ctx, w, h) {
   ctx.textAlign = 'center';
   ctx.fillText(`Decoded Resistor: ${nom.toFixed(2)} \u03A9 \u00B1${(tol*100).toFixed(0)}%`, cx, cy - 56);
 
-  // Tolerance Number Line Bar
   const bx = 80, by = h * 0.68, bw = w - 160;
   const spanMin = nom * 0.85, spanMax = nom * 1.15;
   const toX = val => bx + ((val - spanMin) / (spanMax - spanMin)) * bw;
@@ -503,7 +507,6 @@ function drawModuleB(ctx, w, h) {
   ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
   ctx.fillRect(xMin, by - 14, xMax - xMin, 28);
 
-  // Dashed Bound Markers
   ctx.save();
   ctx.strokeStyle = '#f59e0b';
   ctx.lineWidth = 2.5;
@@ -513,7 +516,6 @@ function drawModuleB(ctx, w, h) {
   });
   ctx.restore();
 
-  // Measured Needle
   const xMeas = Math.max(bx, Math.min(bx + bw, toX(rMeas)));
   ctx.strokeStyle = inSpec ? '#38bdf8' : '#fb7185';
   ctx.lineWidth = 4;
@@ -537,15 +539,20 @@ function drawModuleC(ctx, w, h) {
   document.getElementById('iloadVal').textContent = Iload + ' A';
   document.getElementById('peukVal').textContent = k.toFixed(2);
 
-  const H = 20; // standard 20-hour rating
+  const H = 20;
   const tIdeal = C20 / Iload;
   const tPeukert = H * Math.pow(C20 / (Iload * H), k);
   const effCap = Iload * tPeukert;
+
+  const tNow = liveRunning ? dischargeFrac * tIdeal : 0;
+  const socIdeal = Math.max(0, 100 * (1 - tNow / tIdeal));
+  const socPeuk = Math.max(0, 100 * (1 - tNow / tPeukert));
 
   document.getElementById('readout2').innerHTML = `
     <div>Ideal Linear Runtime (<span class="badge-c">Solid Cyan</span>): <span class="badge-c">${tIdeal.toFixed(2)} hrs</span></div>
     <div>Peukert Runtime (<span class="badge-a">Dashed Amber</span>): <span class="badge-a">${tPeukert.toFixed(2)} hrs</span></div>
     <div>Effective Usable Capacity: <span class="badge-g">${effCap.toFixed(1)} Ah (${((effCap/C20)*100).toFixed(0)}%)</span></div>
+    ${liveRunning ? `<div style="margin-top:6px;border-top:1px solid #334155;padding-top:6px;">Elapsed Time: <strong>${tNow.toFixed(2)} h</strong> | SoC: <span class="badge-c">${socIdeal.toFixed(0)}%</span> vs <span class="badge-a">${socPeuk.toFixed(0)}%</span></div>` : ''}
   `;
 
   const gx = 75, gy = 55, gw = w - 115, gh = h - 115;
@@ -564,7 +571,7 @@ function drawModuleC(ctx, w, h) {
   ctx.fillText('State of Charge (%)', 0, 0);
   ctx.restore();
 
-  const maxT = Math.max(5, Math.ceil(tIdeal * 1.15));
+  const maxT = Math.max(5, Math.ceil(tIdeal * 1.12));
   ctx.font = '12px monospace';
   ctx.fillStyle = '#94a3b8';
   for (let i = 0; i <= 5; i++) {
@@ -604,6 +611,24 @@ function drawModuleC(ctx, w, h) {
   const yCut = gy + gh * 0.8;
   ctx.beginPath(); ctx.moveTo(gx, yCut); ctx.lineTo(gx + gw, yCut); ctx.stroke();
   ctx.restore();
+
+  // Live Elapsed-Time Tracking Cursor
+  if (liveRunning) {
+    const curX = gx + (tNow / maxT) * gw;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(curX, gy); ctx.lineTo(curX, gy + gh); ctx.stroke();
+    ctx.restore();
+
+    const yId = gy + gh * (1 - socIdeal / 100);
+    const yPk = gy + gh * (1 - socPeuk / 100);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(curX, yId, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(curX, yPk, 6, 0, Math.PI * 2); ctx.fill();
+  }
 
   ctx.font = 'bold 13px system-ui';
   ctx.fillStyle = '#38bdf8';
