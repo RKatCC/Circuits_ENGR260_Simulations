@@ -482,3 +482,90 @@ function drawModuleB(ctx, w, h) {
   ctx.fillStyle = '#10b981';
   ctx.fillText('+', xR - 18, yT + 26);
   ctx.fillText('−', xR - 18, yMid + 4);
+  ctx.fillText(`R2 = ${R2}\u03A9`, xR + 14, (yT + yMid)/2 + 12);
+
+  // Right Lower Source V2 (+ on top, - on bottom)
+  ctx.strokeStyle = '#fb7185';
+  ctx.beginPath(); ctx.arc(xR, yMid + 45, 20, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fb7185';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('+', xR - 5, yMid + 41);
+  ctx.fillText('−', xR - 5, yMid + 60);
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`V2 = ${V2}V`, xR + 26, yMid + 50);
+
+  // Bottom Half: KVL Voltage Bar Comparison (Clearly labeled V_R1 and V_R2)
+  const bx = 80, by = h * 0.62, bw = w - 140, bh = h * 0.28;
+  ctx.strokeStyle = '#475569';
+  ctx.strokeRect(bx, by, bw, bh);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('KVL Voltage Distribution (Source V1 vs. Drops V_R1, V_R2 & Source V2)', bx, by - 10);
+
+  const items = [
+    { label: `Source V1 (${V1}V)`, val: V1, color: '#38bdf8' },
+    { label: `Drop V_R1 (${VR1.toFixed(1)}V)`, val: VR1, color: '#f59e0b' },
+    { label: `Drop V_R2 (${VR2.toFixed(1)}V)`, val: VR2, color: '#10b981' },
+    { label: `Source V2 (${V2}V)`, val: V2, color: '#fb7185' }
+  ];
+  const barW = bw / 6;
+  items.forEach((it, idx) => {
+    const xPos = bx + (idx + 0.65) * (bw / 4);
+    const barH = (it.val / 36) * (bh - 35);
+    ctx.fillStyle = it.color;
+    ctx.fillRect(xPos, by + bh - 24 - barH, barW, barH);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText(it.label, xPos - 12, by + bh - 7);
+  });
+}
+
+function drawModuleC(ctx, w, h) {
+  const Vin = parseFloat(document.getElementById('vinCSlider').value);
+  const Rpot = parseFloat(document.getElementById('rpotCSlider').value);
+  const alpha = parseFloat(document.getElementById('alphaCSlider').value) / 100;
+
+  document.getElementById('vinCVal').textContent = Vin + ' V';
+  document.getElementById('rpotCVal').textContent = Rpot + ' k\u03A9';
+  document.getElementById('alphaCVal').textContent = Math.round(alpha * 100) + '%';
+
+  const Rbot = Rpot * alpha;
+  const Rtop = Rpot * (1 - alpha);
+  const Vout = Vin * alpha;
+
+  document.getElementById('readout2').innerHTML = `
+    <div>Upper Segment (<i>R</i><sub>top</sub>): <span class="badge-a">${Rtop.toFixed(2)} k&Omega;</span></div>
+    <div>Lower Segment (<i>R</i><sub>bot</sub>): <span class="badge-g">${Rbot.toFixed(2)} k&Omega;</span></div>
+    <div>Wiper Output Voltage (<i>V</i><sub>out</sub>): <span class="badge-c">${Vout.toFixed(2)} V</span></div>
+  `;
+
+  const cx = w / 2, yT = h * 0.22, yB = h * 0.78;
+  drawResistor(ctx, cx, yT, cx, yB, '#f59e0b');
+
+  // Top & Bottom Terminals
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`+Vin = ${Vin} V`, cx - 35, yT - 14);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('GND (0 V)', cx - 32, yB + 22);
+
+  // Moving Wiper Arrow
+  const wy = yB - alpha * (yB - yT);
+  ctx.strokeStyle = '#10b981';
+  ctx.fillStyle = '#10b981';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx + 18, wy); ctx.lineTo(cx + 120, wy);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx + 16, wy); ctx.lineTo(cx + 28, wy - 7); ctx.lineTo(cx + 28, wy + 7);
+  ctx.fill();
+  ctx.font = 'bold 15px system-ui';
+  ctx.fillText(`Vout = ${Vout.toFixed(2)} V (\u03B1 = ${Math.round(alpha*100)}%)`, cx + 130, wy + 5);
+}
+
+window.addEventListener('resize', draw);
+window.addEventListener('load', draw);
+</script>
+</body>
+</html>
