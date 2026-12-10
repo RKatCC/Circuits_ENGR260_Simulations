@@ -350,7 +350,7 @@ function updateMetrics() {
     const rawVout = av * st.vin;
     const sat = Math.abs(rawVout) > st.vcc;
     const vout = Math.max(-st.vcc, Math.min(st.vcc, rawVout));
-    const iin = st.vin / st.rin; // mA
+    const iin = st.vin / st.rin;
     metricsEl.innerHTML = `
       <div class="metric-item"><span class="metric-label">Closed-Loop A<sub>v</sub></span><span class="metric-val c-cyan">${av.toFixed(2)} V/V</span></div>
       <div class="metric-item"><span class="metric-label">Output V<sub>out</sub></span><span class="metric-val ${sat?'c-rose':'c-green'}">${vout.toFixed(2)} V ${sat?'(SAT)':''}</span></div>
@@ -445,12 +445,13 @@ function drawResistor(x1, y1, x2, y2, label, labelPos = 'top') {
   const len = Math.hypot(dx, dy);
   const ux = dx / len, uy = dy / len;
   const nx = -uy, ny = ux;
-  const lead = (len - 42) / 2;
+  const zLen = Math.min(36, len * 0.62);
+  const lead = (len - zLen) / 2;
   ctx.beginPath();
   ctx.moveTo(x1, y1);
   ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
   const zigs = 6;
-  const step = 42 / zigs;
+  const step = zLen / zigs;
   for (let i = 0; i < zigs; i++) {
     const px = x1 + ux * (lead + (i + 0.5) * step);
     const py = y1 + uy * (lead + (i + 0.5) * step);
@@ -537,7 +538,6 @@ function draw() {
   ctx.clearRect(0, 0, w, h);
 
   const splitX = Math.min(315, w * 0.44);
-  // Left Schematic Zone
   ctx.fillStyle = '#cbd5e1';
   ctx.font = 'bold 13px sans-serif';
   ctx.textAlign = 'left';
@@ -554,7 +554,6 @@ function draw() {
   const gh = h - 72;
 
   if (currentMod === 'A') {
-    // Block diagram of negative feedback loop
     const bx = 35, by = h / 2 - 30;
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(bx + 35, by, 14, 0, Math.PI * 2); ctx.stroke();
@@ -563,19 +562,16 @@ function draw() {
     ctx.fillStyle = '#34d399'; ctx.fillText('+', bx + 15, by - 6);
     ctx.fillStyle = '#fb7185'; ctx.fillText('−', bx + 35, by + 26);
 
-    // Forward block Aol
     ctx.strokeStyle = '#38bdf8'; ctx.fillStyle = '#1e293b';
     ctx.fillRect(bx + 85, by - 22, 74, 44); ctx.strokeRect(bx + 85, by - 22, 74, 44);
     ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
     ctx.fillText('Aol', bx + 122, by + 5);
 
-    // Feedback block beta
     ctx.strokeStyle = '#fbbf24'; ctx.fillStyle = '#1e293b';
     ctx.fillRect(bx + 85, by + 58, 74, 40); ctx.strokeRect(bx + 85, by + 58, 74, 40);
     ctx.fillStyle = '#fbbf24';
     ctx.fillText(`β = ${state.A.beta.toFixed(2)}`, bx + 122, by + 83);
 
-    // Wires
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(bx - 12, by); ctx.lineTo(bx + 21, by);
@@ -590,12 +586,10 @@ function draw() {
     ctx.fillText('verr', bx + 67, by - 8);
     ctx.fillText('Vout', bx + 205, by - 12);
 
-    // Graph: Closed-loop gain A vs log10(Aol)
     drawAxes(gx, gy, gw, gh, 'Open-Loop Gain log10(Aol)', 'Closed-Loop Gain A');
     const ideal = 1 / state.A.beta;
     const maxY = Math.max(ideal * 1.25, 12);
 
-    // Dashed ideal line 1/beta
     const yIdeal = gy + gh - (ideal / maxY) * gh;
     ctx.save();
     ctx.setLineDash([7, 5]);
@@ -604,7 +598,6 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(gx, yIdeal); ctx.lineTo(gx + gw, yIdeal); ctx.stroke();
     ctx.restore();
 
-    // Solid Acl curve
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
     ctx.beginPath();
     for (let i = 0; i <= 100; i++) {
@@ -617,7 +610,6 @@ function draw() {
     }
     ctx.stroke();
 
-    // Operating point dot
     const curX = gx + ((state.A.AolLog - 1) / 5) * gw;
     const curAol = Math.pow(10, state.A.AolLog);
     const curAcl = curAol / (1 + state.A.beta * curAol);
@@ -625,7 +617,6 @@ function draw() {
     ctx.fillStyle = '#fbbf24';
     ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
 
-    // Axis ticks
     ctx.fillStyle = '#cbd5e1'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
     [1, 2, 3, 4, 5, 6].forEach(v => {
       const tx = gx + ((v - 1) / 5) * gw;
@@ -637,47 +628,49 @@ function draw() {
     ctx.fillText('0', gx - 6, gy + gh);
   } else if (currentMod === 'B' || currentMod === 'C') {
     const st = state[currentMod];
-    const cx = 175, cy = h / 2 + 15;
+    const cx = 188, cy = h / 2 + 15;
     drawOpAmp(cx, cy, true, st.vcc);
 
-    // Input resistor Rin
-    drawResistor(42, cy - 17, cx - 32, cy - 17, `Rin=${st.rin}k`, 'top');
-    // Feedback resistor Rf
+    // Input terminal dot + resistor Rin (label below to prevent overlap)
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(46, cy - 17, 4, 0, Math.PI * 2); ctx.fill();
+    drawResistor(46, cy - 17, cx - 44, cy - 17, `Rin=${st.rin}k`, 'bottom');
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 44, cy - 17); ctx.lineTo(cx - 32, cy - 17); ctx.stroke();
+
+    // Feedback resistor Rf
     ctx.beginPath();
-    ctx.moveTo(cx - 42, cy - 17); ctx.lineTo(cx - 42, cy - 78);
-    ctx.moveTo(cx + 34, cy); ctx.lineTo(cx + 52, cy); ctx.lineTo(cx + 52, cy - 78);
+    ctx.moveTo(cx - 44, cy - 17); ctx.lineTo(cx - 44, cy - 82);
+    ctx.moveTo(cx + 34, cy); ctx.lineTo(cx + 52, cy); ctx.lineTo(cx + 52, cy - 82);
     ctx.moveTo(cx + 52, cy); ctx.lineTo(cx + 76, cy);
     ctx.stroke();
-    drawResistor(cx - 42, cy - 78, cx + 52, cy - 78, `Rf=${st.rf}k`, 'top');
+    drawResistor(cx - 44, cy - 82, cx + 52, cy - 82, `Rf=${st.rf}k`, 'top');
 
     // Non-inverting to GND
     ctx.beginPath();
-    ctx.moveTo(cx - 32, cy + 17); ctx.lineTo(cx - 48, cy + 17); ctx.lineTo(cx - 48, cy + 45);
+    ctx.moveTo(cx - 32, cy + 17); ctx.lineTo(cx - 48, cy + 17); ctx.lineTo(cx - 48, cy + 52);
     ctx.stroke();
-    drawGround(cx - 48, cy + 45);
+    drawGround(cx - 48, cy + 52);
 
-    // Labels
+    // Clean, non-overlapping labels
     ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(currentMod === 'B' ? `Vin=${st.vin}V` : `Vin=${st.vp}Vpk`, 12, cy + 4);
+    ctx.fillText(currentMod === 'B' ? `Vin=${st.vin}V` : `Vin=${st.vp}Vpk`, 12, cy - 32);
     ctx.fillStyle = '#34d399';
-    ctx.fillText('Vout', cx + 58, cy - 10);
-    ctx.fillStyle = '#fbbf24'; ctx.font = '12px sans-serif';
-    ctx.fillText('v− ≈ 0V', cx - 72, cy - 28);
+    ctx.fillText('Vout', cx + 56, cy - 10);
+    ctx.fillStyle = '#fbbf24'; ctx.font = '12px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('v−≈0V', cx - 50, cy - 30);
 
     if (currentMod === 'B') {
       drawAxes(gx, gy, gw, gh, 'Input Voltage Vin (V)', 'Output Voltage Vout (V)');
       const maxX = 5, maxY = 20;
       const midX = gx + gw / 2, midY = gy + gh / 2;
 
-      // Zero axes
       ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY);
       ctx.moveTo(midX, gy); ctx.lineTo(midX, gy + gh);
       ctx.stroke();
 
-      // +/- Vcc dashed rails
       const yPosRail = midY - (st.vcc / maxY) * (gh / 2);
       const yNegRail = midY + (st.vcc / maxY) * (gh / 2);
       ctx.save();
@@ -689,7 +682,6 @@ function draw() {
       ctx.stroke();
       ctx.restore();
 
-      // Transfer characteristic
       const av = -st.rf / st.rin;
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
       ctx.beginPath();
@@ -702,7 +694,6 @@ function draw() {
       }
       ctx.stroke();
 
-      // Operating dot
       const opVout = Math.max(-st.vcc, Math.min(st.vcc, av * st.vin));
       const dotX = midX + (st.vin / maxX) * (gw / 2);
       const dotY = midY - (opVout / maxY) * (gh / 2);
@@ -718,14 +709,12 @@ function draw() {
       ctx.fillText('0V', gx - 6, midY + 4);
       ctx.fillText('-20V', gx - 6, gy + gh);
     } else {
-      // Module C: AC Scope
       drawAxes(gx, gy, gw, gh, 'Time (2 Cycles)', 'Voltage (V)');
       const maxY = 18;
       const midY = gy + gh / 2;
       ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
 
-      // +/- Vcc dotted rails
       const yPosRail = midY - (st.vcc / maxY) * (gh / 2);
       const yNegRail = midY + (st.vcc / maxY) * (gh / 2);
       ctx.save();
@@ -737,7 +726,6 @@ function draw() {
       ctx.stroke();
       ctx.restore();
 
-      // Vin dashed
       ctx.save();
       ctx.setLineDash([7, 4]);
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
@@ -752,7 +740,6 @@ function draw() {
       ctx.stroke();
       ctx.restore();
 
-      // Vout solid (inverted + clipped)
       const av = -st.rf / st.rin;
       ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
       ctx.beginPath();
@@ -773,14 +760,14 @@ function draw() {
     }
   } else if (currentMod === 'D') {
     const st = state.D;
-    const cx = 175, cy = h / 2 - 5;
+    const cx = 190, cy = h / 2 - 5;
     drawOpAmp(cx, cy, false, st.vcc);
 
-    // Vin into + terminal (top)
+    // Vin into + terminal (shifted right so negative values never clip)
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(65, cy - 17); ctx.lineTo(cx - 32, cy - 17); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(92, cy - 17); ctx.lineTo(cx - 32, cy - 17); ctx.stroke();
     ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText(`Vin=${st.vin}V`, 60, cy - 13);
+    ctx.fillText(`Vin=${st.vin}V`, 88, cy - 13);
 
     // Feedback divider on - terminal (bottom)
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
@@ -796,9 +783,8 @@ function draw() {
     ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
     ctx.fillText('Vout', cx + 58, cy - 10);
     ctx.fillStyle = '#fbbf24'; ctx.font = '12px sans-serif';
-    ctx.fillText('vf = β·Vout', cx - 108, cy + 36);
+    ctx.fillText('vf = β·Vout', cx - 115, cy + 36);
 
-    // Transfer Graph
     drawAxes(gx, gy, gw, gh, 'Input Voltage Vin (V)', 'Voltage (V)');
     const maxX = 4, maxY = 18;
     const midX = gx + gw / 2, midY = gy + gh / 2;
@@ -811,7 +797,6 @@ function draw() {
     const av = 1 + st.rf / st.ri;
     const beta = st.ri / (st.ri + st.rf);
 
-    // Solid Vout
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
     ctx.beginPath();
     for (let i = 0; i <= 100; i++) {
@@ -823,7 +808,6 @@ function draw() {
     }
     ctx.stroke();
 
-    // Dashed Vf
     ctx.save();
     ctx.setLineDash([6, 4]);
     ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
