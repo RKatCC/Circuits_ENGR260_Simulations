@@ -1,270 +1,602 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — Ch 7 (Pt 1): Nodal Analysis &amp; Matrix Solver Simulator</title>
-  <style>
-    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
-    h1 { font-size: 1.30rem; margin: 0; color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 11px; }
-    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
-    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
-    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: #0369a1; }
-    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
-    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
-    .readout-row:last-child { border-bottom: none; }
-    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
-    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
-    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
-    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #e2e8f0; overflow-x: auto; margin: 0; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 260 — Nodal Analysis &amp; Conductance Matrix</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title-group h1 { font-size: 16px; font-weight: 700; color: #fff; }
+  .title-group p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; align-items: center; }
+  .tab-btn {
+    background: #0f172a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 6px;
+  }
+  .live-btn.running { background: #e11d48; }
+  .main {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .control-group {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .control-row { margin-bottom: 8px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .sym { white-space: nowrap; }
+  .val { color: var(--cyan); font-family: monospace; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .badge-c { color: var(--cyan); font-weight: 700; }
+  .badge-g { color: var(--green); font-weight: 700; }
+  .badge-a { color: var(--amber); font-weight: 700; }
+  .badge-r { color: var(--rose); font-weight: 700; }
+  .canvas-wrap {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .canvas-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+  canvas {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .hidden { display: none !important; }
+</style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <h1>ENGR 260 — Ch 7 (Pt 1): Nodal Analysis &amp; Matrix Solver Simulator</h1>
-      <div class="subtitle">Cañada College | Interactive KCL Conductance Formulation, Dependent-Source Node Solver &amp; Cramer's Rule Inspector</div>
-    </div>
-    <span class="badge" id="seedBadge">Session ID: --</span>
-  </header>
+<header>
+  <div class="title-group">
+    <h1>ENGR 260 — Nodal Analysis &amp; Conductance Matrix Formulation</h1>
+    <p>Formulate KCL node-voltage equations [G][V] = [I] for 2-node, 3-node, and dependent VCCS networks.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab(0)">A: 2-Node KCL</button>
+    <button class="tab-btn" onclick="setTab(1)">B: 3-Node Matrix</button>
+    <button class="tab-btn" onclick="setTab(2)">C: Dependent VCCS</button>
+    <button class="live-btn" id="liveBtn" onclick="toggleLive()">&#9654; Live Sim</button>
+  </div>
+</header>
 
-  <div class="grid">
-    <div class="card">
-      <h2>1. Circuit Topology &amp; Parameters</h2>
-      <div class="control-group">
-        <label>Nodal Analysis Circuit</label>
-        <select id="modeSelect">
-          <option value="node2">Module A: 2-Node Independent Circuit (Slides 11–16)</option>
-          <option value="node3">Module B: 3-Node Dependent Circuit (Example 1, Slides 17–21)</option>
-        </select>
+<div class="main">
+  <!-- MODULE A -->
+  <div class="sidebar" id="side0">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Node 1 Current Source (<i>I</i><sub>1</sub>)</span><span class="val" id="i1AVal">4.0 A</span></div>
+        <input type="range" id="i1ASlider" min="1" max="10" step="0.5" value="4" oninput="draw()">
       </div>
-
-      <div id="modA">
-        <div class="control-group">
-          <label>Current Source I<sub>1</sub> Entering Node 1 (A) <span class="val" id="i1AVal">6.0</span></label>
-          <input type="range" id="i1ASlider" min="1" max="15" step="0.5" value="6" />
-        </div>
-        <div class="control-group">
-          <label>Current Source I<sub>2</sub> (Node 1 &rarr; Node 2) (A) <span class="val" id="i2AVal">2.0</span></label>
-          <input type="range" id="i2ASlider" min="0" max="10" step="0.5" value="2" />
-        </div>
-        <div class="control-group">
-          <label>Resistor R<sub>1</sub> (Node 1 to Gnd) (&Omega;) <span class="val" id="r1AVal">4.0</span></label>
-          <input type="range" id="r1ASlider" min="1" max="20" step="1" value="4" />
-        </div>
-        <div class="control-group">
-          <label>Resistor R<sub>2</sub> (Node 1 to Node 2) (&Omega;) <span class="val" id="r2AVal">6.0</span></label>
-          <input type="range" id="r2ASlider" min="1" max="20" step="1" value="6" />
-        </div>
-        <div class="control-group">
-          <label>Resistor R<sub>3</sub> (Node 2 to Gnd) (&Omega;) <span class="val" id="r3AVal">2.0</span></label>
-          <input type="range" id="r3ASlider" min="1" max="20" step="1" value="2" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Node 2 Current Source (<i>I</i><sub>2</sub>)</span><span class="val" id="i2AVal">2.0 A</span></div>
+        <input type="range" id="i2ASlider" min="-4" max="6" step="0.5" value="2" oninput="draw()">
       </div>
-
-      <div id="modB" style="display:none;">
-        <div class="control-group">
-          <label>Independent Current Source I<sub>s</sub> at Node 1 (A) <span class="val" id="isBVal">3.0</span></label>
-          <input type="range" id="isBSlider" min="1" max="10" step="0.5" value="3" />
-        </div>
-        <div class="control-group">
-          <label>Dependent Source Gain &beta; (&beta; i<sub>x</sub> at Node 3) <span class="val" id="betaBVal">2.0</span></label>
-          <input type="range" id="betaBSlider" min="0" max="4" step="0.5" value="2" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Shunt Resistor 1 (<i>R</i><sub>1</sub>)</span><span class="val" id="r1AVal">4 &Omega;</span></div>
+        <input type="range" id="r1ASlider" min="2" max="12" step="1" value="4" oninput="draw()">
       </div>
-
-      <button id="randBtn">Generate Randomized Validation Preset</button>
-      <div class="readout-box" id="readouts"></div>
-      <div class="note" id="moduleNote"></div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Coupling Resistor (<i>R</i><sub>2</sub>)</span><span class="val" id="r2AVal">6 &Omega;</span></div>
+        <input type="range" id="r2ASlider" min="2" max="12" step="1" value="6" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Shunt Resistor 3 (<i>R</i><sub>3</sub>)</span><span class="val" id="r3AVal">3 &Omega;</span></div>
+        <input type="range" id="r3ASlider" min="2" max="12" step="1" value="3" oninput="draw()">
+      </div>
     </div>
+    <div class="readout-box" id="readout0"></div>
+  </div>
 
-    <div class="card">
-      <h2>2. Annotated Node Topology &amp; Simultaneous Matrix Solution (A X = B)</h2>
-      <canvas id="netCanvas" height="270"></canvas>
-      <pre id="matrixOutput"></pre>
+  <!-- MODULE B -->
+  <div class="sidebar hidden" id="side1">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Left Source (<i>I</i><sub>A</sub>)</span><span class="val" id="iaBVal">6 A</span></div>
+        <input type="range" id="iaBSlider" min="1" max="12" step="1" value="6" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Right Source (<i>I</i><sub>B</sub>)</span><span class="val" id="ibBVal">3 A</span></div>
+        <input type="range" id="ibBSlider" min="0" max="10" step="1" value="3" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Shunt Resistors (<i>R</i><sub>1</sub> = <i>R</i><sub>3</sub>)</span><span class="val" id="rshBVal">10 &Omega;</span></div>
+        <input type="range" id="rshBSlider" min="5" max="25" step="5" value="10" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Bridge Resistors (<i>R</i><sub>2</sub> = <i>R</i><sub>4</sub>)</span><span class="val" id="rbrBVal">5 &Omega;</span></div>
+        <input type="range" id="rbrBSlider" min="2" max="20" step="2" value="5" oninput="draw()">
+      </div>
     </div>
+    <div class="readout-box" id="readout1"></div>
+  </div>
+
+  <!-- MODULE C -->
+  <div class="sidebar hidden" id="side2">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Input Current (<i>I</i><sub>1</sub>)</span><span class="val" id="i1CVal">3.0 A</span></div>
+        <input type="range" id="i1CSlider" min="1" max="8" step="0.5" value="3" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Transconductance (<i>g</i><sub>m</sub>)</span><span class="val" id="gmCVal">0.20 S</span></div>
+        <input type="range" id="gmCSlider" min="0" max="0.50" step="0.05" value="0.20" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Base Resistors (<i>R</i><sub>1</sub>=<i>R</i><sub>2</sub>=<i>R</i><sub>3</sub>)</span><span class="val" id="rCVal">10 &Omega;</span></div>
+        <input type="range" id="rCSlider" min="4" max="20" step="2" value="10" oninput="draw()">
+      </div>
+    </div>
+    <div class="readout-box" id="readout2"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="canvas-header">Nodal Schematic &amp; Conductance Matrix [G][V] = [I]</div>
+    <canvas id="simCanvas"></canvas>
   </div>
 </div>
 
 <script>
-  const seed = Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
-  const modeSelect = document.getElementById('modeSelect');
-  const modA = document.getElementById('modA'), modB = document.getElementById('modB');
-  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
-  const netCanvas = document.getElementById('netCanvas'), matrixOutput = document.getElementById('matrixOutput');
+let activeTab = 0;
+let liveRunning = false;
+let livePhase = 0;
+let animId = null;
 
-  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
-  modeSelect.addEventListener('change', () => {
-    modA.style.display = modeSelect.value === 'node2' ? 'block' : 'none';
-    modB.style.display = modeSelect.value === 'node3' ? 'block' : 'none';
-    update();
-  });
+function setTab(idx) {
+  activeTab = idx;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  [0,1,2].forEach(i => document.getElementById('side' + i).classList.toggle('hidden', i !== idx));
+  draw();
+}
 
-  document.getElementById('randBtn').addEventListener('click', () => {
-    if (modeSelect.value === 'node2') {
-      document.getElementById('i1ASlider').value = Math.floor(Math.random()*10)+3;
-      document.getElementById('i2ASlider').value = Math.floor(Math.random()*5)+1;
-    } else {
-      document.getElementById('isBSlider').value = (Math.floor(Math.random()*8)+2)*0.5;
-      document.getElementById('betaBSlider').value = (Math.floor(Math.random()*5)+1)*0.5;
-    }
-    update();
-  });
+function toggleLive() {
+  liveRunning = !liveRunning;
+  const btn = document.getElementById('liveBtn');
+  btn.textContent = liveRunning ? '⏸ Pause' : '▶ Live Sim';
+  btn.classList.toggle('running', liveRunning);
+  if (liveRunning) stepLive();
+  else cancelAnimationFrame(animId);
+}
 
-  function det3(m) {
-    return m[0][0]*(m[1][1]*m[2][2] - m[1][2]*m[2][1])
-         - m[0][1]*(m[1][0]*m[2][2] - m[1][2]*m[2][0])
-         + m[0][2]*(m[1][0]*m[2][1] - m[1][1]*m[2][0]);
+function stepLive() {
+  if (!liveRunning) return;
+  livePhase += 0.015;
+  if (activeTab === 0) {
+    document.getElementById('i1ASlider').value = (5.5 + 4.5 * Math.sin(livePhase)).toFixed(1);
+  } else if (activeTab === 1) {
+    document.getElementById('iaBSlider').value = Math.round(6.5 + 5.5 * Math.sin(livePhase));
+  } else if (activeTab === 2) {
+    document.getElementById('gmCSlider').value = (0.25 + 0.25 * Math.sin(livePhase)).toFixed(2);
   }
+  draw();
+  animId = requestAnimationFrame(stepLive);
+}
 
-  function update() {
-    netCanvas.width = netCanvas.clientWidth;
-    const ctx = netCanvas.getContext('2d');
-    const w = netCanvas.width, h = netCanvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    if (modeSelect.value === 'node2') {
-      const i1 = parseFloat(document.getElementById('i1ASlider').value);
-      const i2 = parseFloat(document.getElementById('i2ASlider').value);
-      const r1 = parseFloat(document.getElementById('r1ASlider').value);
-      const r2 = parseFloat(document.getElementById('r2ASlider').value);
-      const r3 = parseFloat(document.getElementById('r3ASlider').value);
-
-      document.getElementById('i1AVal').textContent = i1.toFixed(1);
-      document.getElementById('i2AVal').textContent = i2.toFixed(1);
-      document.getElementById('r1AVal').textContent = r1.toFixed(1);
-      document.getElementById('r2AVal').textContent = r2.toFixed(1);
-      document.getElementById('r3AVal').textContent = r3.toFixed(1);
-
-      const g1 = 1/r1, g2 = 1/r2, g3 = 1/r3;
-      const g11 = g1 + g2, g12 = -g2, g22 = g2 + g3;
-      const b1 = i1 - i2, b2 = i2;
-      const delta = g11*g22 - g12*g12;
-      const delta1 = b1*g22 - g12*b2;
-      const delta2 = g11*b2 - g12*b1;
-      const v1 = delta1 / delta;
-      const v2 = delta2 / delta;
-      const br_i2 = (v1 - v2) / r2;
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Node 1 Voltage v<sub>1</sub>:</span><strong style="color:#fbbf24">${v1.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Node 2 Voltage v<sub>2</sub>:</span><strong>${v2.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Resistor Branch Currents (i<sub>1</sub>, i<sub>2</sub>, i<sub>3</sub>):</span><strong>${(v1/r1).toFixed(2)} A | ${br_i2.toFixed(2)} A | ${(v2/r3).toFixed(2)} A</strong></div>
-        <div class="readout-row"><span>Matrix Determinant &Delta; = det(G):</span><strong>${delta.toFixed(4)} S&sup2;</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Conductance Formulation (Slides 14–16):</strong> Diagonal entries sum incident conductances; off-diagonal entries are negative shared conductances.`;
-
-      // Draw 2-node schematic
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
-      ctx.strokeRect(110, 55, w - 220, 165);
-      ctx.beginPath(); ctx.moveTo(w*0.35, 115); ctx.lineTo(w*0.35, 220); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(w*0.65, 115); ctx.lineTo(w*0.65, 220); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(w*0.35, 115); ctx.lineTo(w*0.65, 115); ctx.stroke();
-
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
-      ctx.fillText(`Node 1: v1 = ${v1.toFixed(2)} V`, w*0.26, 102);
-      ctx.fillText(`Node 2: v2 = ${v2.toFixed(2)} V`, w*0.58, 102);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`I1 = ${i1} A ↑`, 35, 145);
-      ctx.fillText(`I2 = ${i2} A →`, w*0.46, 45);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillText(`R1=${r1}Ω`, w*0.35 + 8, 175);
-      ctx.fillText(`R2=${r2}Ω`, w*0.46, 134);
-      ctx.fillText(`R3=${r3}Ω`, w*0.65 + 8, 175);
-      ctx.fillStyle = '#94a3b8'; ctx.fillText(`Datum Node 0 (0.00 V)`, w*0.43, 242);
-
-      matrixOutput.textContent =
-`OCTAVE / MATLAB & CRAMER'S RULE FORMULATION (A * X = B):
-G = [ ${g11.toFixed(4)}   ${g12.toFixed(4)} ]   [ v1 ]   [ ${b1.toFixed(3)} ]
-    [ ${g12.toFixed(4)}   ${g22.toFixed(4)} ] * [ v2 ] = [ ${b2.toFixed(3)} ]
-
-Δ  = det(G) = ${delta.toFixed(5)}
-Δ1 = ${delta1.toFixed(5)}  =>  v1 = Δ1 / Δ = ${v1.toFixed(4)} V
-Δ2 = ${delta2.toFixed(5)}  =>  v2 = Δ2 / Δ = ${v2.toFixed(4)} V`;
-
-    } else {
-      const isrc = parseFloat(document.getElementById('isBSlider').value);
-      const beta = parseFloat(document.getElementById('betaBSlider').value);
-      document.getElementById('isBVal').textContent = isrc.toFixed(1);
-      document.getElementById('betaBVal').textContent = beta.toFixed(1);
-
-      // Slide 17 circuit:
-      // Node 1: isrc = (v1 - v3)/4 + (v1 - v2)/2  => 3 v1 - 2 v2 - v3 = 4 * isrc
-      // Node 2: (v1 - v2)/2 = (v2 - v3)/8 + v2/4   => -4 v1 + 7 v2 - v3 = 0
-      // Node 3: beta * ix = (v1 - v3)/4 + (v2 - v3)/8, with ix = (v1 - v2)/2
-      // Multiply by 8: 4*beta*(v1 - v2) = 2(v1 - v3) + (v2 - v3) => (4*beta - 2)v1 + (-4*beta - 1)v2 + 3 v3 = 0
-      // Note for beta=2: 6 v1 - 9 v2 + 3 v3 = 0 => divide by 3 => 2 v1 - 3 v2 + v3 = 0 (matches Slide 18 exactly!)
-      const A = [
-        [3, -2, -1],
-        [-4, 7, -1],
-        [(4*beta - 2)/3, (-4*beta - 1)/3, 1]
-      ];
-      const B = [4 * isrc, 0, 0];
-      const delta = det3(A);
-      const A1 = [[B[0], A[0][1], A[0][2]], [B[1], A[1][1], A[1][2]], [B[2], A[2][1], A[2][2]]];
-      const A2 = [[A[0][0], B[0], A[0][2]], [A[1][0], B[1], A[1][2]], [A[2][0], B[2], A[2][2]]];
-      const A3 = [[A[0][0], A[0][1], B[0]], [A[1][0], A[1][1], B[1]], [A[2][0], A[2][1], B[2]]];
-      const d1 = det3(A1), d2 = det3(A2), d3 = det3(A3);
-      const v1 = d1 / delta, v2 = d2 / delta, v3 = d3 / delta;
-      const ix = (v1 - v2) / 2.0;
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Node 1 Voltage v<sub>1</sub>:</span><strong style="color:#fbbf24">${v1.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Node 2 Voltage v<sub>2</sub>:</span><strong>${v2.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Node 3 Voltage v<sub>3</sub>:</span><strong style="color:#fb7185">${v3.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Controlling Current i<sub>x</sub> &amp; Dependent Source &beta;i<sub>x</sub>:</span><strong>${ix.toFixed(3)} A | ${(beta*ix).toFixed(3)} A</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Example 1 Dependent-Source Nodal System (Slides 17–21):</strong> At default I<sub>s</sub> = 3.0 A and &beta; = 2.0, v<sub>1</sub> = 4.80 V, v<sub>2</sub> = 2.40 V, and v<sub>3</sub> = &minus;2.40 V.`;
-
-      // Draw 3-node schematic
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
-      ctx.strokeRect(110, 48, w - 220, 175);
-      ctx.beginPath(); ctx.moveTo(110, 120); ctx.lineTo(w - 110, 120); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(w*0.5, 120); ctx.lineTo(w*0.5, 223); ctx.stroke();
-
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
-      ctx.fillText(`Node 1: v1=${v1.toFixed(2)}V`, 118, 108);
-      ctx.fillText(`Node 2: v2=${v2.toFixed(2)}V`, w*0.44, 108);
-      ctx.fillText(`Node 3: v3=${v3.toFixed(2)}V`, w - 235, 108);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillText(`Is = ${isrc} A ↑`, 28, 150);
-      ctx.fillText(`β·ix = ${(beta*ix).toFixed(2)} A ↓`, w - 102, 150);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillText(`4 Ω (top)`, w*0.46, 38);
-      ctx.fillText(`2 Ω (ix=${ix.toFixed(2)}A)`, w*0.26, 138);
-      ctx.fillText(`8 Ω`, w*0.66, 138);
-      ctx.fillText(`4 Ω`, w*0.5 + 8, 178);
-      ctx.fillStyle = '#94a3b8'; ctx.fillText(`Datum Node 0 (0.00 V)`, w*0.43, 245);
-
-      matrixOutput.textContent =
-`OCTAVE / MATLAB & CRAMER'S RULE SOLUTION (Slides 20–21):
-A = [ ${A[0][0].toFixed(2)}   ${A[0][1].toFixed(2)}   ${A[0][2].toFixed(2)} ]   [ v1 ]   [ ${B[0].toFixed(2)} ]
-    [ ${A[1][0].toFixed(2)}   ${A[1][1].toFixed(2)}   ${A[1][2].toFixed(2)} ] * [ v2 ] = [  0.00 ]
-    [ ${A[2][0].toFixed(2)}   ${A[2][1].toFixed(2)}   ${A[2][2].toFixed(2)} ]   [ v3 ]   [  0.00 ]
-
-Δ = det(A) = ${delta.toFixed(3)}
-v1 = Δ1 / Δ = ${d1.toFixed(2)} / ${delta.toFixed(2)} = ${v1.toFixed(3)} V
-v2 = Δ2 / Δ = ${d2.toFixed(2)} / ${delta.toFixed(2)} = ${v2.toFixed(3)} V
-v3 = Δ3 / Δ = ${d3.toFixed(2)} / ${delta.toFixed(2)} = ${v3.toFixed(3)} V`;
-    }
+function resizeCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(300, rect.width);
+  const h = Math.max(200, rect.height);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
   }
-  update();
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function drawResistor(ctx, x1, y1, x2, y2, color='#f59e0b') {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const zLen = Math.min(44, len * 0.65);
+  const lead = (len - zLen) / 2;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
+  const steps = 6, stepLen = zLen / steps;
+  for (let i = 0; i < steps; i++) {
+    const mid = lead + (i + 0.5) * stepLen;
+    const end = lead + (i + 1) * stepLen;
+    const s = (i % 2 === 0) ? 1 : -1;
+    ctx.lineTo(x1 + ux * mid + nx * 6.5 * s, y1 + uy * mid + ny * 6.5 * s);
+    if (i === steps - 1) ctx.lineTo(x1 + ux * end, y1 + uy * end);
+  }
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function drawCurrentSource(ctx, x, y, up, color, label) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.lineTo(x, y + 11); ctx.stroke();
+  ctx.beginPath();
+  if (up) {
+    ctx.moveTo(x, y - 13); ctx.lineTo(x - 5, y - 4); ctx.lineTo(x + 5, y - 4);
+  } else {
+    ctx.moveTo(x, y + 13); ctx.lineTo(x - 5, y + 4); ctx.lineTo(x + 5, y + 4);
+  }
+  ctx.fill();
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText(label, x - 48, y + 4);
+}
+
+function drawDiamondVCCS(ctx, x, y, color, label) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 24); ctx.lineTo(x + 20, y); ctx.lineTo(x, y + 24); ctx.lineTo(x - 20, y);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.lineTo(x, y - 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x - 5, y - 5); ctx.lineTo(x + 5, y - 5); ctx.fill();
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText(label, x + 24, y + 4);
+}
+
+function drawNodeBadge(ctx, x, y, label) {
+  ctx.fillStyle = '#0284c7';
+  ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x, y + 4);
+  ctx.textAlign = 'left';
+}
+
+function drawGround(ctx, x, y) {
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x, y + 10);
+  ctx.moveTo(x - 13, y + 10); ctx.lineTo(x + 13, y + 10);
+  ctx.moveTo(x - 8, y + 16); ctx.lineTo(x + 8, y + 16);
+  ctx.moveTo(x - 4, y + 22); ctx.lineTo(x + 4, y + 22);
+  ctx.stroke();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText('Ref Node 0', x - 30, y + 36);
+}
+
+function draw() {
+  const canvas = document.getElementById('simCanvas');
+  const { ctx, w, h } = resizeCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  if (activeTab === 0) drawModuleA(ctx, w, h);
+  else if (activeTab === 1) drawModuleB(ctx, w, h);
+  else drawModuleC(ctx, w, h);
+}
+
+function drawModuleA(ctx, w, h) {
+  const I1 = parseFloat(document.getElementById('i1ASlider').value);
+  const I2 = parseFloat(document.getElementById('i2ASlider').value);
+  const R1 = parseFloat(document.getElementById('r1ASlider').value);
+  const R2 = parseFloat(document.getElementById('r2ASlider').value);
+  const R3 = parseFloat(document.getElementById('r3ASlider').value);
+
+  document.getElementById('i1AVal').textContent = I1.toFixed(1) + ' A';
+  document.getElementById('i2AVal').textContent = I2.toFixed(1) + ' A';
+  document.getElementById('r1AVal').textContent = R1 + ' \u03A9';
+  document.getElementById('r2AVal').textContent = R2 + ' \u03A9';
+  document.getElementById('r3AVal').textContent = R3 + ' \u03A9';
+
+  const G11 = 1/R1 + 1/R2;
+  const G12 = -1/R2;
+  const G22 = 1/R2 + 1/R3;
+  const det = G11 * G22 - G12 * G12;
+  const V1 = (I1 * G22 - I2 * G12) / det;
+  const V2 = (G11 * I2 - G12 * I1) / det;
+
+  document.getElementById('readout0').innerHTML = `
+    <div>Node 1 Voltage (<span class="badge-c">V<sub>1</sub></span>): <span class="badge-c">${V1.toFixed(2)} V</span></div>
+    <div>Node 2 Voltage (<span class="badge-g">V<sub>2</sub></span>): <span class="badge-g">${V2.toFixed(2)} V</span></div>
+    <div>Branch Current <i>I</i><sub>12</sub> = (<i>V</i><sub>1</sub> &minus; <i>V</i><sub>2</sub>)/<i>R</i><sub>2</sub>: <span class="badge-a">${((V1-V2)/R2).toFixed(2)} A</span></div>
+  `;
+
+  // Schematic on Left 60%
+  const x1 = w * 0.12, x2 = w * 0.26, x3 = w * 0.44, x4 = w * 0.56;
+  const yT = h * 0.25, yB = h * 0.72, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, yMid - 20); ctx.lineTo(x1, yT); ctx.lineTo(x2 + 16, yT);
+  ctx.moveTo(x3 - 16, yT); ctx.lineTo(x4, yT);
+  ctx.lineTo(x4, yMid - 20);
+  ctx.moveTo(x1, yMid + 20); ctx.lineTo(x1, yB); ctx.lineTo(x4, yB);
+  ctx.moveTo(x4, yMid + 20); ctx.lineTo(x4, yB);
+  ctx.stroke();
+
+  drawCurrentSource(ctx, x1, yMid, true, '#38bdf8', `I1=${I1}A`);
+  drawResistor(ctx, x2, yT, x2, yB, '#f59e0b');
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText(`R1=${R1}\u03A9`, x2 + 8, yMid + 4);
+
+  drawResistor(ctx, x2 + 16, yT, x3 - 16, yT, '#fb7185');
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(`R2=${R2}\u03A9`, (x2 + x3)/2 - 22, yT - 12);
+
+  drawResistor(ctx, x3, yT, x3, yB, '#10b981');
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`R3=${R3}\u03A9`, x3 + 8, yMid + 4);
+
+  drawCurrentSource(ctx, x4, yMid, I2 >= 0, '#38bdf8', '');
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(`I2=${I2}A`, x4 + 24, yMid + 4);
+
+  drawNodeBadge(ctx, x2, yT - 20, '1');
+  drawNodeBadge(ctx, x3, yT - 20, '2');
+  drawGround(ctx, (x2 + x3)/2, yB);
+
+  // Matrix Box on Right
+  const mx = w * 0.66, my = 36, mw = w * 0.31, mh = h - 72;
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#334155';
+  ctx.fillRect(mx, my, mw, mh);
+  ctx.strokeRect(mx, my, mw, mh);
+
+  ctx.font = 'bold 13px monospace';
+  const lines = [
+    'Conductance Matrix [G]:',
+    `G11 = 1/${R1} + 1/${R2} = ${G11.toFixed(3)} S`,
+    `G12 = -1/${R2}       = ${G12.toFixed(3)} S`,
+    `G21 = -1/${R2}       = ${G12.toFixed(3)} S`,
+    `G22 = 1/${R2} + 1/${R3} = ${G22.toFixed(3)} S`,
+    '------------------------',
+    'Excitation Vector [I]:',
+    `I_node1 = ${I1.toFixed(2)} A`,
+    `I_node2 = ${I2.toFixed(2)} A`,
+    '------------------------',
+    'Solved Node Voltages:',
+    `V1 = ${V1.toFixed(3)} V`,
+    `V2 = ${V2.toFixed(3)} V`
+  ];
+  lines.forEach((ln, idx) => {
+    ctx.fillStyle = idx >= 10 ? '#10b981' : (idx === 0 || idx === 6 ? '#38bdf8' : '#f8fafc');
+    ctx.fillText(ln, mx + 12, my + 26 + idx * 21);
+  });
+}
+
+function drawModuleB(ctx, w, h) {
+  const IA = parseFloat(document.getElementById('iaBSlider').value);
+  const IB = parseFloat(document.getElementById('ibBSlider').value);
+  const Rsh = parseFloat(document.getElementById('rshBSlider').value);
+  const Rbr = parseFloat(document.getElementById('rbrBSlider').value);
+
+  document.getElementById('iaBVal').textContent = IA + ' A';
+  document.getElementById('ibBVal').textContent = IB + ' A';
+  document.getElementById('rshBVal').textContent = Rsh + ' \u03A9';
+  document.getElementById('rbrBVal').textContent = Rbr + ' \u03A9';
+
+  const gsh = 1/Rsh, gbr = 1/Rbr;
+  // Symmetric 3-node T-bridge: Node 1 (IA, Rsh), Node 2 (Rsh center), Node 3 (IB, Rsh)
+  const a = gsh + gbr, b = -gbr, c = gsh + 2*gbr;
+  const det = a * (c * a - b * b) - b * (b * a);
+  const V1 = (IA * (c * a - b * b) + IB * (b * b)) / det;
+  const V2 = (-IA * b * a - IB * a * b) / det;
+  const V3 = (IA * (b * b) + IB * (a * c - b * b)) / det;
+
+  document.getElementById('readout1').innerHTML = `
+    <div>Node 1 (<span class="badge-c">V<sub>1</sub></span>): <span class="badge-c">${V1.toFixed(2)} V</span> | Node 2 (<span class="badge-a">V<sub>2</sub></span>): <span class="badge-a">${V2.toFixed(2)} V</span></div>
+    <div>Node 3 (<span class="badge-g">V<sub>3</sub></span>): <span class="badge-g">${V3.toFixed(2)} V</span></div>
+  `;
+
+  const xs = [w * 0.11, w * 0.22, w * 0.38, w * 0.54, w * 0.62];
+  const yT = h * 0.25, yB = h * 0.72, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xs[0], yMid - 20); ctx.lineTo(xs[0], yT); ctx.lineTo(xs[1] + 14, yT);
+  ctx.moveTo(xs[2] - 14, yT); ctx.lineTo(xs[2] + 14, yT);
+  ctx.moveTo(xs[3] - 14, yT); ctx.lineTo(xs[4], yT); ctx.lineTo(xs[4], yMid - 20);
+  ctx.moveTo(xs[0], yMid + 20); ctx.lineTo(xs[0], yB); ctx.lineTo(xs[4], yB);
+  ctx.moveTo(xs[4], yMid + 20); ctx.lineTo(xs[4], yB);
+  ctx.stroke();
+
+  drawCurrentSource(ctx, xs[0], yMid, true, '#38bdf8', `IA=${IA}A`);
+  drawResistor(ctx, xs[1], yT, xs[1], yB, '#f59e0b');
+  drawResistor(ctx, xs[1] + 14, yT, xs[2] - 14, yT, '#fb7185');
+  drawResistor(ctx, xs[2], yT, xs[2], yB, '#f59e0b');
+  drawResistor(ctx, xs[2] + 14, yT, xs[3] - 14, yT, '#fb7185');
+  drawResistor(ctx, xs[3], yT, xs[3], yB, '#f59e0b');
+  drawCurrentSource(ctx, xs[4], yMid, true, '#10b981', '');
+  ctx.fillStyle = '#10b981';
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText(`IB=${IB}A`, xs[4] + 22, yMid + 4);
+
+  drawNodeBadge(ctx, xs[1], yT - 20, '1');
+  drawNodeBadge(ctx, xs[2], yT - 20, '2');
+  drawNodeBadge(ctx, xs[3], yT - 20, '3');
+  drawGround(ctx, xs[2], yB);
+
+  const mx = w * 0.70, my = 36, mw = w * 0.27, mh = h - 72;
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#334155';
+  ctx.fillRect(mx, my, mw, mh);
+  ctx.strokeRect(mx, my, mw, mh);
+  ctx.font = 'bold 12px monospace';
+  const lines = [
+    '3x3 Matrix [G]:',
+    `[${a.toFixed(2)}, ${b.toFixed(2)},  0.00]`,
+    `[${b.toFixed(2)}, ${c.toFixed(2)}, ${b.toFixed(2)}]`,
+    `[ 0.00, ${b.toFixed(2)}, ${a.toFixed(2)}]`,
+    '--------------------',
+    `V1 = ${V1.toFixed(2)} V`,
+    `V2 = ${V2.toFixed(2)} V`,
+    `V3 = ${V3.toFixed(2)} V`
+  ];
+  lines.forEach((ln, i) => {
+    ctx.fillStyle = i >= 5 ? '#10b981' : '#f8fafc';
+    ctx.fillText(ln, mx + 10, my + 28 + i * 24);
+  });
+}
+
+function drawModuleC(ctx, w, h) {
+  const I1 = parseFloat(document.getElementById('i1CSlider').value);
+  const gm = parseFloat(document.getElementById('gmCSlider').value);
+  const R = parseFloat(document.getElementById('rCSlider').value);
+
+  document.getElementById('i1CVal').textContent = I1.toFixed(1) + ' A';
+  document.getElementById('gmCVal').textContent = gm.toFixed(2) + ' S';
+  document.getElementById('rCVal').textContent = R + ' \u03A9';
+
+  const g = 1 / R;
+  const G11 = 2 * g, G12 = -g;
+  const G21 = -g + gm, G22 = 2 * g;
+  const det = G11 * G22 - G12 * G21;
+  const V1 = (I1 * G22) / det;
+  const V2 = (-G21 * I1) / det;
+
+  document.getElementById('readout2').innerHTML = `
+    <div>Controlling Voltage (<span class="badge-c">V<sub>1</sub></span>): <span class="badge-c">${V1.toFixed(2)} V</span></div>
+    <div>Dependent Source Output (<i>g</i><sub>m</sub><i>V</i><sub>1</sub>): <span class="badge-a">${(gm*V1).toFixed(2)} A</span></div>
+    <div>Node 2 Output (<span class="badge-g">V<sub>2</sub></span>): <span class="badge-g">${V2.toFixed(2)} V</span></div>
+  `;
+
+  const x1 = w * 0.12, x2 = w * 0.26, x3 = w * 0.44, x4 = w * 0.56;
+  const yT = h * 0.25, yB = h * 0.72, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, yMid - 20); ctx.lineTo(x1, yT); ctx.lineTo(x2 + 16, yT);
+  ctx.moveTo(x3 - 16, yT); ctx.lineTo(x4, yT); ctx.lineTo(x4, yMid - 24);
+  ctx.moveTo(x1, yMid + 20); ctx.lineTo(x1, yB); ctx.lineTo(x4, yB);
+  ctx.moveTo(x4, yMid + 24); ctx.lineTo(x4, yB);
+  ctx.stroke();
+
+  drawCurrentSource(ctx, x1, yMid, true, '#38bdf8', `I1=${I1}A`);
+  drawResistor(ctx, x2, yT, x2, yB, '#f59e0b');
+  drawResistor(ctx, x2 + 16, yT, x3 - 16, yT, '#fb7185');
+  drawResistor(ctx, x3, yT, x3, yB, '#10b981');
+  drawDiamondVCCS(ctx, x4, yMid, '#f59e0b', `gm·V1`);
+
+  drawNodeBadge(ctx, x2, yT - 20, '1');
+  drawNodeBadge(ctx, x3, yT - 20, '2');
+  drawGround(ctx, (x2 + x3)/2, yB);
+
+  const mx = w * 0.68, my = 36, mw = w * 0.29, mh = h - 72;
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#334155';
+  ctx.fillRect(mx, my, mw, mh);
+  ctx.strokeRect(mx, my, mw, mh);
+  ctx.font = 'bold 12px monospace';
+  const lines = [
+    'Asymmetric [G] Matrix:',
+    `G11 = ${G11.toFixed(3)} S`,
+    `G12 = ${G12.toFixed(3)} S`,
+    `G21 = -1/R + gm = ${G21.toFixed(3)}`,
+    `G22 = ${G22.toFixed(3)} S`,
+    '----------------------',
+    `V1 = ${V1.toFixed(3)} V`,
+    `V2 = ${V2.toFixed(3)} V`
+  ];
+  lines.forEach((ln, i) => {
+    ctx.fillStyle = i >= 6 ? '#10b981' : (i === 3 ? '#f59e0b' : '#f8fafc');
+    ctx.fillText(ln, mx + 10, my + 28 + i * 24);
+  });
+}
+
+window.addEventListener('resize', draw);
+window.addEventListener('load', () => requestAnimationFrame(draw));
 </script>
 </body>
 </html>
