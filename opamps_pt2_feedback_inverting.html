@@ -1,354 +1,900 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — Op-Amps (Pt 2): Negative Feedback &amp; Inverting Amplifier Simulator</title>
-  <style>
-    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
-    h1 { font-size: 1.32rem; margin: 0; color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 11px; }
-    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
-    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
-    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: #0369a1; }
-    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
-    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
-    .readout-row:last-child { border-bottom: none; }
-    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
-    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
-    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
-    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #e2e8f0; overflow-x: auto; margin: 0; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENGR 260 — Op-Amps (Part 2): Negative Feedback &amp; Inverting Amplifier</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #0b1324;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --purple: #c084fc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 640px;
+    max-height: 640px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; color: var(--text); }
+  .title-block p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .tab-btn.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #38bdf8;
+  }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 98px;
+  }
+  .live-btn.paused {
+    background: #d97706;
+    border-color: #fbbf24;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 315px 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 8px; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sym { display: inline-flex; align-items: baseline; gap: 0; }
+  .sym sub { font-size: 10px; line-height: 1; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .metrics {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-label { color: var(--muted); font-size: 11px; }
+  .metric-val { font-weight: 700; font-size: 13px; }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .preset-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .preset-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #475569; }
+  .preset-text {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .canvas-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+  }
+</style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <h1>ENGR 260 — Op-Amps (Pt 2): Negative Feedback &amp; Inverting Amplifier Lab</h1>
-      <div class="subtitle">Cañada College | Closed-Loop Gain A = A<sub>ol</sub>/(1 + &beta;A<sub>ol</sub>), Virtual Ground &amp; LTspice <code>.lib opamp.sub</code> Analyzer</div>
+
+<header>
+  <div class="title-block">
+    <h1>Op-Amps (Part 2): Negative Feedback &amp; Inverting Amplifier</h1>
+    <p>Explore closed-loop gain stabilization, virtual ground (<em>v</em><sub>&minus;</sub> &approx; <em>v</em><sub>+</sub>), and saturation clipping.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-mod="A">A: Negative Feedback</button>
+    <button class="tab-btn" data-mod="B">B: Inverting DC</button>
+    <button class="tab-btn" data-mod="C">C: AC Clipping Scope</button>
+    <button class="tab-btn" data-mod="D">D: Non-Inv &beta; Network</button>
+  </div>
+  <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
+</header>
+
+<div class="workspace">
+  <div class="controls">
+    <div id="sliders" class="slider-group"></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="preset-box">
+      <button id="presetBtn" class="preset-btn">Generate Randomized Validation Preset</button>
+      <div id="presetText" class="preset-text">Click to load randomized verification values and check targets.</div>
     </div>
-    <span class="badge" id="seedBadge">Session ID: --</span>
-  </header>
-
-  <div class="grid">
-    <div class="card">
-      <h2>1. Feedback &amp; Amplifier Controls</h2>
-      <div class="control-group">
-        <label>Select Circuit Module</label>
-        <select id="modeSelect">
-          <option value="fb">Module A: Negative Feedback Loop Gain (Slides 16–18)</option>
-          <option value="invdc">Module B: Ideal Inverting Amplifier — DC (Slides 20–27)</option>
-          <option value="invac">Module C: Ideal Inverting Amplifier — AC Scope (Slide 28)</option>
-          <option value="noninv">Module D: Non-Inverting Divider Feedback (Slide 19)</option>
-        </select>
-      </div>
-
-      <div id="modA">
-        <div class="control-group">
-          <label>Open-Loop Gain A<sub>ol</sub> <span class="val" id="aolAVal">1,000</span></label>
-          <input type="range" id="aolASlider" min="10" max="10000" step="10" value="1000" />
-        </div>
-        <div class="control-group">
-          <label>Feedback Factor &beta; <span class="val" id="betaAVal">0.10</span></label>
-          <input type="range" id="betaASlider" min="0.02" max="0.50" step="0.02" value="0.10" />
-        </div>
-        <div class="control-group">
-          <label>Input Signal V<sub>in+</sub> (V) <span class="val" id="vinAVal">1.0</span></label>
-          <input type="range" id="vinASlider" min="0.2" max="2.0" step="0.2" value="1.0" />
-        </div>
-      </div>
-
-      <div id="modB" style="display:none;">
-        <div class="control-group">
-          <label>Feedback Resistor R<sub>f</sub> (k&Omega;) <span class="val" id="rfBVal">20</span></label>
-          <input type="range" id="rfBSlider" min="5" max="100" step="5" value="20" />
-        </div>
-        <div class="control-group">
-          <label>Input Resistor R<sub>i</sub> (k&Omega;) <span class="val" id="riBVal">5</span></label>
-          <input type="range" id="riBSlider" min="5" max="50" step="5" value="5" />
-        </div>
-        <div class="control-group">
-          <label>DC Input Voltage V<sub>i</sub> (V) <span class="val" id="viBVal">+1.0</span></label>
-          <input type="range" id="viBSlider" min="-5.0" max="5.0" step="0.5" value="1.0" />
-        </div>
-      </div>
-
-      <div id="modC" style="display:none;">
-        <div class="control-group">
-          <label>Feedback Resistor R<sub>f</sub> (k&Omega;) <span class="val" id="rfCVal">20</span></label>
-          <input type="range" id="rfCSlider" min="5" max="60" step="5" value="20" />
-        </div>
-        <div class="control-group">
-          <label>Input Resistor R<sub>i</sub> (k&Omega;) <span class="val" id="riCVal">25</span></label>
-          <input type="range" id="riCSlider" min="5" max="50" step="5" value="25" />
-        </div>
-        <div class="control-group">
-          <label>Sinusoid Peak Input V<sub>p</sub> (V) <span class="val" id="vpCVal">1.0</span></label>
-          <input type="range" id="vpCSlider" min="0.5" max="5.0" step="0.5" value="1.0" />
-        </div>
-      </div>
-
-      <div id="modD" style="display:none;">
-        <div class="control-group">
-          <label>Feedback Resistor R<sub>f</sub> (k&Omega;) <span class="val" id="rfDVal">30</span></label>
-          <input type="range" id="rfDSlider" min="5" max="100" step="5" value="30" />
-        </div>
-        <div class="control-group">
-          <label>Ground Divider Resistor R<sub>i</sub> (k&Omega;) <span class="val" id="riDVal">10</span></label>
-          <input type="range" id="riDSlider" min="2" max="50" step="2" value="10" />
-        </div>
-        <div class="control-group">
-          <label>Non-Inverting Input V<sub>in</sub> (V) <span class="val" id="vinDVal">1.5</span></label>
-          <input type="range" id="vinDSlider" min="-3.0" max="3.0" step="0.5" value="1.5" />
-        </div>
-      </div>
-
-      <button id="randBtn">Generate Randomized Validation Preset</button>
-      <div class="readout-box" id="readouts"></div>
-      <div class="note" id="moduleNote"></div>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <span id="panelTitle">Module A: Negative Feedback Loop &amp; Closed-Loop Gain</span>
+      <div id="legend" class="legend"></div>
     </div>
-
-    <div class="card">
-      <h2>2. Schematic / Gain Curve / AC Waveform Scope &amp; LTspice Netlist</h2>
-      <canvas id="visCanvas" height="265"></canvas>
-      <pre id="eqOutput"></pre>
-    </div>
+    <canvas id="simCanvas"></canvas>
   </div>
 </div>
 
 <script>
-  const seed = Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
-  const modeSelect = document.getElementById('modeSelect');
-  const panels = { fb: document.getElementById('modA'), invdc: document.getElementById('modB'), invac: document.getElementById('modC'), noninv: document.getElementById('modD') };
-  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
-  const visCanvas = document.getElementById('visCanvas'), eqOutput = document.getElementById('eqOutput');
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slidersEl = document.getElementById('sliders');
+const metricsEl = document.getElementById('metrics');
+const presetTextEl = document.getElementById('presetText');
+const panelTitleEl = document.getElementById('panelTitle');
+const legendEl = document.getElementById('legend');
+const liveBtn = document.getElementById('liveBtn');
 
-  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
-  modeSelect.addEventListener('change', () => {
-    Object.keys(panels).forEach(k => panels[k].style.display = (k === modeSelect.value) ? 'block' : 'none');
-    update();
+let currentMod = 'A';
+let isLive = false;
+let animId = null;
+let phase = 0;
+
+const state = {
+  A: { AolLog: 5.0, beta: 0.10, vin: 0.50 },
+  B: { vin: 1.5, rin: 4.0, rf: 20.0, vcc: 15.0 },
+  C: { vp: 2.0, rin: 5.0, rf: 25.0, vcc: 12.0 },
+  D: { vin: 2.0, ri: 2.0, rf: 8.0, vcc: 15.0 }
+};
+
+const moduleConfigs = {
+  A: {
+    title: 'Module A: Negative Feedback Gain A = Aol / (1 + β·Aol)',
+    legend: [
+      { label: 'Closed-Loop A (Solid)', color: '#38bdf8' },
+      { label: 'Ideal 1/β (Dashed)', color: '#34d399' },
+      { label: 'Operating Pt', color: '#fbbf24' }
+    ],
+    sliders: [
+      { key: 'AolLog', label: '<span class="sym">log<sub>10</sub>(A<sub>ol</sub>)</span>', min: 1, max: 6, step: 0.1, fmt: v => `${v.toFixed(1)} (A<sub>ol</sub>=${Math.pow(10,v).toExponential(1)})` },
+      { key: 'beta', label: '<span class="sym">Feedback &beta;</span>', min: 0.02, max: 0.50, step: 0.01, fmt: v => v.toFixed(2) },
+      { key: 'vin', label: '<span class="sym">V<sub>in</sub></span>', min: 0.1, max: 2.0, step: 0.1, fmt: v => `${v.toFixed(1)} V` }
+    ]
+  },
+  B: {
+    title: 'Module B: Inverting Amplifier DC Analysis & Virtual Ground',
+    legend: [
+      { label: 'Linear Vout (Solid)', color: '#38bdf8' },
+      { label: '±Vcc Rails (Dashed)', color: '#fb7185' },
+      { label: 'DC Operating Pt', color: '#34d399' }
+    ],
+    sliders: [
+      { key: 'vin', label: '<span class="sym">V<sub>in</sub></span>', min: -5, max: 5, step: 0.2, fmt: v => `${v.toFixed(1)} V` },
+      { key: 'rin', label: '<span class="sym">R<sub>in</sub></span>', min: 1, max: 20, step: 0.5, fmt: v => `${v.toFixed(1)} kΩ` },
+      { key: 'rf', label: '<span class="sym">R<sub>f</sub></span>', min: 2, max: 60, step: 1, fmt: v => `${v.toFixed(0)} kΩ` },
+      { key: 'vcc', label: '<span class="sym">&plusmn;V<sub>cc</sub></span>', min: 5, max: 18, step: 1, fmt: v => `±${v.toFixed(0)} V` }
+    ]
+  },
+  C: {
+    title: 'Module C: Inverting AC Sinusoid & Rail Saturation Clipping',
+    legend: [
+      { label: 'vin(t) (Dashed)', color: '#38bdf8' },
+      { label: 'vout(t) (Solid)', color: '#34d399' },
+      { label: '±Vcc Clipping (Dotted)', color: '#fb7185' }
+    ],
+    sliders: [
+      { key: 'vp', label: '<span class="sym">V<sub>in,peak</sub></span>', min: 0.2, max: 5.0, step: 0.2, fmt: v => `${v.toFixed(1)} V` },
+      { key: 'rin', label: '<span class="sym">R<sub>in</sub></span>', min: 1, max: 20, step: 0.5, fmt: v => `${v.toFixed(1)} kΩ` },
+      { key: 'rf', label: '<span class="sym">R<sub>f</sub></span>', min: 2, max: 50, step: 1, fmt: v => `${v.toFixed(0)} kΩ` },
+      { key: 'vcc', label: '<span class="sym">&plusmn;V<sub>cc</sub></span>', min: 5, max: 15, step: 1, fmt: v => `±${v.toFixed(0)} V` }
+    ]
+  },
+  D: {
+    title: 'Module D: Non-Inverting Voltage-Divider Feedback β = Ri / (Ri + Rf)',
+    legend: [
+      { label: 'Vout(Vin) (Solid)', color: '#38bdf8' },
+      { label: 'Vf = β·Vout (Dashed)', color: '#fbbf24' },
+      { label: 'Operating Pt', color: '#34d399' }
+    ],
+    sliders: [
+      { key: 'vin', label: '<span class="sym">V<sub>in</sub></span>', min: -4, max: 4, step: 0.2, fmt: v => `${v.toFixed(1)} V` },
+      { key: 'ri', label: '<span class="sym">R<sub>i</sub></span>', min: 1, max: 20, step: 0.5, fmt: v => `${v.toFixed(1)} kΩ` },
+      { key: 'rf', label: '<span class="sym">R<sub>f</sub></span>', min: 0, max: 40, step: 1, fmt: v => `${v.toFixed(0)} kΩ` },
+      { key: 'vcc', label: '<span class="sym">&plusmn;V<sub>cc</sub></span>', min: 5, max: 18, step: 1, fmt: v => `±${v.toFixed(0)} V` }
+    ]
+  }
+};
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function buildUI() {
+  const cfg = moduleConfigs[currentMod];
+  panelTitleEl.textContent = cfg.title;
+  legendEl.innerHTML = cfg.legend.map(l => `<span style="color:${l.color}">&#9632; ${l.label}</span>`).join('');
+  slidersEl.innerHTML = cfg.sliders.map(s => {
+    const val = state[currentMod][s.key];
+    return `
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>${s.label}</span>
+          <span id="val_${s.key}" class="c-cyan">${s.fmt(val)}</span>
+        </div>
+        <input type="range" id="rng_${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}">
+      </div>
+    `;
+  }).join('');
+
+  cfg.sliders.forEach(s => {
+    const rng = document.getElementById(`rng_${s.key}`);
+    rng.addEventListener('input', () => {
+      state[currentMod][s.key] = parseFloat(rng.value);
+      document.getElementById(`val_${s.key}`).innerHTML = s.fmt(state[currentMod][s.key]);
+      updateMetrics();
+      draw();
+    });
   });
 
-  document.getElementById('randBtn').addEventListener('click', () => {
-    const m = modeSelect.value;
-    if (m === 'fb') {
-      document.getElementById('aolASlider').value = (Math.floor(Math.random()*20)+1)*200;
-    } else if (m === 'invdc') {
-      document.getElementById('riBSlider').value = (Math.floor(Math.random()*8)+1)*5;
-    } else if (m === 'invac') {
-      document.getElementById('riCSlider').value = (Math.floor(Math.random()*8)+1)*5;
-    } else {
-      document.getElementById('rfDSlider').value = (Math.floor(Math.random()*10)+2)*5;
+  generatePreset(true);
+  updateMetrics();
+  resizeCanvas();
+  draw();
+}
+
+function updateMetrics() {
+  const st = state[currentMod];
+  if (currentMod === 'A') {
+    const Aol = Math.pow(10, st.AolLog);
+    const Acl = Aol / (1 + st.beta * Aol);
+    const ideal = 1 / st.beta;
+    const vout = Acl * st.vin;
+    const verr = st.vin - st.beta * vout;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Closed-Loop Gain A</span><span class="metric-val c-cyan">${Acl.toFixed(3)}</span></div>
+      <div class="metric-item"><span class="metric-label">Ideal Gain (1/&beta;)</span><span class="metric-val c-green">${ideal.toFixed(3)}</span></div>
+      <div class="metric-item"><span class="metric-label">Output V<sub>out</sub></span><span class="metric-val c-amber">${vout.toFixed(3)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Error v<sub>err</sub> = v<sub>+</sub>&minus;v<sub>&minus;</sub></span><span class="metric-val c-rose">${(verr*1000).toFixed(2)} mV</span></div>
+    `;
+  } else if (currentMod === 'B') {
+    const av = -st.rf / st.rin;
+    const rawVout = av * st.vin;
+    const sat = Math.abs(rawVout) > st.vcc;
+    const vout = Math.max(-st.vcc, Math.min(st.vcc, rawVout));
+    const iin = st.vin / st.rin; // mA
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Closed-Loop A<sub>v</sub></span><span class="metric-val c-cyan">${av.toFixed(2)} V/V</span></div>
+      <div class="metric-item"><span class="metric-label">Output V<sub>out</sub></span><span class="metric-val ${sat?'c-rose':'c-green'}">${vout.toFixed(2)} V ${sat?'(SAT)':''}</span></div>
+      <div class="metric-item"><span class="metric-label">Input Current I<sub>in</sub></span><span class="metric-val c-amber">${iin.toFixed(3)} mA</span></div>
+      <div class="metric-item"><span class="metric-label">Virtual Ground v<sub>&minus;</sub></span><span class="metric-val c-green">${sat ? ((st.vin*st.rf + vout*st.rin)/(st.rin+st.rf)).toFixed(2)+' V' : '0.00 V'}</span></div>
+    `;
+  } else if (currentMod === 'C') {
+    const av = -st.rf / st.rin;
+    const voutPeakRaw = Math.abs(av) * st.vp;
+    const clipped = voutPeakRaw > st.vcc;
+    const voutPeak = Math.min(st.vcc, voutPeakRaw);
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Voltage Gain A<sub>v</sub></span><span class="metric-val c-cyan">${av.toFixed(2)}</span></div>
+      <div class="metric-item"><span class="metric-label">V<sub>out,peak</sub> (Clamped)</span><span class="metric-val ${clipped?'c-rose':'c-green'}">${voutPeak.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Phase Shift</span><span class="metric-val c-amber">180&deg; (Inverted)</span></div>
+      <div class="metric-item"><span class="metric-label">Rail Status</span><span class="metric-val ${clipped?'c-rose':'c-green'}">${clipped ? 'CLIPPING ±Vcc' : 'LINEAR'}</span></div>
+    `;
+  } else if (currentMod === 'D') {
+    const beta = st.ri / (st.ri + st.rf);
+    const av = 1 + st.rf / st.ri;
+    const rawVout = av * st.vin;
+    const sat = Math.abs(rawVout) > st.vcc;
+    const vout = Math.max(-st.vcc, Math.min(st.vcc, rawVout));
+    const vf = beta * vout;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Feedback Factor &beta;</span><span class="metric-val c-amber">${beta.toFixed(3)}</span></div>
+      <div class="metric-item"><span class="metric-label">Gain A<sub>v</sub> = 1+R<sub>f</sub>/R<sub>i</sub></span><span class="metric-val c-cyan">${av.toFixed(2)} V/V</span></div>
+      <div class="metric-item"><span class="metric-label">Output V<sub>out</sub></span><span class="metric-val ${sat?'c-rose':'c-green'}">${vout.toFixed(2)} V ${sat?'(SAT)':''}</span></div>
+      <div class="metric-item"><span class="metric-label">Feedback Node v<sub>&minus;</sub></span><span class="metric-val c-green">${vf.toFixed(2)} V</span></div>
+    `;
+  }
+}
+
+function generatePreset(initial = false) {
+  if (!initial) {
+    if (currentMod === 'A') {
+      state.A.AolLog = +(Math.floor(Math.random()*30 + 20)/10).toFixed(1);
+      state.A.beta = +(Math.floor(Math.random()*20 + 5)/100).toFixed(2);
+      state.A.vin = +(Math.floor(Math.random()*12 + 2)/10).toFixed(1);
+    } else if (currentMod === 'B') {
+      state.B.vin = +(Math.floor(Math.random()*8 - 4) + 0.5).toFixed(1);
+      state.B.rin = [2, 4, 5, 10][Math.floor(Math.random()*4)];
+      state.B.rf = [10, 20, 30, 40][Math.floor(Math.random()*4)];
+      state.B.vcc = [12, 15][Math.floor(Math.random()*2)];
+    } else if (currentMod === 'C') {
+      state.C.vp = +(Math.floor(Math.random()*25 + 5)/10).toFixed(1);
+      state.C.rin = [2, 5, 10][Math.floor(Math.random()*3)];
+      state.C.rf = [15, 25, 35, 45][Math.floor(Math.random()*4)];
+      state.C.vcc = [10, 12, 15][Math.floor(Math.random()*3)];
+    } else if (currentMod === 'D') {
+      state.D.vin = +(Math.floor(Math.random()*6 - 3) + 0.4).toFixed(1);
+      state.D.ri = [2, 4, 5, 10][Math.floor(Math.random()*4)];
+      state.D.rf = [6, 12, 20, 30][Math.floor(Math.random()*4)];
+      state.D.vcc = 15;
     }
-    update();
-  });
+    const cfg = moduleConfigs[currentMod];
+    cfg.sliders.forEach(s => {
+      const rng = document.getElementById(`rng_${s.key}`);
+      if (rng) {
+        rng.value = state[currentMod][s.key];
+        document.getElementById(`val_${s.key}`).innerHTML = s.fmt(state[currentMod][s.key]);
+      }
+    });
+    updateMetrics();
+    draw();
+  }
 
-  function update() {
-    const m = modeSelect.value;
-    visCanvas.width = visCanvas.clientWidth;
-    const ctx = visCanvas.getContext('2d');
-    const w = visCanvas.width, h = visCanvas.height;
-    ctx.clearRect(0, 0, w, h);
+  const st = state[currentMod];
+  if (currentMod === 'A') {
+    const Aol = Math.pow(10, st.AolLog);
+    const Acl = Aol / (1 + st.beta * Aol);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> With A<sub>ol</sub>=${Aol.toExponential(1)}, &beta;=${st.beta}, V<sub>in</sub>=${st.vin}V &rarr; A<sub>cl</sub> = <strong>${Acl.toFixed(3)}</strong>, V<sub>out</sub> = <strong>${(Acl*st.vin).toFixed(3)} V</strong>.`;
+  } else if (currentMod === 'B') {
+    const vout = Math.max(-st.vcc, Math.min(st.vcc, (-st.rf/st.rin)*st.vin));
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> V<sub>in</sub>=${st.vin}V, R<sub>in</sub>=${st.rin}k&Omega;, R<sub>f</sub>=${st.rf}k&Omega;, &plusmn;${st.vcc}V &rarr; V<sub>out</sub> = <strong>${vout.toFixed(2)} V</strong>, I<sub>in</sub> = <strong>${(st.vin/st.rin).toFixed(2)} mA</strong>.`;
+  } else if (currentMod === 'C') {
+    const vpOut = Math.min(st.vcc, (st.rf/st.rin)*st.vp);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> V<sub>in,pk</sub>=${st.vp}V, Gain=${(-st.rf/st.rin).toFixed(1)}, &plusmn;${st.vcc}V &rarr; Clamped V<sub>out,pk</sub> = <strong>${vpOut.toFixed(2)} V</strong> (180&deg; out of phase).`;
+  } else if (currentMod === 'D') {
+    const beta = st.ri/(st.ri+st.rf);
+    const vout = Math.max(-st.vcc, Math.min(st.vcc, (1+st.rf/st.ri)*st.vin));
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> R<sub>i</sub>=${st.ri}k&Omega;, R<sub>f</sub>=${st.rf}k&Omega;, V<sub>in</sub>=${st.vin}V &rarr; &beta; = <strong>${beta.toFixed(3)}</strong>, V<sub>out</sub> = <strong>${vout.toFixed(2)} V</strong>.`;
+  }
+}
 
-    if (m === 'fb') {
-      const aol = parseFloat(document.getElementById('aolASlider').value);
-      const beta = parseFloat(document.getElementById('betaASlider').value);
-      const vin = parseFloat(document.getElementById('vinASlider').value);
-      document.getElementById('aolAVal').textContent = aol.toLocaleString();
-      document.getElementById('betaAVal').textContent = beta.toFixed(2);
-      document.getElementById('vinAVal').textContent = vin.toFixed(1);
+document.getElementById('presetBtn').addEventListener('click', () => generatePreset(false));
 
-      const acl = aol / (1.0 + beta * aol);
-      const ideal = 1.0 / beta;
-      const vout = acl * vin;
-      const vfb = beta * vout;
-      const verr_mv = (vin - vfb) * 1000.0;
+function drawResistor(x1, y1, x2, y2, label, labelPos = 'top') {
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const lead = (len - 42) / 2;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
+  const zigs = 6;
+  const step = 42 / zigs;
+  for (let i = 0; i < zigs; i++) {
+    const px = x1 + ux * (lead + (i + 0.5) * step);
+    const py = y1 + uy * (lead + (i + 0.5) * step);
+    const side = (i % 2 === 0) ? 7 : -7;
+    ctx.lineTo(px + nx * side, py + ny * side);
+  }
+  ctx.lineTo(x2 - ux * lead, y2 - uy * lead);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
 
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Exact Closed-Loop Gain A:</span><strong style="color:#4ade80">${acl.toFixed(4)}</strong></div>
-        <div class="readout-row"><span>Ideal Limit (1 / &beta; as A<sub>ol</sub> &rarr; &infin;):</span><strong style="color:#fbbf24">${ideal.toFixed(4)}</strong></div>
-        <div class="readout-row"><span>Output V<sub>out</sub> &amp; Error v<sub>error</sub>:</span><strong>${vout.toFixed(3)} V | ${verr_mv.toFixed(2)} mV</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Negative Feedback Asymptote (Slides 16–18):</strong> As loop gain &beta;A<sub>ol</sub> grows large, A = A<sub>ol</sub>/(1 + &beta;A<sub>ol</sub>) converges to 1/&beta; and v<sub>error</sub> approaches 0 V.`;
+  if (label) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    if (labelPos === 'top') ctx.fillText(label, mx, my - 13);
+    else if (labelPos === 'bottom') ctx.fillText(label, mx, my + 22);
+    else if (labelPos === 'left') { ctx.textAlign = 'right'; ctx.fillText(label, mx - 12, my + 5); }
+    else if (labelPos === 'right') { ctx.textAlign = 'left'; ctx.fillText(label, mx + 12, my + 5); }
+  }
+}
 
-      // Plot A vs log10(Aol)
-      ctx.strokeStyle = '#334155'; ctx.strokeRect(55, 25, w - 95, 200);
-      const yIdeal = 225 - 0.82 * 200;
-      ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([6,4]);
-      ctx.beginPath(); ctx.moveTo(55, yIdeal); ctx.lineTo(w - 40, yIdeal); ctx.stroke();
-      ctx.setLineDash([]);
+function drawGround(x, y) {
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x, y + 10);
+  ctx.moveTo(x - 12, y + 10); ctx.lineTo(x + 12, y + 10);
+  ctx.moveTo(x - 8, y + 15); ctx.lineTo(x + 8, y + 15);
+  ctx.moveTo(x - 4, y + 20); ctx.lineTo(x + 4, y + 20);
+  ctx.stroke();
+}
 
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+function drawOpAmp(cx, cy, invTop = true, vcc = 15) {
+  ctx.strokeStyle = '#38bdf8';
+  ctx.fillStyle = '#0f172a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 32, cy - 34);
+  ctx.lineTo(cx + 34, cy);
+  ctx.lineTo(cx - 32, cy + 34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(invTop ? '−' : '+', cx - 20, cy - 12);
+  ctx.fillStyle = '#34d399';
+  ctx.fillText(invTop ? '+' : '−', cx - 20, cy + 20);
+
+  // Supply rails
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 17); ctx.lineTo(cx, cy - 34);
+  ctx.moveTo(cx, cy + 17); ctx.lineTo(cx, cy + 34);
+  ctx.stroke();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`+${vcc}V`, cx, cy - 39);
+  ctx.fillText(`−${vcc}V`, cx, cy + 46);
+}
+
+function drawAxes(gx, gy, gw, gh, xLabel, yLabel) {
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(gx, gy, gw, gh);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(xLabel, gx + gw / 2, gy + gh + 28);
+  ctx.save();
+  ctx.translate(gx - 38, gy + gh / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, w, h);
+
+  const splitX = Math.min(315, w * 0.44);
+  // Left Schematic Zone
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Circuit Schematic', 14, 22);
+
+  ctx.strokeStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(splitX, 10); ctx.lineTo(splitX, h - 10);
+  ctx.stroke();
+
+  const gx = splitX + 54;
+  const gy = 30;
+  const gw = w - gx - 24;
+  const gh = h - 72;
+
+  if (currentMod === 'A') {
+    // Block diagram of negative feedback loop
+    const bx = 35, by = h / 2 - 30;
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(bx + 35, by, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Σ', bx + 35, by + 5);
+    ctx.fillStyle = '#34d399'; ctx.fillText('+', bx + 15, by - 6);
+    ctx.fillStyle = '#fb7185'; ctx.fillText('−', bx + 35, by + 26);
+
+    // Forward block Aol
+    ctx.strokeStyle = '#38bdf8'; ctx.fillStyle = '#1e293b';
+    ctx.fillRect(bx + 85, by - 22, 74, 44); ctx.strokeRect(bx + 85, by - 22, 74, 44);
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('Aol', bx + 122, by + 5);
+
+    // Feedback block beta
+    ctx.strokeStyle = '#fbbf24'; ctx.fillStyle = '#1e293b';
+    ctx.fillRect(bx + 85, by + 58, 74, 40); ctx.strokeRect(bx + 85, by + 58, 74, 40);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(`β = ${state.A.beta.toFixed(2)}`, bx + 122, by + 83);
+
+    // Wires
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx - 12, by); ctx.lineTo(bx + 21, by);
+    ctx.moveTo(bx + 49, by); ctx.lineTo(bx + 85, by);
+    ctx.moveTo(bx + 159, by); ctx.lineTo(bx + 215, by);
+    ctx.moveTo(bx + 188, by); ctx.lineTo(bx + 188, by + 78); ctx.lineTo(bx + 159, by + 78);
+    ctx.moveTo(bx + 85, by + 78); ctx.lineTo(bx + 35, by + 78); ctx.lineTo(bx + 35, by + 14);
+    ctx.stroke();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`Vin=${state.A.vin}V`, bx + 2, by - 12);
+    ctx.fillText('verr', bx + 67, by - 8);
+    ctx.fillText('Vout', bx + 205, by - 12);
+
+    // Graph: Closed-loop gain A vs log10(Aol)
+    drawAxes(gx, gy, gw, gh, 'Open-Loop Gain log10(Aol)', 'Closed-Loop Gain A');
+    const ideal = 1 / state.A.beta;
+    const maxY = Math.max(ideal * 1.25, 12);
+
+    // Dashed ideal line 1/beta
+    const yIdeal = gy + gh - (ideal / maxY) * gh;
+    ctx.save();
+    ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, yIdeal); ctx.lineTo(gx + gw, yIdeal); ctx.stroke();
+    ctx.restore();
+
+    // Solid Acl curve
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const logA = 1 + (i / 100) * 5;
+      const aol = Math.pow(10, logA);
+      const acl = aol / (1 + state.A.beta * aol);
+      const px = gx + (i / 100) * gw;
+      const py = gy + gh - (acl / maxY) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Operating point dot
+    const curX = gx + ((state.A.AolLog - 1) / 5) * gw;
+    const curAol = Math.pow(10, state.A.AolLog);
+    const curAcl = curAol / (1 + state.A.beta * curAol);
+    const curY = gy + gh - (curAcl / maxY) * gh;
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Axis ticks
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    [1, 2, 3, 4, 5, 6].forEach(v => {
+      const tx = gx + ((v - 1) / 5) * gw;
+      ctx.fillText(`10^${v}`, tx, gy + gh + 15);
+    });
+    ctx.textAlign = 'right';
+    ctx.fillText(maxY.toFixed(1), gx - 6, gy + 12);
+    ctx.fillText((maxY / 2).toFixed(1), gx - 6, gy + gh / 2 + 4);
+    ctx.fillText('0', gx - 6, gy + gh);
+  } else if (currentMod === 'B' || currentMod === 'C') {
+    const st = state[currentMod];
+    const cx = 175, cy = h / 2 + 15;
+    drawOpAmp(cx, cy, true, st.vcc);
+
+    // Input resistor Rin
+    drawResistor(42, cy - 17, cx - 32, cy - 17, `Rin=${st.rin}k`, 'top');
+    // Feedback resistor Rf
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 42, cy - 17); ctx.lineTo(cx - 42, cy - 78);
+    ctx.moveTo(cx + 34, cy); ctx.lineTo(cx + 52, cy); ctx.lineTo(cx + 52, cy - 78);
+    ctx.moveTo(cx + 52, cy); ctx.lineTo(cx + 76, cy);
+    ctx.stroke();
+    drawResistor(cx - 42, cy - 78, cx + 52, cy - 78, `Rf=${st.rf}k`, 'top');
+
+    // Non-inverting to GND
+    ctx.beginPath();
+    ctx.moveTo(cx - 32, cy + 17); ctx.lineTo(cx - 48, cy + 17); ctx.lineTo(cx - 48, cy + 45);
+    ctx.stroke();
+    drawGround(cx - 48, cy + 45);
+
+    // Labels
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(currentMod === 'B' ? `Vin=${st.vin}V` : `Vin=${st.vp}Vpk`, 12, cy + 4);
+    ctx.fillStyle = '#34d399';
+    ctx.fillText('Vout', cx + 58, cy - 10);
+    ctx.fillStyle = '#fbbf24'; ctx.font = '12px sans-serif';
+    ctx.fillText('v− ≈ 0V', cx - 72, cy - 28);
+
+    if (currentMod === 'B') {
+      drawAxes(gx, gy, gw, gh, 'Input Voltage Vin (V)', 'Output Voltage Vout (V)');
+      const maxX = 5, maxY = 20;
+      const midX = gx + gw / 2, midY = gy + gh / 2;
+
+      // Zero axes
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY);
+      ctx.moveTo(midX, gy); ctx.lineTo(midX, gy + gh);
+      ctx.stroke();
+
+      // +/- Vcc dashed rails
+      const yPosRail = midY - (st.vcc / maxY) * (gh / 2);
+      const yNegRail = midY + (st.vcc / maxY) * (gh / 2);
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, yPosRail); ctx.lineTo(gx + gw, yPosRail);
+      ctx.moveTo(gx, yNegRail); ctx.lineTo(gx + gw, yNegRail);
+      ctx.stroke();
+      ctx.restore();
+
+      // Transfer characteristic
+      const av = -st.rf / st.rin;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
       ctx.beginPath();
       for (let i = 0; i <= 100; i++) {
-        const logA = 1 + (i / 100) * 3; // 10 to 10,000
-        const aVal = Math.pow(10, logA);
-        const gVal = aVal / (1.0 + beta * aVal);
-        const px = 55 + (i / 100) * (w - 95);
-        const py = 225 - (gVal / ideal) * 0.82 * 200;
+        const vx = -maxX + (i / 100) * (2 * maxX);
+        const vy = Math.max(-st.vcc, Math.min(st.vcc, av * vx));
+        const px = midX + (vx / maxX) * (gw / 2);
+        const py = midY - (vy / maxY) * (gh / 2);
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
 
-      const curX = 55 + ((Math.log10(aol) - 1) / 3) * (w - 95);
-      const curY = 225 - (acl / ideal) * 0.82 * 200;
-      ctx.fillStyle = '#4ade80';
-      ctx.beginPath(); ctx.arc(curX, curY, 6, 0, 2*Math.PI); ctx.fill();
-      ctx.fillStyle = '#fbbf24'; ctx.font = '12px sans-serif';
-      ctx.fillText(`Ideal Closed-Loop Gain 1/β = ${ideal.toFixed(2)}`, 65, yIdeal - 6);
-      ctx.fillText('Open-Loop Gain A_ol (Log Scale: 10 → 10,000)', w*0.35, 248);
+      // Operating dot
+      const opVout = Math.max(-st.vcc, Math.min(st.vcc, av * st.vin));
+      const dotX = midX + (st.vin / maxX) * (gw / 2);
+      const dotY = midY - (opVout / maxY) * (gh / 2);
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(dotX, dotY, 6, 0, Math.PI * 2); ctx.fill();
 
-      eqOutput.textContent =
-`NEGATIVE FEEDBACK CLOSED-LOOP ANALYSIS (Slides 17–18):
-A = A_ol / (1 + β * A_ol) = ${aol.toLocaleString()} / (1 + ${beta.toFixed(2)} * ${aol.toLocaleString()}) = ${acl.toFixed(4)}
-V_out = ${vout.toFixed(4)} V,   V_feedback = β * V_out = ${vfb.toFixed(4)} V,   v_error = V_in+ - V_feedback = ${verr_mv.toFixed(3)} mV`;
-
-    } else if (m === 'invdc') {
-      const rf = parseFloat(document.getElementById('rfBSlider').value);
-      const ri = parseFloat(document.getElementById('riBSlider').value);
-      const vi = parseFloat(document.getElementById('viBSlider').value);
-      document.getElementById('rfBVal').textContent = `${rf} kΩ`;
-      document.getElementById('riBVal').textContent = `${ri} kΩ`;
-      document.getElementById('viBVal').textContent = (vi >= 0 ? '+' : '') + vi.toFixed(1);
-
-      const av = -(rf / ri);
-      const vo_ideal = av * vi;
-      const vo = Math.max(-15, Math.min(15, vo_ideal));
-      const i1_ma = vi / ri;
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Closed-Loop Gain V<sub>out</sub> / V<sub>i</sub> = &minus;R<sub>f</sub> / R<sub>i</sub>:</span><strong style="color:#fbbf24">${av.toFixed(3)} V/V</strong></div>
-        <div class="readout-row"><span>Output Voltage V<sub>out</sub> (&plusmn;15 V rails):</span><strong style="color:#4ade80">${vo.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Input &amp; Feedback Current i<sub>1</sub> = i<sub>2</sub>:</span><strong>${i1_ma.toFixed(3)} mA</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Virtual Ground KCL (Slides 20–27):</strong> Because V<sub>in+</sub> = 0 V, ideal negative feedback forces V<sub>in&minus;</sub> = 0 V (virtual ground), so i<sub>1</sub> = V<sub>i</sub>/R<sub>i</sub> = i<sub>2</sub> = &minus;V<sub>out</sub>/R<sub>f</sub>.`;
-
-      // Draw inverting op-amp schematic diagram
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
-      // Triangle
-      const tx = w * 0.52, ty = 145;
-      ctx.beginPath(); ctx.moveTo(tx, ty - 45); ctx.lineTo(tx, ty + 45); ctx.lineTo(tx + 85, ty); ctx.closePath(); ctx.stroke();
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('−', tx + 8, ty - 14); ctx.fillText('+', tx + 8, ty + 24);
-      // Wires
-      ctx.beginPath(); ctx.moveTo(110, ty - 20); ctx.lineTo(tx, ty - 20); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx - 35, ty + 20); ctx.lineTo(tx, ty + 20); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx - 35, ty + 20); ctx.lineTo(tx - 35, ty + 55); ctx.stroke();
-      // Feedback loop
-      ctx.beginPath(); ctx.moveTo(tx - 60, ty - 20); ctx.lineTo(tx - 60, 55); ctx.lineTo(tx + 115, 55); ctx.lineTo(tx + 115, ty); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx + 85, ty); ctx.lineTo(w - 95, ty); ctx.stroke();
-
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif';
-      ctx.fillText(`Vi = ${vi >= 0 ? '+' : ''}${vi.toFixed(1)} V`, 35, ty - 16);
-      ctx.fillText(`Ri = ${ri} kΩ`, 135, ty - 30);
-      ctx.fillText(`Rf = ${rf} kΩ`, tx + 5, 44);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillText(`Vout = ${vo.toFixed(2)} V`, w - 115, ty - 12);
-      ctx.fillStyle = '#fb7185';
-      ctx.fillText(`Virtual Ground: v1 = 0 V, i_in = 0 A`, tx - 125, ty - 32);
-
-      eqOutput.textContent =
-`LTSPICE IDEAL INVERTING AMPLIFIER NETLIST (Slides 26–27):
-.lib opamp.sub
-Vs in 0 ${vi.toFixed(2)}
-Ri in vminus ${ri}k
-Rf vminus vout ${rf}k
-XU1 0 vminus vout opamp Aol=100K GBW=10Meg
-.op
-Result: Vout/Vi = -Rf/Ri = ${av.toFixed(4)}   =>   Vout = ${vo.toFixed(4)} V`;
-
-    } else if (m === 'invac') {
-      const rf = parseFloat(document.getElementById('rfCSlider').value);
-      const ri = parseFloat(document.getElementById('riCSlider').value);
-      const vp = parseFloat(document.getElementById('vpCSlider').value);
-      document.getElementById('rfCVal').textContent = `${rf} kΩ`;
-      document.getElementById('riCVal').textContent = `${ri} kΩ`;
-      document.getElementById('vpCVal').textContent = vp.toFixed(1);
-
-      const av = -(rf / ri);
-      const vout_pk_unclipped = Math.abs(av) * vp;
-      const clipped = vout_pk_unclipped > 15.0;
-      const vout_pk = Math.min(15.0, vout_pk_unclipped);
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Voltage Gain A<sub>v</sub> = &minus;R<sub>f</sub> / R<sub>i</sub>:</span><strong style="color:#fbbf24">${av.toFixed(3)} V/V (180&deg; inverted)</strong></div>
-        <div class="readout-row"><span>Output Peak Voltage |V<sub>out,peak</sub>|:</span><strong style="color:${clipped ? '#fb7185' : '#4ade80'}">${vout_pk.toFixed(3)} V ${clipped ? '(CLIPPED @ ±15V)' : '(Linear Sine)'}</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>AC Phase Inversion (Exercise 2, Slide 28):</strong> Output sinusoid is 180&deg; out of phase with V<sub>i</sub>(t) = V<sub>p</sub> sin(2&pi;&middot;100t) and scaled by R<sub>f</sub>/R<sub>i</sub>.`;
-
-      const cy = h * 0.5;
-      ctx.strokeStyle = '#334155'; ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(w - 30, cy); ctx.stroke();
-
-      // Input sine (blue)
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i <= 300; i++) {
-        const th = (i / 300) * 3 * 2 * Math.PI;
-        const yv = vp * Math.sin(th);
-        const px = 40 + (i / 300) * (w - 70);
-        const py = cy - (yv / 15.0) * 105;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-
-      // Inverted output sine (rose)
-      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      for (let i = 0; i <= 300; i++) {
-        const th = (i / 300) * 3 * 2 * Math.PI;
-        const yv = Math.max(-15, Math.min(15, av * vp * Math.sin(th)));
-        const px = 40 + (i / 300) * (w - 70);
-        const py = cy - (yv / 15.0) * 105;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
-      ctx.fillText('Blue: Input Vi(t)  |  Red: Inverted Output Vout(t) = -(Rf/Ri) * Vi(t)  [3 cycles @ 100 Hz = 30 ms]', 45, 20);
-
-      eqOutput.textContent =
-`AC INVERTING AMPLIFIER TRANSIENT RESPONSE (Exercise 2, Slide 28):
-Vi(t)   = ${vp.toFixed(2)} * sin(2π * 100 * t) V
-Vout(t) = -(${rf}/${ri}) * Vi(t) = ${av.toFixed(3)} * ${vp.toFixed(2)} * sin(2π * 100 * t) V
-Peak Amplitude |Vout,peak| = ${vout_pk.toFixed(3)} V   |   Phase Shift = 180°`;
-
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('-5V', gx + 12, gy + gh + 15);
+      ctx.fillText('0V', midX, gy + gh + 15);
+      ctx.fillText('+5V', gx + gw - 12, gy + gh + 15);
+      ctx.textAlign = 'right';
+      ctx.fillText('+20V', gx - 6, gy + 12);
+      ctx.fillText('0V', gx - 6, midY + 4);
+      ctx.fillText('-20V', gx - 6, gy + gh);
     } else {
-      const rf = parseFloat(document.getElementById('rfDSlider').value);
-      const ri = parseFloat(document.getElementById('riDSlider').value);
-      const vin = parseFloat(document.getElementById('vinDSlider').value);
-      document.getElementById('rfDVal').textContent = `${rf} kΩ`;
-      document.getElementById('riDVal').textContent = `${ri} kΩ`;
-      document.getElementById('vinDVal').textContent = (vin >= 0 ? '+' : '') + vin.toFixed(1);
+      // Module C: AC Scope
+      drawAxes(gx, gy, gw, gh, 'Time (2 Cycles)', 'Voltage (V)');
+      const maxY = 18;
+      const midY = gy + gh / 2;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
 
-      const beta = ri / (ri + rf);
-      const acl = 1.0 + rf / ri;
-      const vout = acl * vin;
+      // +/- Vcc dotted rails
+      const yPosRail = midY - (st.vcc / maxY) * (gh / 2);
+      const yNegRail = midY + (st.vcc / maxY) * (gh / 2);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, yPosRail); ctx.lineTo(gx + gw, yPosRail);
+      ctx.moveTo(gx, yNegRail); ctx.lineTo(gx + gw, yNegRail);
+      ctx.stroke();
+      ctx.restore();
 
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Divider Feedback Factor &beta; = R<sub>i</sub> / (R<sub>i</sub> + R<sub>f</sub>):</span><strong style="color:#38bdf8">${beta.toFixed(4)}</strong></div>
-        <div class="readout-row"><span>Non-Inverting Gain A = 1/&beta; = 1 + R<sub>f</sub>/R<sub>i</sub>:</span><strong style="color:#fbbf24">+${acl.toFixed(3)} V/V</strong></div>
-        <div class="readout-row"><span>Output Voltage V<sub>out</sub>:</span><strong style="color:#4ade80">${vout >= 0 ? '+' : ''}${vout.toFixed(3)} V</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Non-Inverting Feedback Divider (Slide 19):</strong> V<sub>in&minus;</sub> = &beta; V<sub>out</sub> = [R<sub>i</sub>/(R<sub>i</sub> + R<sub>f</sub>)] V<sub>out</sub>. Setting V<sub>in&minus;</sub> = V<sub>in+</sub> yields V<sub>out</sub> = (1 + R<sub>f</sub>/R<sub>i</sub>) V<sub>in</sub>.`;
+      // Vin dashed
+      ctx.save();
+      ctx.setLineDash([7, 4]);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const th = (i / 140) * Math.PI * 4 + phase;
+        const vy = st.vp * Math.sin(th);
+        const px = gx + (i / 140) * gw;
+        const py = midY - (vy / maxY) * (gh / 2);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
 
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
-      const tx = w * 0.45, ty = 115;
-      ctx.beginPath(); ctx.moveTo(tx, ty - 40); ctx.lineTo(tx, ty + 40); ctx.lineTo(tx + 80, ty); ctx.closePath(); ctx.stroke();
-      ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 15px sans-serif';
-      ctx.fillText('+', tx + 8, ty - 12); ctx.fillText('−', tx + 8, ty + 22);
-      ctx.beginPath(); ctx.moveTo(110, ty - 18); ctx.lineTo(tx, ty - 18); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx + 80, ty); ctx.lineTo(w - 100, ty); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx - 30, ty + 18);
+      // Vout solid (inverted + clipped)
+      const av = -st.rf / st.rin;
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const th = (i / 140) * Math.PI * 4 + phase;
+        const raw = av * st.vp * Math.sin(th);
+        const vy = Math.max(-st.vcc, Math.min(st.vcc, raw));
+        const px = gx + (i / 140) * gw;
+        const py = midY - (vy / maxY) * (gh / 2);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '12px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('+18V', gx - 6, gy + 12);
+      ctx.fillText('0V', gx - 6, midY + 4);
+      ctx.fillText('-18V', gx - 6, gy + gh);
+    }
+  } else if (currentMod === 'D') {
+    const st = state.D;
+    const cx = 175, cy = h / 2 - 5;
+    drawOpAmp(cx, cy, false, st.vcc);
+
+    // Vin into + terminal (top)
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(65, cy - 17); ctx.lineTo(cx - 32, cy - 17); ctx.stroke();
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(`Vin=${st.vin}V`, 60, cy - 13);
+
+    // Feedback divider on - terminal (bottom)
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 32, cy + 17); ctx.lineTo(cx - 48, cy + 17); ctx.lineTo(cx - 48, cy + 68);
+    ctx.moveTo(cx + 34, cy); ctx.lineTo(cx + 52, cy); ctx.lineTo(cx + 52, cy + 68);
+    ctx.moveTo(cx + 52, cy); ctx.lineTo(cx + 76, cy);
+    ctx.stroke();
+    drawResistor(cx - 48, cy + 68, cx + 52, cy + 68, `Rf=${st.rf}k`, 'bottom');
+    drawResistor(cx - 48, cy + 68, cx - 48, cy + 135, `Ri=${st.ri}k`, 'left');
+    drawGround(cx - 48, cy + 135);
+
+    ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
+    ctx.fillText('Vout', cx + 58, cy - 10);
+    ctx.fillStyle = '#fbbf24'; ctx.font = '12px sans-serif';
+    ctx.fillText('vf = β·Vout', cx - 108, cy + 36);
+
+    // Transfer Graph
+    drawAxes(gx, gy, gw, gh, 'Input Voltage Vin (V)', 'Voltage (V)');
+    const maxX = 4, maxY = 18;
+    const midX = gx + gw / 2, midY = gy + gh / 2;
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY);
+    ctx.moveTo(midX, gy); ctx.lineTo(midX, gy + gh);
+    ctx.stroke();
+
+    const av = 1 + st.rf / st.ri;
+    const beta = st.ri / (st.ri + st.rf);
+
+    // Solid Vout
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const vx = -maxX + (i / 100) * (2 * maxX);
+      const vy = Math.max(-st.vcc, Math.min(st.vcc, av * vx));
+      const px = midX + (vx / maxX) * (gw / 2);
+      const py = midY - (vy / maxY) * (gh / 2);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Dashed Vf
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const vx = -maxX + (i / 100) * (2 * maxX);
+      const vy = beta * Math.max(-st.vcc, Math.min(st.vcc, av * vx));
+      const px = midX + (vx / maxX) * (gw / 2);
+      const py = midY - (vy / maxY) * (gh / 2);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    const opVout = Math.max(-st.vcc, Math.min(st.vcc, av * st.vin));
+    const dotX = midX + (st.vin / maxX) * (gw / 2);
+    const dotY = midY - (opVout / maxY) * (gh / 2);
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.arc(dotX, dotY, 6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('-4V', gx + 12, gy + gh + 15);
+    ctx.fillText('0V', midX, gy + gh + 15);
+    ctx.fillText('+4V', gx + gw - 12, gy + gh + 15);
+    ctx.textAlign = 'right';
+    ctx.fillText('+18V', gx - 6, gy + 12);
+    ctx.fillText('0V', gx - 6, midY + 4);
+    ctx.fillText('-18V', gx - 6, gy + gh);
+  }
+}
+
+function tick() {
+  if (!isLive) return;
+  phase += 0.05;
+  if (currentMod === 'A') {
+    state.A.AolLog = 1 + ((state.A.AolLog - 1 + 0.03) % 5);
+    document.getElementById('rng_AolLog').value = state.A.AolLog;
+    document.getElementById('val_AolLog').innerHTML = moduleConfigs.A.sliders[0].fmt(state.A.AolLog);
+  } else if (currentMod === 'B') {
+    state.B.vin = -4 + ((state.B.vin + 4 + 0.06) % 8);
+    document.getElementById('rng_vin').value = state.B.vin;
+    document.getElementById('val_vin').innerHTML = moduleConfigs.B.sliders[0].fmt(state.B.vin);
+  } else if (currentMod === 'D') {
+    state.D.vin = -3.5 + ((state.D.vin + 3.5 + 0.05) % 7);
+    document.getElementById('rng_vin').value = state.D.vin;
+    document.getElementById('val_vin').innerHTML = moduleConfigs.D.sliders[0].fmt(state.D.vin);
+  }
+  updateMetrics();
+  draw();
+  animId = requestAnimationFrame(tick);
+}
+
+liveBtn.addEventListener('click', () => {
+  isLive = !isLive;
+  liveBtn.textContent = isLive ? '⏸ Pause' : '▶ Live Sim';
+  liveBtn.classList.toggle('paused', isLive);
+  if (isLive) tick();
+  else cancelAnimationFrame(animId);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMod = btn.dataset.mod;
+    buildUI();
+  });
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+buildUI();
+</script>
+</body>
+</html>
