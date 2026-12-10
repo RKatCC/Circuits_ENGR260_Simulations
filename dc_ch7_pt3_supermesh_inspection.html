@@ -183,7 +183,7 @@
         <input type="range" id="v3BSlider" min="0" max="25" step="5" value="10" oninput="draw()">
       </div>
       <div class="control-row">
-        <div class="label-line"><span class="sym">Outer Resistors (<i>R</i><sub>1</sub>=<i>R</i><sub>2</sub>=<i>R</i><sub>3</sub>)</span><span class="val" id="roBVal">6 &Omega;</span></div>
+        <div class="label-line"><span class="sym">Top Resistors (<i>R</i><sub>1</sub>=<i>R</i><sub>2</sub>=<i>R</i><sub>3</sub>)</span><span class="val" id="roBVal">6 &Omega;</span></div>
         <input type="range" id="roBSlider" min="2" max="12" step="2" value="6" oninput="draw()">
       </div>
       <div class="control-row">
@@ -290,6 +290,19 @@ function drawResistor(ctx, x1, y1, x2, y2, color='#f59e0b') {
   ctx.stroke();
 }
 
+function drawVoltageSource(ctx, x, y, color, label, labelSide='left') {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('+', x - 4, y - 5);
+  ctx.fillText('−', x - 4, y + 15);
+  ctx.font = 'bold 12px system-ui';
+  if (labelSide === 'left') ctx.fillText(label, x - 68, y + 4);
+  else ctx.fillText(label, x + 24, y + 4);
+}
+
 function drawMeshLoop(ctx, cx, cy, r, color, label) {
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
@@ -329,7 +342,6 @@ function drawModuleA(ctx, w, h) {
   document.getElementById('r1AVal').textContent = R1 + ' \u03A9';
   document.getElementById('r2AVal').textContent = R2 + ' \u03A9';
 
-  // I2 - I1 = Is; R1*I1 + R2*I2 = Vs => (R1+R2)*I1 + R2*Is = Vs
   const I1 = (Vs - R2 * Is) / (R1 + R2);
   const I2 = I1 + Is;
 
@@ -342,7 +354,6 @@ function drawModuleA(ctx, w, h) {
   const xL = w * 0.16, xM = w * 0.48, xR = w * 0.80;
   const yT = h * 0.26, yB = h * 0.74, yMid = (yT + yB) / 2;
 
-  // Dashed Supermesh Outer Loop Boundary
   ctx.save();
   ctx.strokeStyle = '#38bdf8';
   ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
@@ -366,17 +377,8 @@ function drawModuleA(ctx, w, h) {
   ctx.moveTo(xM, yMid + 20); ctx.lineTo(xM, yB);
   ctx.stroke();
 
-  // Vs (+ / -)
-  ctx.strokeStyle = '#38bdf8';
-  ctx.beginPath(); ctx.arc(xL, yMid, 20, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 15px monospace';
-  ctx.fillText('+', xL - 4, yMid - 5);
-  ctx.fillText('−', xL - 4, yMid + 15);
-  ctx.font = 'bold 13px system-ui';
-  ctx.fillText(`Vs=${Vs}V`, xL - 76, yMid + 4);
+  drawVoltageSource(ctx, xL, yMid, '#38bdf8', `Vs=${Vs}V`, 'left');
 
-  // R1 and R2
   drawResistor(ctx, xL + 20, yT, xM - 20, yT, '#f59e0b');
   ctx.fillStyle = '#f59e0b';
   ctx.fillText(`R1=${R1}\u03A9`, (xL + xM)/2 - 22, yT - 10);
@@ -385,7 +387,6 @@ function drawModuleA(ctx, w, h) {
   ctx.fillStyle = '#fb7185';
   ctx.fillText(`R2=${R2}\u03A9`, (xM + xR)/2 - 22, yT - 10);
 
-  // Shared Is Current Source
   ctx.strokeStyle = '#10b981';
   ctx.fillStyle = '#10b981';
   ctx.beginPath(); ctx.arc(xM, yMid, 20, 0, Math.PI * 2); ctx.stroke();
@@ -415,29 +416,54 @@ function drawModuleB(ctx, w, h) {
   const I3 = (V1 * (b * b) - V3 * (a * c - b * b)) / det;
 
   document.getElementById('readout1').innerHTML = `
+    <div>Mesh Excitation Vector: <strong>[V] = [${V1}V, 0V, &minus;${V3}V]<sup>T</sup></strong> (Mesh 2 has 0 independent sources)</div>
     <div>Mesh Currents: <span class="badge-c">I<sub>1</sub>=${I1.toFixed(2)}A</span>, <span class="badge-a">I<sub>2</sub>=${I2.toFixed(2)}A</span>, <span class="badge-g">I<sub>3</sub>=${I3.toFixed(2)}A</span></div>
   `;
 
-  const xs = [w * 0.11, w * 0.28, w * 0.45, w * 0.62];
+  const xs = [w * 0.12, w * 0.28, w * 0.44, w * 0.59];
   const yT = h * 0.25, yB = h * 0.74, yMid = (yT + yB) / 2;
 
+  // Outer frame wires
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(xs[0], yMid - 20); ctx.lineTo(xs[0], yT); ctx.lineTo(xs[3], yT);
-  ctx.lineTo(xs[3], yMid - 20);
+  ctx.moveTo(xs[0], yMid - 20); ctx.lineTo(xs[0], yT); ctx.lineTo(xs[0] + 10, yT);
+  ctx.moveTo(xs[1] - 10, yT); ctx.lineTo(xs[1] + 10, yT);
+  ctx.moveTo(xs[2] - 10, yT); ctx.lineTo(xs[2] + 10, yT);
+  ctx.moveTo(xs[3] - 10, yT); ctx.lineTo(xs[3], yT); ctx.lineTo(xs[3], yMid - 20);
   ctx.moveTo(xs[0], yMid + 20); ctx.lineTo(xs[0], yB); ctx.lineTo(xs[3], yB);
   ctx.moveTo(xs[3], yMid + 20); ctx.lineTo(xs[3], yB);
   ctx.stroke();
 
+  // Left Voltage Source V1 (+ at top, - at bottom) & Right Voltage Source V3 (+ at top, - at bottom)
+  drawVoltageSource(ctx, xs[0], yMid, '#38bdf8', `V1=${V1}V`, 'left');
+  drawVoltageSource(ctx, xs[3], yMid, '#10b981', `V3=${V3}V`, 'right');
+
+  // Top Resistors R1, R2, R3
+  drawResistor(ctx, xs[0] + 10, yT, xs[1] - 10, yT, '#f59e0b');
+  drawResistor(ctx, xs[1] + 10, yT, xs[2] - 10, yT, '#f59e0b');
+  drawResistor(ctx, xs[2] + 10, yT, xs[3] - 10, yT, '#f59e0b');
+
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText(`R1=${Ro}\u03A9`, (xs[0]+xs[1])/2 - 20, yT - 12);
+  ctx.fillText(`R2=${Ro}\u03A9`, (xs[1]+xs[2])/2 - 20, yT - 12);
+  ctx.fillText(`R3=${Ro}\u03A9`, (xs[2]+xs[3])/2 - 20, yT - 12);
+
+  // Shared Vertical Resistors R12 and R23
   drawResistor(ctx, xs[1], yT, xs[1], yB, '#fb7185');
   drawResistor(ctx, xs[2], yT, xs[2], yB, '#fb7185');
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(`R12=${Rs}\u03A9`, xs[1] - 24, yB + 18);
+  ctx.fillText(`R23=${Rs}\u03A9`, xs[2] - 24, yB + 18);
 
-  drawMeshLoop(ctx, (xs[0]+xs[1])/2, yMid, 28, '#38bdf8', `I1=${I1.toFixed(1)}A`);
-  drawMeshLoop(ctx, (xs[1]+xs[2])/2, yMid, 28, '#f59e0b', `I2=${I2.toFixed(1)}A`);
-  drawMeshLoop(ctx, (xs[2]+xs[3])/2, yMid, 28, '#10b981', `I3=${I3.toFixed(1)}A`);
+  // Clockwise Mesh Loops I1, I2, I3
+  drawMeshLoop(ctx, (xs[0]+xs[1])/2, yMid + 4, 26, '#38bdf8', `I1=${I1.toFixed(1)}A`);
+  drawMeshLoop(ctx, (xs[1]+xs[2])/2, yMid + 4, 26, '#f59e0b', `I2=${I2.toFixed(1)}A`);
+  drawMeshLoop(ctx, (xs[2]+xs[3])/2, yMid + 4, 26, '#10b981', `I3=${I3.toFixed(1)}A`);
 
-  const mx = w * 0.68, my = 36, mw = w * 0.29, mh = h - 72;
+  // Matrix Readout Box
+  const mx = w * 0.70, my = 36, mw = w * 0.28, mh = h - 72;
   ctx.fillStyle = '#0f172a';
   ctx.strokeStyle = '#334155';
   ctx.fillRect(mx, my, mw, mh);
@@ -448,15 +474,18 @@ function drawModuleB(ctx, w, h) {
     `[${a}, ${b},  0]`,
     `[${b}, ${c}, ${b}]`,
     `[ 0, ${b}, ${a}]`,
-    '-------------------',
-    `V_vec = [${V1}, 0, ${-V3}]T`,
+    '--------------------',
+    'Mesh Source [V_mesh]:',
+    `[${V1}, 0, ${-V3}]T`,
+    '(Mesh 2 has 0 sources)',
+    '--------------------',
     `I1 = ${I1.toFixed(3)} A`,
     `I2 = ${I2.toFixed(3)} A`,
     `I3 = ${I3.toFixed(3)} A`
   ];
   lines.forEach((ln, i) => {
-    ctx.fillStyle = i >= 6 ? '#10b981' : '#f8fafc';
-    ctx.fillText(ln, mx + 10, my + 26 + i * 22);
+    ctx.fillStyle = i >= 9 ? '#10b981' : (i === 5 ? '#38bdf8' : (i === 7 ? '#94a3b8' : '#f8fafc'));
+    ctx.fillText(ln, mx + 10, my + 24 + i * 21);
   });
 }
 
@@ -475,7 +504,6 @@ function drawModuleC(ctx, w, h) {
     <div>Recommended Method: <span class="badge-a">${rec}</span></div>
   `;
 
-  // Bar comparison of unknown count
   const gx = 90, gy = 70, gw = w - 180, gh = h - 140;
   ctx.strokeStyle = '#475569';
   ctx.strokeRect(gx, gy, gw, gh);
