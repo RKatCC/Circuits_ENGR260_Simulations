@@ -1,277 +1,622 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — AC Ch 7 (Part 1): Power Waveforms &amp; Real/Reactive Power</title>
-  <style>
-    :root {
-      --bg: #0f172a; --panel: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8;
-      --accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    header {
-      background: #020617; border-bottom: 1px solid var(--border);
-      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-    }
-    header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
-    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn {
-      background: var(--panel); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;
-    }
-    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
-    main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
-    .tab-content { display: none; }
-    .tab-content.active { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
-    @media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-    .card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 12px; }
-    .control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
-    .control-group label span { color: var(--text); font-weight: 700; }
-    input[type="range"], select { width: 100%; accent-color: var(--accent); }
-    select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px; border-radius: 6px; }
-    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-    .metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
-    .metric .m-val { font-size: 1.05rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
-    canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
-    .formula-box {
-      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
-      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--accent);
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENGR 260 — AC Analysis (Part 1): Sinusoids, True RMS &amp; Fourier Harmonics</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #0b1324;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 640px;
+    max-height: 640px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; }
+  .title-block p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 98px;
+  }
+  .live-btn.paused { background: #d97706; border-color: #fbbf24; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 8px; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sym { display: inline-flex; align-items: baseline; }
+  .sym sub { font-size: 10px; line-height: 1; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  select {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .metrics {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-label { color: var(--muted); font-size: 11px; }
+  .metric-val { font-weight: 700; font-size: 13px; }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .preset-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .preset-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #475569; }
+  .preset-text { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .canvas-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+  }
+</style>
 </head>
 <body>
+
 <header>
-  <div>
-    <h1>ENGR 260: AC Ch 7 (Part 1) — Power Waveforms &amp; P / Q / S</h1>
-    <p>Cañada College Engineering • Instantaneous Power p(t) = v(t)i(t) &amp; Series RL / RC Power Calculator</p>
+  <div class="title-block">
+    <h1>AC Analysis (Part 1): Sinusoids, True RMS &amp; Fourier Harmonics</h1>
+    <p>Analyze <em>v</em>(<em>t</em>) = <em>V</em><sub>dc</sub> + <em>V</em><sub>m</sub>cos(&omega;<em>t</em> + &theta;), True RMS heating equivalence, and harmonic spectrum filtering.</p>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('t1', this)">1. Instantaneous Power Waveforms</button>
-    <button class="tab-btn" onclick="switchTab('t2', this)">2. Series RL / RC Solver (Ex 7.1 &amp; 7.2)</button>
+    <button class="tab-btn active" data-mod="1">Item 1: Sinusoids &amp; True RMS</button>
+    <button class="tab-btn" data-mod="2">Item 2: Fourier Harmonics &amp; Filter</button>
   </div>
+  <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
 </header>
 
-<main>
-  <!-- TAB 1: INSTANTANEOUS WAVEFORMS -->
-  <section id="t1" class="tab-content active">
-    <div class="card">
-      <h2>Waveform Parameters</h2>
-      <div class="control-group">
-        <label>Voltage Peak (V<sub>p</sub>) <span id="l_vp">10 V</span></label>
-        <input type="range" id="i_vp" min="1" max="20" step="1" value="10" oninput="drawWave()">
-      </div>
-      <div class="control-group">
-        <label>Current Peak (I<sub>p</sub>) <span id="l_ip">2 A</span></label>
-        <input type="range" id="i_ip" min="1" max="10" step="1" value="2" oninput="drawWave()">
-      </div>
-      <div class="control-group">
-        <label>Phase Angle (&theta; = &theta;<sub>V</sub> &minus; &theta;<sub>I</sub>) <span id="l_th">45&deg;</span></label>
-        <input type="range" id="i_th" min="-90" max="90" step="5" value="45" oninput="drawWave()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Real Power (P<sub>avg</sub>)</div><div class="m-val" id="o_p1">7.07 W</div></div>
-        <div class="metric"><div class="m-label">Reactive Power (Q)</div><div class="m-val" id="o_q1" style="color:var(--warn);">7.07 VAR</div></div>
-        <div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s1" style="color:var(--accent);">10.00 VA</div></div>
-        <div class="metric"><div class="m-label">Power Factor</div><div class="m-val" id="o_pf1" style="color:var(--accent2);">0.707 Lag</div></div>
-      </div>
-      <div class="formula-box" id="f_w1">p(t) = 0.5·Vp·Ip·[cos(θ) + cos(2ωt - θ)]</div>
+<div class="workspace">
+  <div class="controls">
+    <div id="sliders" class="slider-group"></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="preset-box">
+      <button id="presetBtn" class="preset-btn">Generate Randomized Validation Preset</button>
+      <div id="presetText" class="preset-text">Click to load randomized verification values.</div>
     </div>
-    <div class="card">
-      <h2>v(t) [Red], i(t) [Green], and Instantaneous Power p(t) [Cyan]</h2>
-      <canvas id="c1" width="760" height="420"></canvas>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <span id="panelTitle">Item 1: Sinusoidal Waveform &amp; True RMS Value</span>
+      <div id="legend" class="legend"></div>
     </div>
-  </section>
-
-  <!-- TAB 2: SERIES RL / RC SOLVER (EX 7.1 & 7.2) -->
-  <section id="t2" class="tab-content">
-    <div class="card">
-      <h2>Series RL / RC Circuit (Ex 7.1 &amp; 7.2)</h2>
-      <div class="control-group">
-        <label>Reactive Component Type</label>
-        <select id="i_type" onchange="drawCircuit()">
-          <option value="L">Inductor L (Example #7.1)</option>
-          <option value="C">Capacitor C (Example #7.2)</option>
-        </select>
-      </div>
-      <div class="control-group">
-        <label>Source Peak (E<sub>peak</sub>) <span id="l_e2">10 Vp</span></label>
-        <input type="range" id="i_e2" min="2" max="50" step="1" value="10" oninput="drawCircuit()">
-      </div>
-      <div class="control-group">
-        <label>Frequency (f) <span id="l_f2">1.0 kHz</span></label>
-        <input type="range" id="i_f2" min="0.5" max="10" step="0.5" value="1.0" oninput="drawCircuit()">
-      </div>
-      <div class="control-group">
-        <label>Resistance (R) <span id="l_r2">10 &Omega;</span></label>
-        <input type="range" id="i_r2" min="2" max="50" step="1" value="10" oninput="drawCircuit()">
-      </div>
-      <div class="control-group" id="grp_l">
-        <label>Inductance (L) <span id="l_l2">1.0 mH</span></label>
-        <input type="range" id="i_l2" min="0.5" max="10" step="0.5" value="1.0" oninput="drawCircuit()">
-      </div>
-      <div class="control-group" id="grp_c" style="display:none;">
-        <label>Capacitance (C) <span id="l_c2">10 &mu;F</span></label>
-        <input type="range" id="i_c2" min="1" max="50" step="1" value="10" oninput="drawCircuit()">
-      </div>
-
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Real Power (P)</div><div class="m-val" id="o_p2">3.585 W</div></div>
-        <div class="metric"><div class="m-label">Reactive Power (Q)</div><div class="m-val" id="o_q2" style="color:var(--warn);">2.252 VAR</div></div>
-        <div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s2" style="color:var(--accent);">4.233 VA</div></div>
-        <div class="metric"><div class="m-label">RMS Current (I<sub>rms</sub>)</div><div class="m-val" id="o_i2" style="color:var(--accent2);">0.599 A</div></div>
-      </div>
-      <div class="formula-box" id="f_c2">Vrms = 7.071 V | X = 6.283 Ω | |Z| = 11.81 Ω</div>
-    </div>
-    <div class="card">
-      <h2>Series AC Circuit &amp; Element Power Breakdown</h2>
-      <canvas id="c2" width="760" height="420"></canvas>
-    </div>
-  </section>
-</main>
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
 
 <script>
-  function switchTab(id, btn) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    btn.classList.add('active');
-    if (id === 't1') drawWave();
-    if (id === 't2') drawCircuit();
-  }
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slidersEl = document.getElementById('sliders');
+const metricsEl = document.getElementById('metrics');
+const presetTextEl = document.getElementById('presetText');
+const panelTitleEl = document.getElementById('panelTitle');
+const legendEl = document.getElementById('legend');
+const liveBtn = document.getElementById('liveBtn');
 
-  function drawWave() {
-    const vp = parseFloat(document.getElementById('i_vp').value);
-    const ip = parseFloat(document.getElementById('i_ip').value);
-    const th = parseFloat(document.getElementById('i_th').value);
-    const rad = (th * Math.PI) / 180;
+let currentMod = '1';
+let isLive = false;
+let animId = null;
+let phaseShift = 0;
 
-    document.getElementById('l_vp').textContent = `${vp} V`;
-    document.getElementById('l_ip').textContent = `${ip} A`;
-    document.getElementById('l_th').textContent = `${th}°`;
+const state = {
+  1: { vm: 10.0, vdc: 2.0, freq: 60, theta: 30 },
+  2: { vp: 10.0, f0: 100, fc: 150, filterType: 'RC' }
+};
 
-    const S = 0.5 * vp * ip;
-    const P = S * Math.cos(rad);
-    const Q = S * Math.sin(rad);
-    const pf = Math.cos(rad);
-    const pfLabel = th === 0 ? '1.00 Unity' : `${pf.toFixed(3)} ${th > 0 ? 'Lag' : 'Lead'}`;
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
-    document.getElementById('o_p1').textContent = `${P.toFixed(2)} W`;
-    document.getElementById('o_q1').textContent = `${Math.abs(Q).toFixed(2)} VAR`;
-    document.getElementById('o_s1').textContent = `${S.toFixed(2)} VA`;
-    document.getElementById('o_pf1').textContent = pfLabel;
-
-    const canvas = document.getElementById('c1');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height, midY = H / 2;
-    ctx.clearRect(0, 0, W, H);
-
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(40, midY); ctx.lineTo(W - 20, midY); ctx.stroke();
-
-    const maxP = vp * ip;
-    const scaleY = (midY - 35) / Math.max(vp, ip, maxP * 0.65);
-
-    ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.2; ctx.beginPath();
-    for (let x = 40; x <= W - 20; x++) {
-      const wt = ((x - 40) / (W - 60)) * 2 * Math.PI;
-      const y = midY - vp * Math.sin(wt) * scaleY;
-      x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.2; ctx.beginPath();
-    for (let x = 40; x <= W - 20; x++) {
-      const wt = ((x - 40) / (W - 60)) * 2 * Math.PI;
-      const y = midY - ip * Math.sin(wt - rad) * scaleY;
-      x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath();
-    for (let x = 40; x <= W - 20; x++) {
-      const wt = ((x - 40) / (W - 60)) * 2 * Math.PI;
-      const p = (vp * Math.sin(wt)) * (ip * Math.sin(wt - rad));
-      const y = midY - p * (scaleY * 0.65);
-      x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    const yAvg = midY - P * (scaleY * 0.65);
-    ctx.setLineDash([6, 4]); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(40, yAvg); ctx.lineTo(W - 20, yAvg); ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = '#f43f5e'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('v(t)', 50, 26);
-    ctx.fillStyle = '#10b981'; ctx.fillText('i(t)', 95, 26);
-    ctx.fillStyle = '#38bdf8'; ctx.fillText('p(t) = v(t)·i(t)', 135, 26);
-    ctx.fillStyle = '#f59e0b'; ctx.fillText(`P_avg = ${P.toFixed(2)} W`, 255, 26);
-  }
-
-  function drawCircuit() {
-    const type = document.getElementById('i_type').value;
-    document.getElementById('grp_l').style.display = type === 'L' ? 'block' : 'none';
-    document.getElementById('grp_c').style.display = type === 'C' ? 'block' : 'none';
-
-    const ep = parseFloat(document.getElementById('i_e2').value);
-    const f = parseFloat(document.getElementById('i_f2').value) * 1e3;
-    const r = parseFloat(document.getElementById('i_r2').value);
-    const l = parseFloat(document.getElementById('i_l2').value) * 1e-3;
-    const c = parseFloat(document.getElementById('i_c2').value) * 1e-6;
-
-    document.getElementById('l_e2').textContent = `${ep} Vp`;
-    document.getElementById('l_f2').textContent = `${(f / 1e3).toFixed(1)} kHz`;
-    document.getElementById('l_r2').textContent = `${r} Ω`;
-    document.getElementById('l_l2').textContent = `${(l * 1e3).toFixed(1)} mH`;
-    document.getElementById('l_c2').textContent = `${(c * 1e6).toFixed(0)} μF`;
-
-    const X = type === 'L' ? 2 * Math.PI * f * l : 1 / (2 * Math.PI * f * c);
-    const Z = Math.hypot(r, X);
-    const vrms = ep / Math.sqrt(2);
-    const irms = vrms / Z;
-    const P = irms * irms * r;
-    const Q = irms * irms * X;
-    const S = vrms * irms;
-
-    document.getElementById('o_p2').textContent = `${P.toFixed(3)} W`;
-    document.getElementById('o_q2').textContent = `${Q.toFixed(3)} VAR`;
-    document.getElementById('o_s2').textContent = `${S.toFixed(3)} VA`;
-    document.getElementById('o_i2').textContent = `${irms.toFixed(3)} A`;
-    document.getElementById('f_c2').textContent = `Vrms = ${vrms.toFixed(3)} V | X = ${X.toFixed(2)} Ω | |Z| = ${Z.toFixed(2)} Ω`;
-
-    const canvas = document.getElementById('c2');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height;
-    ctx.clearRect(0, 0, W, H);
-
-    const maxVal = Math.max(S * 1.2, 1);
-    const bars = [
-      { label: 'Real Power P (W)', val: P, col: '#10b981', x: 140 },
-      { label: `Reactive Power Q_${type} (VAR)`, val: Q, col: '#f59e0b', x: 350 },
-      { label: 'Apparent Power S (VA)', val: S, col: '#38bdf8', x: 560 }
-    ];
-
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(80, 350); ctx.lineTo(680, 350); ctx.stroke();
-
-    bars.forEach(b => {
-      const bh = (b.val / maxVal) * 260;
-      ctx.fillStyle = b.col;
-      ctx.fillRect(b.x - 45, 350 - bh, 90, bh);
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(b.val.toFixed(3), b.x, 340 - bh);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
-      ctx.fillText(b.label, b.x, 375);
+function buildUI() {
+  if (currentMod === '1') {
+    panelTitleEl.textContent = 'Item 1: Sinusoid v(t) = Vdc + Vm·cos(2πft + θ) & True RMS';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; Instantaneous v(t) (Solid)</span>
+      <span style="color:#34d399">&#9632; True Vrms (Dashed)</span>
+      <span style="color:#fbbf24">&#9632; DC Avg Vdc (Dotted)</span>
+    `;
+    const st = state[1];
+    slidersEl.innerHTML = `
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Peak Amplitude V<sub>m</sub></span><span id="val_vm" class="c-cyan">${st.vm.toFixed(1)} V</span></div>
+        <input type="range" id="rng_vm" min="1" max="16" step="0.5" value="${st.vm}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">DC Offset V<sub>dc</sub></span><span id="val_vdc" class="c-amber">${st.vdc.toFixed(1)} V</span></div>
+        <input type="range" id="rng_vdc" min="-6" max="6" step="0.5" value="${st.vdc}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Frequency f</span><span id="val_freq" class="c-cyan">${st.freq} Hz</span></div>
+        <input type="range" id="rng_freq" min="25" max="120" step="5" value="${st.freq}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Phase Angle &theta;</span><span id="val_theta" class="c-green">${st.theta}&deg;</span></div>
+        <input type="range" id="rng_theta" min="-180" max="180" step="15" value="${st.theta}">
+      </div>
+    `;
+    ['vm', 'vdc', 'freq', 'theta'].forEach(k => {
+      document.getElementById(`rng_${k}`).addEventListener('input', e => {
+        state[1][k] = parseFloat(e.target.value);
+        document.getElementById('val_vm').textContent = `${state[1].vm.toFixed(1)} V`;
+        document.getElementById('val_vdc').textContent = `${state[1].vdc.toFixed(1)} V`;
+        document.getElementById('val_freq').textContent = `${state[1].freq} Hz`;
+        document.getElementById('val_theta').innerHTML = `${state[1].theta}&deg;`;
+        updateMetrics(); draw();
+      });
+    });
+  } else {
+    panelTitleEl.textContent = 'Item 2: Square-Wave Fourier Harmonic Spectrum & Series RC/RL Low-Pass Filter';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; Input Harmonic Vn (V)</span>
+      <span style="color:#34d399">&#9632; Filtered Output Vout,n (V)</span>
+    `;
+    const st = state[2];
+    slidersEl.innerHTML = `
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Topology</span><span class="c-amber">1st-Order Low-Pass</span></div>
+        <select id="sel_filter">
+          <option value="RC" ${st.filterType==='RC'?'selected':''}>Series RC Low-Pass (Output across C)</option>
+          <option value="RL" ${st.filterType==='RL'?'selected':''}>Series RL Low-Pass (Output across R)</option>
+        </select>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Square-Wave V<sub>p</sub></span><span id="val_vp" class="c-cyan">${st.vp.toFixed(1)} V</span></div>
+        <input type="range" id="rng_vp" min="2" max="15" step="0.5" value="${st.vp}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Fundamental f<sub>0</sub></span><span id="val_f0" class="c-cyan">${st.f0} Hz</span></div>
+        <input type="range" id="rng_f0" min="50" max="250" step="10" value="${st.f0}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Cutoff Frequency f<sub>c</sub></span><span id="val_fc" class="c-green">${st.fc} Hz</span></div>
+        <input type="range" id="rng_fc" min="50" max="600" step="10" value="${st.fc}">
+      </div>
+    `;
+    document.getElementById('sel_filter').addEventListener('change', e => {
+      state[2].filterType = e.target.value;
+      updateMetrics(); draw();
+    });
+    ['vp', 'f0', 'fc'].forEach(k => {
+      document.getElementById(`rng_${k}`).addEventListener('input', e => {
+        state[2][k] = parseFloat(e.target.value);
+        document.getElementById('val_vp').textContent = `${state[2].vp.toFixed(1)} V`;
+        document.getElementById('val_f0').textContent = `${state[2].f0} Hz`;
+        document.getElementById('val_fc').textContent = `${state[2].fc} Hz`;
+        updateMetrics(); draw();
+      });
     });
   }
+  generatePreset(true);
+  updateMetrics();
+  resizeCanvas();
+  draw();
+}
 
-  drawWave();
+function updateMetrics() {
+  if (currentMod === '1') {
+    const st = state[1];
+    const vrms = Math.sqrt(st.vdc * st.vdc + 0.5 * st.vm * st.vm);
+    const periodMs = 1000 / st.freq;
+    const omega = 2 * Math.PI * st.freq;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">True RMS V<sub>rms</sub></span><span class="metric-val c-green">${vrms.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">AC-Only V<sub>m</sub>/&radic;2</span><span class="metric-val c-cyan">${(st.vm/Math.SQRT2).toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Period T = 1/f</span><span class="metric-val c-amber">${periodMs.toFixed(2)} ms</span></div>
+      <div class="metric-item"><span class="metric-label">Angular Freq &omega;</span><span class="metric-val c-rose">${omega.toFixed(0)} rad/s</span></div>
+    `;
+  } else {
+    const st = state[2];
+    const v1In = (4 * st.vp) / Math.PI;
+    const h1 = 1 / Math.sqrt(1 + Math.pow(st.f0 / st.fc, 2));
+    const v1Out = v1In * h1;
+    const v3In = v1In / 3;
+    const h3 = 1 / Math.sqrt(1 + Math.pow((3 * st.f0) / st.fc, 2));
+    const v3Out = v3In * h3;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">1st Harmonic V<sub>1,in</sub></span><span class="metric-val c-cyan">${v1In.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">1st Filtered V<sub>1,out</sub></span><span class="metric-val c-green">${v1Out.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">3rd Harmonic V<sub>3,in</sub></span><span class="metric-val c-amber">${v3In.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">3rd Filtered V<sub>3,out</sub></span><span class="metric-val c-rose">${v3Out.toFixed(2)} V</span></div>
+    `;
+  }
+}
+
+function generatePreset(initial = false) {
+  if (!initial) {
+    if (currentMod === '1') {
+      state[1].vm = [6, 8, 10, 12][Math.floor(Math.random()*4)];
+      state[1].vdc = [-3, 0, 3, 4][Math.floor(Math.random()*4)];
+      state[1].freq = [50, 60, 100][Math.floor(Math.random()*3)];
+      state[1].theta = [-60, -30, 0, 45, 90][Math.floor(Math.random()*5)];
+      ['vm', 'vdc', 'freq', 'theta'].forEach(k => document.getElementById(`rng_${k}`).value = state[1][k]);
+      document.getElementById('val_vm').textContent = `${state[1].vm.toFixed(1)} V`;
+      document.getElementById('val_vdc').textContent = `${state[1].vdc.toFixed(1)} V`;
+      document.getElementById('val_freq').textContent = `${state[1].freq} Hz`;
+      document.getElementById('val_theta').innerHTML = `${state[1].theta}&deg;`;
+    } else {
+      state[2].vp = [5, 8, 10, 12][Math.floor(Math.random()*4)];
+      state[2].f0 = [60, 100, 120][Math.floor(Math.random()*3)];
+      state[2].fc = [100, 150, 200, 300][Math.floor(Math.random()*4)];
+      state[2].filterType = Math.random() > 0.5 ? 'RC' : 'RL';
+      document.getElementById('sel_filter').value = state[2].filterType;
+      ['vp', 'f0', 'fc'].forEach(k => document.getElementById(`rng_${k}`).value = state[2][k]);
+      document.getElementById('val_vp').textContent = `${state[2].vp.toFixed(1)} V`;
+      document.getElementById('val_f0').textContent = `${state[2].f0} Hz`;
+      document.getElementById('val_fc').textContent = `${state[2].fc} Hz`;
+    }
+    updateMetrics();
+    draw();
+  }
+
+  if (currentMod === '1') {
+    const st = state[1];
+    const vrms = Math.sqrt(st.vdc*st.vdc + 0.5*st.vm*st.vm);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> V<sub>dc</sub>=${st.vdc}V, V<sub>m</sub>=${st.vm}V &rarr; True V<sub>rms</sub> = &radic;(V<sub>dc</sub><sup>2</sup> + V<sub>m</sub><sup>2</sup>/2) = <strong>${vrms.toFixed(2)} V</strong>.`;
+  } else {
+    const st = state[2];
+    const v1Out = ((4 * st.vp) / Math.PI) / Math.sqrt(1 + Math.pow(st.f0 / st.fc, 2));
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> ${st.filterType} filter (f<sub>c</sub>=${st.fc}Hz) passes f<sub>0</sub>=${st.f0}Hz at <strong>${v1Out.toFixed(2)} V</strong> while attenuating higher odd harmonics.`;
+  }
+}
+
+document.getElementById('presetBtn').addEventListener('click', () => generatePreset(false));
+
+function drawFilterInset(ix, iy, iw, ih, type, fc) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(ix, iy, iw, ih);
+  ctx.strokeRect(ix, iy, iw, ih);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Series ${type} Low-Pass Filter (fc = ${fc} Hz)`, ix + 10, iy + 20);
+
+  const xL = ix + 44, xMid = ix + iw - 88, xR = ix + iw - 34;
+  const yT = iy + 44, yB = iy + ih - 22;
+  const yC = (yT + yB) / 2;
+
+  // Input source circle
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(xL, yC, 13, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('~', xL, yC + 4);
+
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xL, yT); ctx.lineTo(xL, yC - 13);
+  ctx.moveTo(xL, yC + 13); ctx.lineTo(xL, yB);
+  ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
+  ctx.stroke();
+
+  if (type === 'RC') {
+    // Series R on top
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xL, yT); ctx.lineTo(xL + 22, yT);
+    for (let i = 0; i < 6; i++) ctx.lineTo(xL + 22 + (i + 0.5) * 7, yT + (i % 2 === 0 ? -5 : 5));
+    ctx.lineTo(xMid, yT); ctx.lineTo(xR, yT);
+    ctx.moveTo(xMid, yT); ctx.lineTo(xMid, yC - 5);
+    ctx.moveTo(xMid, yC + 5); ctx.lineTo(xMid, yB);
+    ctx.stroke();
+
+    // Capacitor shunt
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(xMid - 10, yC - 5); ctx.lineTo(xMid + 10, yC - 5);
+    ctx.moveTo(xMid - 10, yC + 5); ctx.lineTo(xMid + 10, yC + 5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('R', xL + 43, yT - 8);
+    ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
+    ctx.fillText('C', xMid + 13, yC + 4);
+  } else {
+    // Series L on top
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xL, yT); ctx.lineTo(xL + 24, yT);
+    ctx.moveTo(xL + 60, yT); ctx.lineTo(xMid, yT); ctx.lineTo(xR, yT);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.arc(xL + 28.5 + k * 9, yT, 4.5, Math.PI, 0);
+      ctx.stroke();
+    }
+
+    // Shunt R
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xMid, yT); ctx.lineTo(xMid, yC - 16);
+    for (let i = 0; i < 6; i++) ctx.lineTo(xMid + (i % 2 === 0 ? 5 : -5), yC - 16 + (i + 0.5) * 5.3);
+    ctx.lineTo(xMid, yC + 16); ctx.lineTo(xMid, yB);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('L', xL + 42, yT - 9);
+    ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
+    ctx.fillText('R', xMid + 9, yC + 4);
+  }
+
+  ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'right'; ctx.fillText('Vin', xL - 16, yC + 4);
+  ctx.fillStyle = '#34d399'; ctx.textAlign = 'left'; ctx.fillText('Vout', xR + 4, (yT + yB) / 2);
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, w, h);
+
+  const gx = 68, gy = 26, gw = w - 96, gh = h - 76;
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(gx, gy, gw, gh);
+
+  if (currentMod === '1') {
+    const st = state[1];
+    const maxV = 22;
+    const midY = gy + gh / 2;
+    const mapY = v => midY - (v / maxV) * (gh / 2);
+
+    // Zero line
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
+
+    // Dotted Vdc line
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, mapY(st.vdc)); ctx.lineTo(gx + gw, mapY(st.vdc)); ctx.stroke(); ctx.restore();
+
+    // Dashed True Vrms line
+    const vrms = Math.sqrt(st.vdc * st.vdc + 0.5 * st.vm * st.vm);
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(gx, mapY(vrms)); ctx.lineTo(gx + gw, mapY(vrms)); ctx.stroke(); ctx.restore();
+
+    // Solid Sinusoid v(t) over 2 cycles
+    const thetaRad = (st.theta * Math.PI) / 180;
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const th = (i / 180) * Math.PI * 4 + thetaRad + phaseShift;
+      const v = st.vdc + st.vm * Math.cos(th);
+      const px = gx + (i / 180) * gw;
+      const py = mapY(v);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Large accessible labels
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    const totalMs = (2000 / st.freq);
+    ctx.fillText(`Time t (ms) — 2 Cycles (T = ${(1000/st.freq).toFixed(1)} ms)`, gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Instantaneous Voltage v(t) (V)', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(frac => {
+      ctx.fillText(`${(frac * totalMs).toFixed(1)}`, gx + frac * gw, gy + gh + 18);
+    });
+    ctx.textAlign = 'right';
+    [-20, -10, 0, 10, 20].forEach(v => ctx.fillText(`${v}V`, gx - 8, mapY(v) + 5));
+  } else {
+    const st = state[2];
+    const harmonics = [1, 3, 5, 7, 9];
+    const maxV = 18;
+    const v1In = (4 * st.vp) / Math.PI;
+
+    // Horizontal grid lines
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    for (let g = 1; g < 4; g++) {
+      const yy = gy + (g / 4) * gh;
+      ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
+    }
+
+    const groupW = gw / harmonics.length;
+    const barW = Math.min(36, groupW * 0.28);
+
+    harmonics.forEach((n, idx) => {
+      const fn = n * st.f0;
+      const vinN = v1In / n;
+      const hMag = 1 / Math.sqrt(1 + Math.pow(fn / st.fc, 2));
+      const voutN = vinN * hMag;
+
+      const cx = gx + (idx + 0.5) * groupW;
+      const hIn = (Math.min(maxV, vinN) / maxV) * gh;
+      const hOut = (Math.min(maxV, voutN) / maxV) * gh;
+
+      // Input bar
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(cx - barW - 3, gy + gh - hIn, barW, hIn);
+      // Filtered output bar
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(cx + 3, gy + gh - hOut, barW, hOut);
+
+      // Value labels above bars
+      ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`${vinN.toFixed(1)}`, cx - barW / 2 - 3, gy + gh - hIn - 6);
+      ctx.fillStyle = '#34d399';
+      ctx.fillText(`${voutN.toFixed(1)}`, cx + barW / 2 + 3, gy + gh - hOut - 6);
+
+      // X-axis harmonic label
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(`n=${n} (${fn}Hz)`, cx, gy + gh + 18);
+    });
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Odd Harmonic Order n & Frequency (Hz)', gx + gw / 2, gy + gh + 38);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Harmonic Amplitude (V)', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
+    [0, 6, 12, 18].forEach(v => ctx.fillText(`${v}V`, gx - 8, gy + gh - (v / maxV) * gh + 5));
+
+    // Circuit inset in upper-right
+    drawFilterInset(gx + gw - 275, gy + 12, 262, 122, st.filterType, st.fc);
+  }
+}
+
+function tick() {
+  if (!isLive) return;
+  if (currentMod === '1') {
+    phaseShift += 0.05;
+    draw();
+  } else {
+    state[2].fc = 50 + ((state[2].fc - 50 + 3) % 550);
+    document.getElementById('rng_fc').value = state[2].fc;
+    document.getElementById('val_fc').textContent = `${Math.round(state[2].fc)} Hz`;
+    updateMetrics(); draw();
+  }
+  animId = requestAnimationFrame(tick);
+}
+
+liveBtn.addEventListener('click', () => {
+  isLive = !isLive;
+  liveBtn.textContent = isLive ? '⏸ Pause' : '▶ Live Sim';
+  liveBtn.classList.toggle('paused', isLive);
+  if (isLive) tick();
+  else cancelAnimationFrame(animId);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMod = btn.dataset.mod;
+    buildUI();
+  });
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+buildUI();
 </script>
 </body>
 </html>
