@@ -1,331 +1,533 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — AC Ch 3 &amp; 4: Parallel &amp; Series-Parallel RLC Lab</title>
-  <style>
-    :root {
-      --bg: #0f172a; --panel: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8;
-      --accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    header {
-      background: #020617; border-bottom: 1px solid var(--border);
-      padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-    }
-    header h1 { margin: 0; font-size: 1.22rem; color: var(--accent); }
-    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab-btn {
-      background: var(--panel); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem;
-    }
-    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
-    main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
-    .tab-content { display: none; }
-    .tab-content.active { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
-    @media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-    .card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 11px; }
-    .control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
-    .control-group label span { color: var(--text); font-weight: 700; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-    .metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
-    .metric .m-val { font-size: 1.03rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
-    canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
-    .formula-box {
-      background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
-      margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.84rem; color: var(--accent);
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENGR 260 — AC Analysis (Ch. 3 &amp; 4): Parallel RLC Resonance &amp; KCL Tank Currents</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #0b1324;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 640px;
+    max-height: 640px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; }
+  .title-block p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 98px;
+  }
+  .live-btn.paused { background: #d97706; border-color: #fbbf24; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 7px; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sym { display: inline-flex; align-items: baseline; }
+  .sym sub { font-size: 10px; line-height: 1; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .metrics {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-label { color: var(--muted); font-size: 11px; }
+  .metric-val { font-weight: 700; font-size: 13px; }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .preset-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .preset-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #475569; }
+  .preset-text { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .canvas-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+  }
+</style>
 </head>
 <body>
+
 <header>
-  <div>
-    <h1>ENGR 260: AC Ch 3 &amp; 4 — Parallel &amp; Series-Parallel RLC Networks</h1>
-    <p>Cañada College Engineering • Parallel Admittance &amp; Branch Currents (Ch 3) + Series-Parallel &amp; RC Ladder (Ch 4)</p>
+  <div class="title-block">
+    <h1>AC Analysis (Ch. 3 &amp; 4): Parallel RLC Resonance &amp; KCL Tank Currents</h1>
+    <p>Explore parallel impedance peaking |<em>Z</em>(<em>f</em><sub>0</sub>)| = <em>R</em>, nodal admittance <em>Y</em> = <em>G</em> + <em>j</em>(&omega;<em>C</em> &minus; 1/&omega;<em>L</em>), and KCL tank current cancellation.</p>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('t1', this)">1. Parallel RLC &amp; Admittance</button>
-    <button class="tab-btn" onclick="switchTab('t2', this)">2. Series-Parallel Network</button>
-    <button class="tab-btn" onclick="switchTab('t3', this)">3. 3-Stage RC Ladder (Ex 4-8)</button>
+    <button class="tab-btn active" data-mod="1">Item 1: Parallel |Z(f)| &amp; |Y(f)|</button>
+    <button class="tab-btn" data-mod="2">Item 2: KCL Branch Phasors</button>
   </div>
+  <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
 </header>
 
-<main>
-  <section id="t1" class="tab-content active">
-    <div class="card">
-      <h2>Parallel RLC Branch Parameters</h2>
-      <div class="control-group">
-        <label>Source RMS Voltage E (0&deg; Ref) <span id="l_e1">24 V</span></label>
-        <input type="range" id="i_e1" min="10" max="120" step="2" value="24" oninput="drawTab1()">
-      </div>
-      <div class="control-group">
-        <label>Resistor Branch R <span id="l_r1">24 &Omega;</span></label>
-        <input type="range" id="i_r1" min="8" max="100" step="2" value="24" oninput="drawTab1()">
-      </div>
-      <div class="control-group">
-        <label>Inductive Reactance X<sub>L</sub> <span id="l_xl1">12 &Omega;</span></label>
-        <input type="range" id="i_xl1" min="6" max="80" step="2" value="12" oninput="drawTab1()">
-      </div>
-      <div class="control-group">
-        <label>Capacitive Reactance X<sub>C</sub> <span id="l_xc1">48 &Omega;</span></label>
-        <input type="range" id="i_xc1" min="6" max="80" step="2" value="48" oninput="drawTab1()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Total Admittance Y</div><div class="m-val" id="o_y1">74.5 &ang; -56.3&deg; mS</div></div>
-        <div class="metric"><div class="m-label">Equivalent Z<sub>eq</sub> = 1/Y</div><div class="m-val" id="o_z1" style="color:var(--accent);">13.42 &ang; +56.3&deg; &Omega;</div></div>
-        <div class="metric"><div class="m-label">Total Current I<sub>T</sub></div><div class="m-val" id="o_it1" style="color:var(--warn);">1.79 &ang; -56.3&deg; A</div></div>
-        <div class="metric"><div class="m-label">Branch I<sub>R</sub> / I<sub>L</sub> / I<sub>C</sub></div><div class="m-val" id="o_br1" style="color:var(--accent2);">1.0 / 2.0 / 0.5 A</div></div>
-      </div>
-      <div class="formula-box" id="f_t1">G = 41.7 mS | B_net = B_C - B_L = -62.5 mS (Net Inductive)</div>
+<div class="workspace">
+  <div class="controls">
+    <div id="sliders" class="slider-group"></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="preset-box">
+      <button id="presetBtn" class="preset-btn">Generate Randomized Validation Preset</button>
+      <div id="presetText" class="preset-text">Click to load randomized verification values.</div>
     </div>
-    <div class="card">
-      <h2>Parallel Current Phasor Diagram: I<sub>T</sub> = I<sub>R</sub> + I<sub>L</sub> + I<sub>C</sub></h2>
-      <canvas id="c1" width="760" height="420"></canvas>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <span id="panelTitle">Item 1: Parallel RLC Impedance |Z(f)| Peak &amp; Admittance |Y(f)| Dip</span>
+      <div id="legend" class="legend"></div>
     </div>
-  </section>
-
-  <section id="t2" class="tab-content">
-    <div class="card">
-      <h2>Series R<sub>1</sub> + (R<sub>2</sub> || &minus;jX<sub>C</sub>) (Ex 4-1)</h2>
-      <div class="control-group">
-        <label>Source Voltage E (0&deg; Ref) <span id="l_e2">20 V</span></label>
-        <input type="range" id="i_e2" min="5" max="50" step="5" value="20" oninput="drawTab2()">
-      </div>
-      <div class="control-group">
-        <label>Series Resistor R<sub>1</sub> <span id="l_r1_2">10 &Omega;</span></label>
-        <input type="range" id="i_r1_2" min="2" max="40" step="2" value="10" oninput="drawTab2()">
-      </div>
-      <div class="control-group">
-        <label>Parallel Resistor R<sub>2</sub> <span id="l_r2_2">20 &Omega;</span></label>
-        <input type="range" id="i_r2_2" min="5" max="50" step="5" value="20" oninput="drawTab2()">
-      </div>
-      <div class="control-group">
-        <label>Parallel Capacitive X<sub>C</sub> <span id="l_xc2">20 &Omega;</span></label>
-        <input type="range" id="i_xc2" min="5" max="50" step="5" value="20" oninput="drawTab2()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Parallel Z<sub>p</sub> = R<sub>2</sub> || &minus;jX<sub>C</sub></div><div class="m-val" id="o_zp2">10.0 - j10.0 &Omega;</div></div>
-        <div class="metric"><div class="m-label">Total Z<sub>T</sub> = R<sub>1</sub> + Z<sub>p</sub></div><div class="m-val" id="o_zt2" style="color:var(--accent);">22.36 &ang; -26.6&deg; &Omega;</div></div>
-        <div class="metric"><div class="m-label">Source Current I<sub>S</sub></div><div class="m-val" id="o_is2" style="color:var(--warn);">0.894 &ang; +26.6&deg; A</div></div>
-        <div class="metric"><div class="m-label">Node Voltage V<sub>p</sub></div><div class="m-val" id="o_vp2" style="color:var(--accent2);">12.65 &ang; -18.4&deg; V</div></div>
-      </div>
-      <div class="formula-box" id="f_t2">Z_T = 20.0 - j10.0 Ω = 22.36 ∠ -26.6° Ω</div>
-    </div>
-    <div class="card">
-      <h2>Impedance Reduction &amp; Node Phasor Breakdown</h2>
-      <canvas id="c2" width="760" height="420"></canvas>
-    </div>
-  </section>
-
-  <section id="t3" class="tab-content">
-    <div class="card">
-      <h2>3-Stage RC Phase-Shift Ladder (Ex 4-8)</h2>
-      <div class="control-group">
-        <label>Input Voltage V<sub>in</sub> (0&deg; Ref) <span id="l_vin3">10.0 V</span></label>
-        <input type="range" id="i_vin3" min="1" max="20" step="1" value="10" oninput="drawTab3()">
-      </div>
-      <div class="control-group">
-        <label>Stage Resistance R <span id="l_r3">1000 &Omega;</span></label>
-        <input type="range" id="i_r3" min="200" max="5000" step="200" value="1000" oninput="drawTab3()">
-      </div>
-      <div class="control-group">
-        <label>Stage Capacitive X<sub>C</sub> <span id="l_xc3">1000 &Omega;</span></label>
-        <input type="range" id="i_xc3" min="200" max="5000" step="200" value="1000" oninput="drawTab3()">
-      </div>
-      <div class="telemetry">
-        <div class="metric"><div class="m-label">Stage 1 Node V<sub>a</sub></div><div class="m-val" id="o_va3">5.22 &ang; -33.7&deg; V</div></div>
-        <div class="metric"><div class="m-label">Stage 2 Node V<sub>b</sub></div><div class="m-val" id="o_vb3" style="color:var(--warn);">3.16 &ang; -71.6&deg; V</div></div>
-        <div class="metric" style="grid-column:span 2;"><div class="m-label">Stage 3 Output Node V<sub>c</sub></div><div class="m-val" id="o_vc3" style="color:var(--accent2);">2.24 &ang; -116.6&deg; V</div></div>
-      </div>
-      <div class="formula-box" id="f_t3">Progressive RC loading attenuates magnitude and shifts phase across V_a → V_b → V_c</div>
-    </div>
-    <div class="card">
-      <h2>3-Stage Ladder Node Phasor Spiral: V<sub>in</sub> &rarr; V<sub>a</sub> &rarr; V<sub>b</sub> &rarr; V<sub>c</sub></h2>
-      <canvas id="c3" width="760" height="420"></canvas>
-    </div>
-  </section>
-</main>
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
 
 <script>
-  function switchTab(id, btn) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    btn.classList.add('active');
-    if (id === 't1') drawTab1();
-    if (id === 't2') drawTab2();
-    if (id === 't3') drawTab3();
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slidersEl = document.getElementById('sliders');
+const metricsEl = document.getElementById('metrics');
+const presetTextEl = document.getElementById('presetText');
+const panelTitleEl = document.getElementById('panelTitle');
+const legendEl = document.getElementById('legend');
+const liveBtn = document.getElementById('liveBtn');
+
+let currentMod = '1';
+let isLive = false;
+let animId = null;
+
+const state = {
+  vs: 12.0,
+  r: 80,
+  l: 40,
+  c: 25,
+  freq: 159
+};
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function buildUI() {
+  if (currentMod === '1') {
+    panelTitleEl.textContent = 'Item 1: Parallel RLC Impedance |Z(f)| (Max at f0) & Admittance |Y(f)| (Min at f0)';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; Impedance |Z(f)| (Ω) (Solid)</span>
+      <span style="color:#34d399">&#9632; Admittance |Y(f)| (mS) (Dashed)</span>
+      <span style="color:#fbbf24">&#9632; Operating f</span>
+    `;
+  } else {
+    panelTitleEl.textContent = 'Item 2: Parallel KCL Branch Current Phasors (Itot = IR + IL + IC)';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; IR (In-phase)</span>
+      <span style="color:#fb7185">&#9632; IC (+90°)</span>
+      <span style="color:#fbbf24">&#9632; IL (−90°)</span>
+      <span style="color:#34d399">&#9632; Itot (Source)</span>
+    `;
   }
 
-  function cDiv(a, b) {
-    const den = b.re * b.re + b.im * b.im;
-    return { re: (a.re * b.re + a.im * b.im) / den, im: (a.im * b.re - a.re * b.im) / den };
-  }
-  function cMul(a, b) {
-    return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
-  }
-  function cPar(a, b) {
-    return cDiv(cMul(a, b), { re: a.re + b.re, im: a.im + b.im });
-  }
-  function cPol(z) {
-    return { mag: Math.hypot(z.re, z.im), deg: Math.atan2(z.im, z.re) * 180 / Math.PI };
-  }
+  slidersEl.innerHTML = `
+    <div class="slider-row">
+      <div class="slider-label"><span class="sym">Node Voltage |V<sub>s</sub>|</span><span id="val_vs" class="c-cyan">${state.vs.toFixed(1)} V</span></div>
+      <input type="range" id="rng_vs" min="4" max="20" step="1" value="${state.vs}">
+    </div>
+    <div class="slider-row">
+      <div class="slider-label"><span class="sym">Parallel Resistor R</span><span id="val_r" class="c-amber">${state.r} &Omega;</span></div>
+      <input type="range" id="rng_r" min="30" max="150" step="10" value="${state.r}">
+    </div>
+    <div class="slider-row">
+      <div class="slider-label"><span class="sym">Parallel Inductor L</span><span id="val_l" class="c-green">${state.l} mH</span></div>
+      <input type="range" id="rng_l" min="10" max="100" step="5" value="${state.l}">
+    </div>
+    <div class="slider-row">
+      <div class="slider-label"><span class="sym">Parallel Capacitor C</span><span id="val_c" class="c-rose">${state.c} &mu;F</span></div>
+      <input type="range" id="rng_c" min="10" max="60" step="5" value="${state.c}">
+    </div>
+    <div class="slider-row">
+      <div class="slider-label"><span class="sym">Frequency f</span><span id="val_freq" class="c-cyan">${Math.round(state.freq)} Hz</span></div>
+      <input type="range" id="rng_freq" min="40" max="400" step="2" value="${state.freq}">
+    </div>
+  `;
 
-  function drawTab1() {
-    const E = parseFloat(document.getElementById('i_e1').value);
-    const R = parseFloat(document.getElementById('i_r1').value);
-    const XL = parseFloat(document.getElementById('i_xl1').value);
-    const XC = parseFloat(document.getElementById('i_xc1').value);
-
-    document.getElementById('l_e1').textContent = `${E} V`;
-    document.getElementById('l_r1').textContent = `${R} Ω`;
-    document.getElementById('l_xl1').textContent = `${XL} Ω`;
-    document.getElementById('l_xc1').textContent = `${XC} Ω`;
-
-    const G = 1 / R, BL = 1 / XL, BC = 1 / XC, Bnet = BC - BL;
-    const Ymag = Math.hypot(G, Bnet), Yang = Math.atan2(Bnet, G) * 180 / Math.PI;
-    const Zmag = 1 / Ymag, Zang = -Yang;
-    const IR = E * G, IL = E * BL, IC = E * BC;
-    const ITmag = E * Ymag, ITang = Yang;
-
-    document.getElementById('o_y1').textContent = `${(Ymag * 1e3).toFixed(1)} ∠ ${Yang.toFixed(1)}° mS`;
-    document.getElementById('o_z1').textContent = `${Zmag.toFixed(2)} ∠ ${Zang >= 0 ? '+' : ''}${Zang.toFixed(1)}° Ω`;
-    document.getElementById('o_it1').textContent = `${ITmag.toFixed(2)} ∠ ${ITang.toFixed(1)}° A`;
-    document.getElementById('o_br1').textContent = `${IR.toFixed(2)} / ${IL.toFixed(2)} / ${IC.toFixed(2)} A`;
-    document.getElementById('f_t1').textContent =
-      `G = ${(G*1e3).toFixed(1)} mS | B_net = ${(Bnet*1e3).toFixed(1)} mS (${Bnet >= 0 ? 'Net Capacitive' : 'Net Inductive'})`;
-
-    const c = document.getElementById('c1');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
-
-    const sc = 155 / Math.max(IR, IL, IC, ITmag, 0.5);
-    const Inet = IC - IL;
-    ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + IR * sc, cy); ctx.stroke();
-    ctx.strokeStyle = '#f59e0b';
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + IL * sc); ctx.stroke();
-    ctx.strokeStyle = '#38bdf8';
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - IC * sc); ctx.stroke();
-    ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + IR * sc, cy - Inet * sc); ctx.stroke();
-
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillStyle = '#10b981'; ctx.fillText(`IR = ${IR.toFixed(2)} A`, cx + IR * sc + 8, cy - 6);
-    ctx.fillStyle = '#f59e0b'; ctx.fillText(`IL = ${IL.toFixed(2)} A (-90°)`, cx + 8, cy + IL * sc);
-    ctx.fillStyle = '#38bdf8'; ctx.fillText(`IC = ${IC.toFixed(2)} A (+90°)`, cx + 8, cy - IC * sc);
-    ctx.fillStyle = '#f43f5e'; ctx.fillText(`IT = ${ITmag.toFixed(2)}∠${ITang.toFixed(1)}° A`, cx + IR * sc + 8, cy - Inet * sc);
-  }
-
-  function drawTab2() {
-    const E = parseFloat(document.getElementById('i_e2').value);
-    const R1 = parseFloat(document.getElementById('i_r1_2').value);
-    const R2 = parseFloat(document.getElementById('i_r2_2').value);
-    const XC = parseFloat(document.getElementById('i_xc2').value);
-
-    document.getElementById('l_e2').textContent = `${E} V`;
-    document.getElementById('l_r1_2').textContent = `${R1} Ω`;
-    document.getElementById('l_r2_2').textContent = `${R2} Ω`;
-    document.getElementById('l_xc2').textContent = `${XC} Ω`;
-
-    const Zp = cPar({ re: R2, im: 0 }, { re: 0, im: -XC });
-    const ZT = { re: R1 + Zp.re, im: Zp.im };
-    const ztPol = cPol(ZT);
-    const IS = cDiv({ re: E, im: 0 }, ZT);
-    const isPol = cPol(IS);
-    const Vp = cMul(IS, Zp);
-    const vpPol = cPol(Vp);
-
-    document.getElementById('o_zp2').textContent = `${Zp.re.toFixed(1)} - j${Math.abs(Zp.im).toFixed(1)} Ω`;
-    document.getElementById('o_zt2').textContent = `${ztPol.mag.toFixed(2)} ∠ ${ztPol.deg.toFixed(1)}° Ω`;
-    document.getElementById('o_is2').textContent = `${isPol.mag.toFixed(3)} ∠ ${isPol.deg >= 0 ? '+' : ''}${isPol.deg.toFixed(1)}° A`;
-    document.getElementById('o_vp2').textContent = `${vpPol.mag.toFixed(2)} ∠ ${vpPol.deg.toFixed(1)}° V`;
-    document.getElementById('f_t2').textContent =
-      `Z_T = ${ZT.re.toFixed(1)} - j${Math.abs(ZT.im).toFixed(1)} Ω = ${ztPol.mag.toFixed(2)} ∠ ${ztPol.deg.toFixed(1)}° Ω`;
-
-    const c = document.getElementById('c2');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
-
-    const sc = 150 / Math.max(E, 5);
-    const vpx = cx + Vp.re * sc, vpy = cy - Vp.im * sc;
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + E * sc, cy); ctx.stroke();
-    ctx.strokeStyle = '#f43f5e';
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vpx, vpy); ctx.stroke();
-    ctx.strokeStyle = '#10b981';
-    ctx.beginPath(); ctx.moveTo(vpx, vpy); ctx.lineTo(cx + E * sc, cy); ctx.stroke();
-
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillStyle = '#38bdf8'; ctx.fillText(`E = ${E}∠0° V`, cx + E * sc - 55, cy - 10);
-    ctx.fillStyle = '#f43f5e'; ctx.fillText(`Vp = ${vpPol.mag.toFixed(2)}∠${vpPol.deg.toFixed(1)}° V`, vpx + 8, vpy + 16);
-  }
-
-  function drawTab3() {
-    const Vin = parseFloat(document.getElementById('i_vin3').value);
-    const R = parseFloat(document.getElementById('i_r3').value);
-    const XC = parseFloat(document.getElementById('i_xc3').value);
-
-    document.getElementById('l_vin3').textContent = `${Vin.toFixed(1)} V`;
-    document.getElementById('l_r3').textContent = `${R} Ω`;
-    document.getElementById('l_xc3').textContent = `${XC} Ω`;
-
-    const ZR = { re: R, im: 0 };
-    const ZC = { re: 0, im: -XC };
-    const Z3 = { re: R, im: -XC };
-    const Z2 = { re: ZR.re + cPar(ZC, Z3).re, im: cPar(ZC, Z3).im };
-    const Z1 = { re: ZR.re + cPar(ZC, Z2).re, im: cPar(ZC, Z2).im };
-
-    const Va = cMul({ re: Vin, im: 0 }, cDiv(cPar(ZC, Z2), Z1));
-    const Vb = cMul(Va, cDiv(cPar(ZC, Z3), Z2));
-    const Vc = cMul(Vb, cDiv(ZC, Z3));
-
-    const pa = cPol(Va), pb = cPol(Vb), pc = cPol(Vc);
-    document.getElementById('o_va3').textContent = `${pa.mag.toFixed(2)} ∠ ${pa.deg.toFixed(1)}° V`;
-    document.getElementById('o_vb3').textContent = `${pb.mag.toFixed(2)} ∠ ${pb.deg.toFixed(1)}° V`;
-    document.getElementById('o_vc3').textContent = `${pc.mag.toFixed(2)} ∠ ${pc.deg.toFixed(1)}° V`;
-
-    const c = document.getElementById('c3');
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
-
-    const sc = 160 / Math.max(Vin, 2);
-    const nodes = [
-      { z: { re: Vin, im: 0 }, col: '#38bdf8', lbl: `Vin (${Vin.toFixed(1)}V)` },
-      { z: Va, col: '#10b981', lbl: `Va (${pa.mag.toFixed(2)}∠${pa.deg.toFixed(0)}°)` },
-      { z: Vb, col: '#f59e0b', lbl: `Vb (${pb.mag.toFixed(2)}∠${pb.deg.toFixed(0)}°)` },
-      { z: Vc, col: '#f43f5e', lbl: `Vc (${pc.mag.toFixed(2)}∠${pc.deg.toFixed(0)}°)` }
-    ];
-    nodes.forEach(n => {
-      const nx = cx + n.z.re * sc, ny = cy - n.z.im * sc;
-      ctx.strokeStyle = n.col; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke();
-      ctx.fillStyle = n.col; ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(n.lbl, nx + 8, ny + 4);
+  ['vs', 'r', 'l', 'c', 'freq'].forEach(k => {
+    document.getElementById(`rng_${k}`).addEventListener('input', e => {
+      state[k] = parseFloat(e.target.value);
+      document.getElementById('val_vs').textContent = `${state.vs.toFixed(1)} V`;
+      document.getElementById('val_r').innerHTML = `${state.r} &Omega;`;
+      document.getElementById('val_l').textContent = `${state.l} mH`;
+      document.getElementById('val_c').innerHTML = `${state.c} &mu;F`;
+      document.getElementById('val_freq').textContent = `${Math.round(state.freq)} Hz`;
+      updateMetrics(); draw();
     });
+  });
+
+  generatePreset(true);
+  updateMetrics();
+  resizeCanvas();
+  draw();
+}
+
+function calcParallel(f) {
+  const L = state.l * 1e-3, C = state.c * 1e-6;
+  const f0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
+  const w0 = 2 * Math.PI * f0;
+  const Q = state.r / (w0 * L);
+
+  const w = 2 * Math.PI * f;
+  const G = 1 / state.r;
+  const bc = w * C;
+  const bl = 1 / (w * L);
+  const bNet = bc - bl;
+  const yMag = Math.hypot(G, bNet);
+  const yAng = (Math.atan2(bNet, G) * 180) / Math.PI;
+  const zMag = 1 / yMag;
+  const ir = state.vs * G;
+  const ic = state.vs * bc;
+  const il = state.vs * bl;
+  const itot = state.vs * yMag;
+  return { f0, Q, G, bc, bl, yMag, yAng, zMag, ir, ic, il, itot };
+}
+
+function updateMetrics() {
+  const res = calcParallel(state.freq);
+  if (currentMod === '1') {
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Resonant Freq f<sub>0</sub></span><span class="metric-val c-green">${res.f0.toFixed(1)} Hz</span></div>
+      <div class="metric-item"><span class="metric-label">Parallel Q = R/(&omega;<sub>0</sub>L)</span><span class="metric-val c-amber">${res.Q.toFixed(2)}</span></div>
+      <div class="metric-item"><span class="metric-label">Impedance |Z(f)|</span><span class="metric-val c-cyan">${res.zMag.toFixed(1)} &Omega;</span></div>
+      <div class="metric-item"><span class="metric-label">Admittance |Y(f)|</span><span class="metric-val c-rose">${(res.yMag*1000).toFixed(2)} mS</span></div>
+    `;
+  } else {
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">|I<sub>R</sub>| (In-phase)</span><span class="metric-val c-cyan">${(res.ir*1000).toFixed(1)} mA</span></div>
+      <div class="metric-item"><span class="metric-label">|I<sub>C</sub>| (+90&deg; lead)</span><span class="metric-val c-rose">${(res.ic*1000).toFixed(1)} mA</span></div>
+      <div class="metric-item"><span class="metric-label">|I<sub>L</sub>| (&minus;90&deg; lag)</span><span class="metric-val c-amber">${(res.il*1000).toFixed(1)} mA</span></div>
+      <div class="metric-item"><span class="metric-label">Total |I<sub>tot</sub>|</span><span class="metric-val c-green">${(res.itot*1000).toFixed(1)} &ang; ${res.yAng.toFixed(1)}&deg; mA</span></div>
+    `;
+  }
+}
+
+function generatePreset(initial = false) {
+  if (!initial) {
+    state.vs = [10, 12, 15, 18][Math.floor(Math.random()*4)];
+    state.r = [60, 80, 100, 120][Math.floor(Math.random()*4)];
+    state.l = [25, 40, 50, 80][Math.floor(Math.random()*4)];
+    state.c = [15, 20, 25, 40][Math.floor(Math.random()*4)];
+    const f0 = 1 / (2 * Math.PI * Math.sqrt(state.l * 1e-3 * state.c * 1e-6));
+    state.freq = Math.min(390, Math.max(45, Math.round(f0)));
+
+    ['vs', 'r', 'l', 'c', 'freq'].forEach(k => document.getElementById(`rng_${k}`).value = state[k]);
+    document.getElementById('val_vs').textContent = `${state.vs.toFixed(1)} V`;
+    document.getElementById('val_r').innerHTML = `${state.r} &Omega;`;
+    document.getElementById('val_l').textContent = `${state.l} mH`;
+    document.getElementById('val_c').innerHTML = `${state.c} &mu;F`;
+    document.getElementById('val_freq').textContent = `${state.freq} Hz`;
+    updateMetrics(); draw();
   }
 
-  drawTab1();
+  const res = calcParallel(state.freq);
+  presetTextEl.innerHTML = `<strong>Validation Check:</strong> f<sub>0</sub> = <strong>${res.f0.toFixed(1)} Hz</strong>, Q = <strong>${res.Q.toFixed(2)}</strong>. At f<sub>0</sub>, I<sub>L</sub> and I<sub>C</sub> cancel (I<sub>tot</sub> = I<sub>R</sub> = <strong>${((state.vs/state.r)*1000).toFixed(1)} mA</strong>).`;
+}
+
+document.getElementById('presetBtn').addEventListener('click', () => generatePreset(false));
+
+function drawParallelInset(ix, iy, iw, ih) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.fillRect(ix, iy, iw, ih); ctx.strokeRect(ix, iy, iw, ih);
+
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Parallel RLC Tank Circuit', ix + 10, iy + 20);
+
+  const x0 = ix + 34, x1 = ix + 92, x2 = ix + 148, x3 = ix + 204;
+  const yT = iy + 36, yB = iy + ih - 16, yC = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x0, yT); ctx.lineTo(x3, yT);
+  ctx.moveTo(x0, yB); ctx.lineTo(x3, yB);
+  ctx.stroke();
+
+  // Source
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(x0, yC, 11, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, yT); ctx.lineTo(x0, yC - 11); ctx.moveTo(x0, yC + 11); ctx.lineTo(x0, yB); ctx.stroke();
+
+  // R branch
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.beginPath(); ctx.moveTo(x1, yT); ctx.lineTo(x1, yC - 14);
+  for (let i = 0; i < 6; i++) ctx.lineTo(x1 + (i % 2 === 0 ? 5 : -5), yC - 14 + (i + 0.5) * 4.6);
+  ctx.lineTo(x1, yC + 14); ctx.lineTo(x1, yB); ctx.stroke();
+
+  // L branch
+  ctx.strokeStyle = '#fbbf24';
+  ctx.beginPath(); ctx.moveTo(x2, yT); ctx.lineTo(x2, yC - 14); ctx.moveTo(x2, yC + 14); ctx.lineTo(x2, yB); ctx.stroke();
+  for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x2, yC - 10.5 + k * 7, 3.5, -Math.PI / 2, Math.PI / 2); ctx.stroke(); }
+
+  // C branch
+  ctx.strokeStyle = '#fb7185';
+  ctx.beginPath(); ctx.moveTo(x3, yT); ctx.lineTo(x3, yC - 4); ctx.moveTo(x3, yC + 4); ctx.lineTo(x3, yB); ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x3 - 8, yC - 4); ctx.lineTo(x3 + 8, yC - 4); ctx.moveTo(x3 - 8, yC + 4); ctx.lineTo(x3 + 8, yC + 4); ctx.stroke();
+
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#cbd5e1'; ctx.fillText(`${state.r}Ω`, x1 + 6, yC + 4);
+  ctx.fillStyle = '#fbbf24'; ctx.fillText(`${state.l}mH`, x2 + 6, yC + 4);
+  ctx.fillStyle = '#fb7185'; ctx.fillText(`${state.c}μF`, x3 + 8, yC + 4);
+  ctx.restore();
+}
+
+function drawArrow(x1, y1, x2, y2, color, label, offsetX = 8, offsetY = -4) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 10 * Math.cos(ang - 0.35), y2 - 10 * Math.sin(ang - 0.35));
+  ctx.lineTo(x2 - 10 * Math.cos(ang + 0.35), y2 - 10 * Math.sin(ang + 0.35));
+  ctx.closePath(); ctx.fill();
+  if (label) {
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(label, x2 + offsetX, y2 + offsetY);
+  }
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (currentMod === '1') {
+    const gx = 68, gy = 26, gw = w - 96, gh = h - 76;
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(gx, gy, gw, gh);
+
+    const minF = 40, maxF = 400;
+    const maxZ = 160, maxYMs = 60;
+
+    // Solid |Z(f)| peaking at R
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const f = minF + (i / 160) * (maxF - minF);
+      const res = calcParallel(f);
+      const px = gx + (i / 160) * gw;
+      const py = gy + gh - (Math.min(maxZ, res.zMag) / maxZ) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Dashed |Y(f)| dipping to G = 1/R
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const f = minF + (i / 160) * (maxF - minF);
+      const res = calcParallel(f);
+      const px = gx + (i / 160) * gw;
+      const py = gy + gh - (Math.min(maxYMs, res.yMag * 1000) / maxYMs) * gh;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.restore();
+
+    const curX = gx + ((state.freq - minF) / (maxF - minF)) * gw;
+    const curRes = calcParallel(state.freq);
+    const curY = gy + gh - (Math.min(maxZ, curRes.zMag) / maxZ) * gh;
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(curX, gy); ctx.lineTo(curX, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Source Frequency f (Hz)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Impedance |Z| [160Ω FS] / Admittance |Y| [60mS FS]', 0, 0); ctx.restore();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [40, 100, 200, 300, 400].forEach(f => ctx.fillText(`${f}`, gx + ((f - minF) / (maxF - minF)) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [0, 40, 80, 120, 160].forEach(v => ctx.fillText(`${v}Ω`, gx - 8, gy + gh - (v / maxZ) * gh + 5));
+
+    drawParallelInset(gx + gw - 262, gy + 12, 248, 118);
+  } else {
+    const res = calcParallel(state.freq);
+    const cx = w * 0.36, cy = h / 2;
+    const irMa = res.ir * 1000, icMa = res.ic * 1000, ilMa = res.il * 1000, itotMa = res.itot * 1000;
+    const maxMag = Math.max(irMa, icMa, ilMa, itotMa, 200);
+    const scale = Math.min(h * 0.36, w * 0.25) / maxMag;
+
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(40, cy); ctx.lineTo(w - 40, cy);
+    ctx.moveTo(cx, 24); ctx.lineTo(cx, h - 38);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText('Real Axis (Node Voltage Vs Reference)', w - 45, cy - 8);
+    ctx.textAlign = 'left'; ctx.fillText('+j Susceptance Current Axis (mA)', cx + 10, 36);
+
+    const xIR = cx + irMa * scale;
+    const yIC = cy - icMa * scale;
+    const yIL = cy + ilMa * scale;
+    const yInet = cy - (icMa - ilMa) * scale;
+
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(xIR, cy); ctx.lineTo(xIR, yInet); ctx.stroke(); ctx.restore();
+
+    drawArrow(cx, cy, xIR, cy, '#38bdf8', `IR = ${irMa.toFixed(0)} mA`, 8, 16);
+    drawArrow(cx, cy, cx, yIC, '#fb7185', `IC = ${icMa.toFixed(0)} mA (+90°)`, 10, 4);
+    drawArrow(cx, cy, cx, yIL, '#fbbf24', `IL = ${ilMa.toFixed(0)} mA (−90°)`, 10, 4);
+    drawArrow(cx, cy, xIR, yInet, '#34d399', `Itot = ${itotMa.toFixed(0)}∠${res.yAng.toFixed(1)}° mA`, 10, -4);
+  }
+}
+
+function tick() {
+  if (!isLive) return;
+  state.freq = 40 + ((state.freq - 40 + 1.5) % 360);
+  document.getElementById('rng_freq').value = state.freq;
+  document.getElementById('val_freq').textContent = `${Math.round(state.freq)} Hz`;
+  updateMetrics(); draw();
+  animId = requestAnimationFrame(tick);
+}
+
+liveBtn.addEventListener('click', () => {
+  isLive = !isLive;
+  liveBtn.textContent = isLive ? '⏸ Pause' : '▶ Live Sim';
+  liveBtn.classList.toggle('paused', isLive);
+  if (isLive) tick();
+  else cancelAnimationFrame(animId);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMod = btn.dataset.mod;
+    buildUI();
+  });
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+buildUI();
 </script>
 </body>
 </html>
