@@ -218,6 +218,7 @@ const liveBtn = document.getElementById('liveBtn');
 let currentMod = '1';
 let isLive = false;
 let animId = null;
+let item2Phase = 0;
 
 const state = {
   1: { vm: 10.0, theta: 45, wtDeg: 0 },
@@ -459,7 +460,6 @@ function draw() {
     const cx = Math.min(200, w * 0.28), cy = h / 2 - 8;
     const radScale = Math.min(125, h * 0.34);
 
-    // Complex plane axes on left
     ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(cx - radScale - 15, cy); ctx.lineTo(cx + radScale + 15, cy);
@@ -479,12 +479,10 @@ function draw() {
     const tipX = cx + rPx * Math.cos(totalRad);
     const tipY = cy - rPx * Math.sin(totalRad);
 
-    // Dotted projection to Real axis
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(tipX, cy); ctx.stroke(); ctx.restore();
     drawArrow(cx, cy, tipX, tipY, '#38bdf8', `${st.vm}∠${st.theta}°`);
 
-    // Right: Time-domain waveform
     const gx = cx + radScale + 68, gy = 30, gw = w - gx - 26, gh = h - 78;
     ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
     ctx.strokeRect(gx, gy, gw, gh);
@@ -502,7 +500,6 @@ function draw() {
     }
     ctx.stroke();
 
-    // Current wt marker
     const curX = gx + ((st.wtDeg % 360) / 360) * gw;
     const curVal = st.vm * Math.cos(totalRad);
     const curY = midY - (curVal / 15) * (gh / 2);
@@ -530,11 +527,11 @@ function draw() {
 
     const iAngleOffset = st.elem === 'R' ? 0 : (st.elem === 'L' ? -Math.PI / 2 : Math.PI / 2);
 
-    // Solid Voltage v(t) = Vm cos(wt)
+    // Solid Voltage v(t) = Vm cos(wt - item2Phase)
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
     ctx.beginPath();
     for (let i = 0; i <= 160; i++) {
-      const th = (i / 160) * Math.PI * 4;
+      const th = (i / 160) * Math.PI * 4 - item2Phase;
       const v = st.vm * Math.cos(th);
       const px = gx + (i / 160) * gw;
       const py = midY - (v / 16) * (gh / 2);
@@ -542,11 +539,11 @@ function draw() {
     }
     ctx.stroke();
 
-    // Dashed Current i(t) = Im cos(wt + offset)
+    // Dashed Current i(t) = Im cos(wt - item2Phase + offset)
     ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
     ctx.beginPath();
     for (let i = 0; i <= 160; i++) {
-      const th = (i / 160) * Math.PI * 4 + iAngleOffset;
+      const th = (i / 160) * Math.PI * 4 - item2Phase + iAngleOffset;
       const cur = st.im * Math.cos(th);
       const px = gx + (i / 160) * gw;
       const py = midY - (cur / 8) * (gh / 2);
@@ -570,7 +567,6 @@ function draw() {
     const cx = w / 2, cy = h / 2 - 8;
     const scale = Math.min(w, h) * 0.022;
 
-    // Complex plane axes
     ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(40, cy); ctx.lineTo(w - 40, cy);
@@ -589,7 +585,6 @@ function draw() {
     const x2 = cx + dx2, y2 = cy + dy2;
     const xTot = x1 + dx2, yTot = y1 + dy2;
 
-    // Parallelogram tip-to-tail dashed lines
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x1, y1); ctx.lineTo(xTot, yTot);
@@ -610,6 +605,8 @@ function tick() {
     state[1].wtDeg = (state[1].wtDeg + 2) % 360;
     document.getElementById('rng_wtDeg').value = state[1].wtDeg;
     document.getElementById('val_wtDeg').innerHTML = `${Math.round(state[1].wtDeg)}&deg;`;
+  } else if (currentMod === '2') {
+    item2Phase = (item2Phase + 0.05) % (Math.PI * 2);
   } else if (currentMod === '3') {
     state[3].th2 = -180 + ((state[3].th2 + 180 + 1) % 360);
     document.getElementById('rng_th2').value = state[3].th2;
