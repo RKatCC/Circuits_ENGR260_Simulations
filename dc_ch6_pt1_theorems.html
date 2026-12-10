@@ -1,302 +1,558 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENGR 260 — Ch 6 (Pt 1): Linearity, Superposition &amp; Source Transformation</title>
-  <style>
-    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --amber:#fbbf24; --rose:#fb7185; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
-    h1 { font-size: 1.30rem; margin: 0; color: var(--accent); }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 375px 1fr; gap: 20px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { font-size: 1.05rem; margin: 0 0 12px 0; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .control-group { margin-bottom: 11px; }
-    label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; color: #e2e8f0; }
-    span.val { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.88rem; }
-    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
-    button:hover { background: #0369a1; }
-    .readout-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
-    .readout-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.86rem; border-bottom: 1px dashed #1e293b; }
-    .readout-row:last-child { border-bottom: none; }
-    .readout-row strong { color: var(--green); font-variant-numeric: tabular-nums; }
-    canvas { width: 100%; background: #0b1120; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 14px; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #1e3a8a; color: #93c5fd; }
-    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGR 260 — Linearity, Superposition &amp; Source Transformation</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title-group h1 { font-size: 16px; font-weight: 700; color: #fff; }
+  .title-group p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; align-items: center; }
+  .tab-btn {
+    background: #0f172a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 6px;
+  }
+  .live-btn.running { background: #e11d48; }
+  .main {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .control-group {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .control-row { margin-bottom: 8px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .label-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .sym { white-space: nowrap; }
+  .val { color: var(--cyan); font-family: monospace; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  select {
+    width: 100%;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .badge-c { color: var(--cyan); font-weight: 700; }
+  .badge-g { color: var(--green); font-weight: 700; }
+  .badge-a { color: var(--amber); font-weight: 700; }
+  .badge-r { color: var(--rose); font-weight: 700; }
+  .canvas-wrap {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .canvas-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+  canvas {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  .hidden { display: none !important; }
+</style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <h1>ENGR 260 — Ch 6 (Pt 1): Linearity, Superposition &amp; Source Transformation</h1>
-      <div class="subtitle">Cañada College | Interactive Superposition Stepper, Source Equivalence &amp; Dependent-Source Simulator</div>
-    </div>
-    <span class="badge" id="seedBadge">Session ID: --</span>
-  </header>
+<header>
+  <div class="title-group">
+    <h1>ENGR 260 — Linearity, Superposition &amp; Source Transformation</h1>
+    <p>Deactivate independent sources one by one, verify homogeneous scaling, and convert Thévenin &harr; Norton sources.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab(0)">A: Superposition</button>
+    <button class="tab-btn" onclick="setTab(1)">B: Linearity</button>
+    <button class="tab-btn" onclick="setTab(2)">C: Source Trans.</button>
+    <button class="live-btn" id="liveBtn" onclick="toggleLive()">&#9654; Live Sim</button>
+  </div>
+</header>
 
-  <div class="grid">
-    <div class="card">
-      <h2>1. Theorem Module &amp; Source Controls</h2>
-      <div class="control-group">
-        <label>Analysis Technique</label>
-        <select id="modeSelect">
-          <option value="superpos">Module A: Superposition Principle (Example 2 Topology)</option>
-          <option value="srctrans">Module B: Source Transformation Equivalence (v_s = i_s R)</option>
-          <option value="ex4">Module C: Dependent-Source Transformation (Example 4, Slide 33)</option>
+<div class="main">
+  <!-- MODULE A -->
+  <div class="sidebar" id="side0">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Superposition Step</span></div>
+        <select id="supStep" onchange="draw()">
+          <option value="both">Both Sources Active (Total V_o)</option>
+          <option value="s1">Step 1: V_s Active Only (I_s = Open)</option>
+          <option value="s2">Step 2: I_s Active Only (V_s = Short)</option>
         </select>
       </div>
-
-      <div id="modA">
-        <div class="control-group">
-          <label>Active Source View</label>
-          <select id="supView">
-            <option value="both">Both Sources Active (Total Response v = v1 + v2)</option>
-            <option value="v_only">Step 1: V_s Active Only (I_s = 0 A → Open Circuit)</option>
-            <option value="i_only">Step 2: I_s Active Only (V_s = 0 V → Short Circuit)</option>
-          </select>
-        </div>
-        <div class="control-group">
-          <label>Voltage Source V<sub>s</sub> (V) <span class="val" id="vsAVal">6.0</span></label>
-          <input type="range" id="vsASlider" min="0" max="30" step="1" value="6" />
-        </div>
-        <div class="control-group">
-          <label>Current Source I<sub>s</sub> (A) <span class="val" id="isAVal">3.0</span></label>
-          <input type="range" id="isASlider" min="0" max="10" step="0.5" value="3" />
-        </div>
-        <div class="control-group">
-          <label>Series Resistor R<sub>1</sub> (&Omega;) <span class="val" id="r1AVal">8.0</span></label>
-          <input type="range" id="r1ASlider" min="2" max="20" step="1" value="8" />
-        </div>
-        <div class="control-group">
-          <label>Shunt Resistor R<sub>2</sub> (&Omega;) <span class="val" id="r2AVal">4.0</span></label>
-          <input type="range" id="r2ASlider" min="2" max="20" step="1" value="4" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Voltage Source (<i>V</i><sub>s</sub>)</span><span class="val" id="vsAVal">18 V</span></div>
+        <input type="range" id="vsASlider" min="6" max="36" step="2" value="18" oninput="draw()">
       </div>
-
-      <div id="modB" style="display:none;">
-        <div class="control-group">
-          <label>Thevenin Voltage V<sub>s</sub> (V) <span class="val" id="vsBVal">24.0</span></label>
-          <input type="range" id="vsBSlider" min="6" max="48" step="2" value="24" />
-        </div>
-        <div class="control-group">
-          <label>Internal Resistance R (&Omega;) <span class="val" id="rBVal">6.0</span></label>
-          <input type="range" id="rBSlider" min="2" max="20" step="1" value="6" />
-        </div>
-        <div class="control-group">
-          <label>External Load Resistance R<sub>L</sub> (&Omega;) <span class="val" id="rlBVal">6.0</span></label>
-          <input type="range" id="rlBSlider" min="1" max="30" step="1" value="6" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Current Source (<i>I</i><sub>s</sub>)</span><span class="val" id="isAVal">3 A</span></div>
+        <input type="range" id="isASlider" min="1" max="8" step="0.5" value="3" oninput="draw()">
       </div>
-
-      <div id="modC" style="display:none;">
-        <div class="control-group">
-          <label>Left Independent Source V<sub>1</sub> (V) <span class="val" id="v1CVal">6.0</span></label>
-          <input type="range" id="v1CSlider" min="2" max="24" step="1" value="6" />
-        </div>
-        <div class="control-group">
-          <label>Right Independent Source V<sub>2</sub> (V) <span class="val" id="v2CVal">18.0</span></label>
-          <input type="range" id="v2CSlider" min="4" max="36" step="2" value="18" />
-        </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Series Resistor (<i>R</i><sub>1</sub>)</span><span class="val" id="r1AVal">6 &Omega;</span></div>
+        <input type="range" id="r1ASlider" min="2" max="18" step="2" value="6" oninput="draw()">
       </div>
-
-      <button id="randBtn">Generate Randomized Validation Preset</button>
-      <div class="readout-box" id="readouts"></div>
-      <div class="note" id="moduleNote"></div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Load Resistor (<i>R</i><sub>2</sub>)</span><span class="val" id="r2AVal">12 &Omega;</span></div>
+        <input type="range" id="r2ASlider" min="4" max="24" step="2" value="12" oninput="draw()">
+      </div>
     </div>
+    <div class="readout-box" id="readout0"></div>
+  </div>
 
-    <div class="card">
-      <h2>2. Circuit Topology &amp; Decomposition Bar Comparison</h2>
-      <canvas id="canvasTop" height="270"></canvas>
-      <canvas id="canvasBottom" height="230"></canvas>
+  <!-- MODULE B -->
+  <div class="sidebar hidden" id="side1">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Base Input Source (<i>V</i><sub>in</sub>)</span><span class="val" id="vinBVal">10 V</span></div>
+        <input type="range" id="vinBSlider" min="2" max="20" step="2" value="10" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Scaling Multiplier (<i>k</i>)</span><span class="val" id="kBVal">2.5&times;</span></div>
+        <input type="range" id="kBSlider" min="0.5" max="4.0" step="0.5" value="2.5" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Divider Resistors (<i>R</i><sub>1</sub> = <i>R</i><sub>2</sub>)</span><span class="val" id="rBVal">100 &Omega;</span></div>
+        <input type="range" id="rBSlider" min="50" max="500" step="50" value="100" oninput="draw()">
+      </div>
     </div>
+    <div class="readout-box" id="readout1"></div>
+  </div>
+
+  <!-- MODULE C -->
+  <div class="sidebar hidden" id="side2">
+    <div class="control-group">
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Thévenin Voltage (<i>V</i><sub>Th</sub>)</span><span class="val" id="vthCVal">12 V</span></div>
+        <input type="range" id="vthCSlider" min="4" max="24" step="2" value="12" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">Source Resistance (<i>R</i><sub>s</sub>)</span><span class="val" id="rsCVal">4 &Omega;</span></div>
+        <input type="range" id="rsCSlider" min="2" max="12" step="1" value="4" oninput="draw()">
+      </div>
+      <div class="control-row">
+        <div class="label-line"><span class="sym">External Load (<i>R</i><sub>L</sub>)</span><span class="val" id="rlCVal">8 &Omega;</span></div>
+        <input type="range" id="rlCSlider" min="2" max="20" step="2" value="8" oninput="draw()">
+      </div>
+    </div>
+    <div class="readout-box" id="readout2"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="canvas-header">Circuit Theorem Schematic &amp; Equivalent Network Comparison</div>
+    <canvas id="simCanvas"></canvas>
   </div>
 </div>
 
 <script>
-  const seed = Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('seedBadge').textContent = `Session ID: #${seed}`;
-  const modeSelect = document.getElementById('modeSelect');
-  const modA = document.getElementById('modA'), modB = document.getElementById('modB'), modC = document.getElementById('modC');
-  const readouts = document.getElementById('readouts'), moduleNote = document.getElementById('moduleNote');
-  const canvasTop = document.getElementById('canvasTop'), canvasBottom = document.getElementById('canvasBottom');
+let activeTab = 0;
+let liveRunning = false;
+let livePhase = 0;
+let animId = null;
 
-  document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', update));
-  modeSelect.addEventListener('change', () => {
-    const m = modeSelect.value;
-    modA.style.display = m === 'superpos' ? 'block' : 'none';
-    modB.style.display = m === 'srctrans' ? 'block' : 'none';
-    modC.style.display = m === 'ex4' ? 'block' : 'none';
-    update();
-  });
+function setTab(idx) {
+  activeTab = idx;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  [0,1,2].forEach(i => document.getElementById('side' + i).classList.toggle('hidden', i !== idx));
+  draw();
+}
 
-  document.getElementById('randBtn').addEventListener('click', () => {
-    const m = modeSelect.value;
-    if (m === 'superpos') {
-      document.getElementById('vsASlider').value = (Math.floor(Math.random()*12)+2)*2;
-      document.getElementById('isASlider').value = (Math.floor(Math.random()*8)+1)*0.5;
-    } else if (m === 'srctrans') {
-      document.getElementById('vsBSlider').value = (Math.floor(Math.random()*10)+3)*4;
-      document.getElementById('rBSlider').value = (Math.floor(Math.random()*8)+2)*2;
-      document.getElementById('rlBSlider').value = (Math.floor(Math.random()*10)+1)*2;
-    } else {
-      document.getElementById('v1CSlider').value = (Math.floor(Math.random()*8)+2)*2;
-      document.getElementById('v2CSlider').value = (Math.floor(Math.random()*10)+3)*2;
-    }
-    update();
-  });
+function toggleLive() {
+  liveRunning = !liveRunning;
+  const btn = document.getElementById('liveBtn');
+  btn.textContent = liveRunning ? '⏸ Pause' : '▶ Live Sim';
+  btn.classList.toggle('running', liveRunning);
+  if (liveRunning) stepLive();
+  else cancelAnimationFrame(animId);
+}
 
-  function update() {
-    const m = modeSelect.value;
-    canvasTop.width = canvasTop.clientWidth;
-    canvasBottom.width = canvasBottom.clientWidth;
-    const ctx1 = canvasTop.getContext('2d'), ctx2 = canvasBottom.getContext('2d');
-    ctx1.clearRect(0,0,canvasTop.width,canvasTop.height);
-    ctx2.clearRect(0,0,canvasBottom.width,canvasBottom.height);
-
-    if (m === 'superpos') {
-      const view = document.getElementById('supView').value;
-      const vs = parseFloat(document.getElementById('vsASlider').value);
-      const isrc = parseFloat(document.getElementById('isASlider').value);
-      const r1 = parseFloat(document.getElementById('r1ASlider').value);
-      const r2 = parseFloat(document.getElementById('r2ASlider').value);
-
-      document.getElementById('vsAVal').textContent = vs.toFixed(1);
-      document.getElementById('isAVal').textContent = isrc.toFixed(1);
-      document.getElementById('r1AVal').textContent = r1.toFixed(1);
-      document.getElementById('r2AVal').textContent = r2.toFixed(1);
-
-      const v1 = vs * (r2 / (r1 + r2));
-      const v2 = isrc * ((r1 * r2) / (r1 + r2));
-      const vtot = v1 + v2;
-      const vActive = view === 'v_only' ? v1 : (view === 'i_only' ? v2 : vtot);
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Step 1 (V<sub>s</sub> alone, I<sub>s</sub> Open) v<sub>1</sub>:</span><strong>${v1.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Step 2 (I<sub>s</sub> alone, V<sub>s</sub> Short) v<sub>2</sub>:</span><strong>${v2.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Total Superposed Voltage v = v<sub>1</sub> + v<sub>2</sub>:</span><strong style="color:#fbbf24">${vtot.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Currently Displayed Sub-Circuit Voltage:</span><strong>${vActive.toFixed(3)} V</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Superposition Principle (Slides 14–18):</strong> Turn OFF independent V-sources (<strong>short circuit</strong>) and I-sources (<strong>open circuit</strong>) one at a time, then sum algebraically.`;
-
-      const w = canvasTop.width, xL = w*0.18, xM = w*0.52, xR = w*0.82, yT = 65, yB = 205;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.beginPath(); ctx1.moveTo(xL,yB); ctx1.lineTo(xL,yT); ctx1.lineTo(xM,yT); ctx1.lineTo(xM,yB); ctx1.lineTo(xL,yB);
-      if (view !== 'v_only') {
-        ctx1.moveTo(xM,yT); ctx1.lineTo(xR,yT); ctx1.lineTo(xR,yB); ctx1.lineTo(xM,yB);
-      }
-      ctx1.stroke();
-
-      ctx1.font = 'bold 13px sans-serif';
-      if (view === 'i_only') {
-        ctx1.strokeStyle = '#4ade80'; ctx1.lineWidth = 4;
-        ctx1.beginPath(); ctx1.moveTo(xL,yT); ctx1.lineTo(xL,yB); ctx1.stroke();
-        ctx1.fillStyle = '#4ade80'; ctx1.fillText('SHORT (0 V)', xL-36, 140);
-      } else {
-        ctx1.fillStyle = '#1e3a8a'; ctx1.beginPath(); ctx1.arc(xL,135,22,0,2*Math.PI); ctx1.fill(); ctx1.stroke();
-        ctx1.fillStyle = '#fff'; ctx1.fillText(`Vs=${vs}V`, xL-26, 139);
-      }
-      if (view !== 'v_only') {
-        ctx1.fillStyle = '#1e3a8a'; ctx1.beginPath(); ctx1.arc(xR,135,22,0,2*Math.PI); ctx1.fill(); ctx1.stroke();
-        ctx1.fillStyle = '#fff'; ctx1.fillText(`Is=${isrc}A`, xR-25, 139);
-      } else {
-        ctx1.fillStyle = '#fb7185'; ctx1.fillText('Is OPEN (0 A)', xM+35, 140);
-      }
-      ctx1.fillStyle = '#fbbf24';
-      ctx1.fillText(`R1=${r1}Ω`, (xL+xM)/2 - 25, yT-10);
-      ctx1.fillText(`R2=${r2}Ω`, xM+10, 140);
-
-      // Bar breakdown
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('Linear Superposition Decomposition: v = v1 + v2', 20, 24);
-      const bars = [{ lbl: 'v1 (Vs only)', val: v1, col: '#38bdf8' }, { lbl: 'v2 (Is only)', val: v2, col: '#4ade80' }, { lbl: 'Total v', val: vtot, col: '#fbbf24' }];
-      const maxV = Math.max(vtot, 5);
-      bars.forEach((b, idx) => {
-        const bx = 95 + idx * ((canvasBottom.width - 190)/3), bh = (b.val / maxV) * 130;
-        ctx2.fillStyle = b.col; ctx2.fillRect(bx, 185 - bh, 68, bh);
-        ctx2.fillText(`${b.val.toFixed(2)} V`, bx+8, 185 - bh - 7);
-        ctx2.fillStyle = '#94a3b8'; ctx2.fillText(b.lbl, bx+4, 206);
-      });
-
-    } else if (m === 'srctrans') {
-      const vs = parseFloat(document.getElementById('vsBSlider').value);
-      const r = parseFloat(document.getElementById('rBSlider').value);
-      const rl = parseFloat(document.getElementById('rlBSlider').value);
-
-      document.getElementById('vsBVal').textContent = vs.toFixed(1);
-      document.getElementById('rBVal').textContent = r.toFixed(1);
-      document.getElementById('rlBVal').textContent = rl.toFixed(1);
-
-      const isrc = vs / r;
-      const vl = vs * (rl / (r + rl));
-      const il = vl / rl;
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Equivalent Norton Current i<sub>s</sub> = V<sub>s</sub> / R:</span><strong>${isrc.toFixed(3)} A</strong></div>
-        <div class="readout-row"><span>Terminal Load Voltage V<sub>L</sub> (Both Circuits):</span><strong>${vl.toFixed(3)} V</strong></div>
-        <div class="readout-row"><span>Terminal Load Current I<sub>L</sub> (Both Circuits):</span><strong>${il.toFixed(3)} A</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Terminal Equivalence (Slides 25–31):</strong> Both networks produce the exact same terminal <em>i–v</em> behavior across load <em>R<sub>L</sub></em>.`;
-
-      const w = canvasTop.width;
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.strokeRect(55, 70, w*0.34, 130);
-      ctx1.strokeRect(w*0.54, 70, w*0.38, 130);
-      ctx1.beginPath(); ctx1.moveTo(w*0.73, 70); ctx1.lineTo(w*0.73, 200); ctx1.stroke();
-      ctx1.fillStyle = '#38bdf8'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText(`Thevenin: Vs=${vs}V, R=${r}Ω`, 60, 48);
-      ctx1.fillText(`Norton: Is=${isrc.toFixed(2)}A || R=${r}Ω`, w*0.54, 48);
-      ctx1.fillStyle = '#fbbf24';
-      ctx1.fillText(`RL=${rl}Ω (VL=${vl.toFixed(2)}V)`, 95, 140);
-      ctx1.fillText(`RL=${rl}Ω (VL=${vl.toFixed(2)}V)`, w*0.75, 140);
-
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('Identical Load V-I Operating Point Across Terminals a–b', 20, 24);
-      ctx2.fillStyle = '#4ade80'; ctx2.font = '14px sans-serif';
-      ctx2.fillText(`V_oc = ${vs.toFixed(1)} V   |   I_sc = ${isrc.toFixed(2)} A   |   Load Operating Point: (${il.toFixed(2)} A, ${vl.toFixed(2)} V)`, 40, 115);
-
-    } else {
-      const v1 = parseFloat(document.getElementById('v1CSlider').value);
-      const v2 = parseFloat(document.getElementById('v2CSlider').value);
-      document.getElementById('v1CVal').textContent = v1.toFixed(1);
-      document.getElementById('v2CVal').textContent = v2.toFixed(1);
-
-      // Slide 33-36 formulas: vx = (2*v1 + v2)/4; i = v1/2 - vx
-      const vx = (2 * v1 + v2) / 4.0;
-      const iloop = (v1 / 2.0) - vx;
-
-      readouts.innerHTML = `
-        <div class="readout-row"><span>Transformed Left Source (V<sub>1</sub>/2 in series with 1 &Omega;):</span><strong>${(v1/2).toFixed(2)} V</strong></div>
-        <div class="readout-row"><span>Transformed Dependent Branch (v<sub>x</sub> in series with 4 &Omega;):</span><strong>${vx.toFixed(2)} V</strong></div>
-        <div class="readout-row"><span>Single-Loop Clockwise Current i:</span><strong>${iloop.toFixed(3)} A</strong></div>
-        <div class="readout-row"><span>Solved Control Voltage v<sub>x</sub>:</span><strong style="color:#fbbf24">${vx.toFixed(3)} V</strong></div>
-      `;
-      moduleNote.innerHTML = `<strong>Example 4 (Slides 33–36):</strong> Transforming <em>0.25v<sub>x</sub> || 4 &Omega;</em> into a dependent voltage source <em>v<sub>x</sub></em> in series with <em>4 &Omega;</em> collapses the network into a single loop.`;
-
-      ctx1.fillStyle = '#e2e8f0'; ctx1.font = 'bold 13px sans-serif';
-      ctx1.fillText('Reduced Single-Loop Equivalent Circuit (Slide 35b)', 25, 30);
-      ctx1.strokeStyle = '#94a3b8'; ctx1.lineWidth = 2.5;
-      ctx1.strokeRect(90, 75, canvasTop.width - 180, 130);
-      ctx1.fillStyle = '#fbbf24';
-      ctx1.fillText(`Left: ${(v1/2).toFixed(1)}V + 1Ω`, 110, 62);
-      ctx1.fillText(`Node vx = ${vx.toFixed(2)}V`, canvasTop.width*0.44, 62);
-      ctx1.fillText(`Right: 4Ω + vx + V2=${v2}V`, canvasTop.width - 285, 62);
-
-      ctx2.fillStyle = '#e2e8f0'; ctx2.font = 'bold 12px sans-serif';
-      ctx2.fillText('KVL Loop Equations (Slide 36)', 20, 24);
-      ctx2.fillStyle = '#38bdf8'; ctx2.font = '13px sans-serif';
-      ctx2.fillText(`• Outer Loop KVL:  -${(v1/2).toFixed(1)} + 5i + vx + ${v2} = 0`, 35, 75);
-      ctx2.fillText(`• Left Branch KVL: -${(v1/2).toFixed(1)} + 1i + vx = 0   ⇒   i = ${iloop.toFixed(2)} A,  vx = ${vx.toFixed(2)} V`, 35, 115);
-    }
+function stepLive() {
+  if (!liveRunning) return;
+  livePhase += 0.015;
+  if (activeTab === 0) {
+    document.getElementById('vsASlider').value = Math.round(21 + 15 * Math.sin(livePhase));
+  } else if (activeTab === 1) {
+    document.getElementById('kBSlider').value = (2.25 + 1.75 * Math.sin(livePhase)).toFixed(1);
+  } else if (activeTab === 2) {
+    document.getElementById('rlCSlider').value = Math.round(11 + 9 * Math.sin(livePhase));
   }
-  update();
+  draw();
+  animId = requestAnimationFrame(stepLive);
+}
+
+function resizeCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(300, rect.width);
+  const h = Math.max(200, rect.height);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function drawResistor(ctx, x1, y1, x2, y2, color='#f59e0b') {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const zLen = Math.min(48, len * 0.65);
+  const lead = (len - zLen) / 2;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
+  const steps = 6, stepLen = zLen / steps;
+  for (let i = 0; i < steps; i++) {
+    const mid = lead + (i + 0.5) * stepLen;
+    const end = lead + (i + 1) * stepLen;
+    const s = (i % 2 === 0) ? 1 : -1;
+    ctx.lineTo(x1 + ux * mid + nx * 7 * s, y1 + uy * mid + ny * 7 * s);
+    if (i === steps - 1) ctx.lineTo(x1 + ux * end, y1 + uy * end);
+  }
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function draw() {
+  const canvas = document.getElementById('simCanvas');
+  const { ctx, w, h } = resizeCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  if (activeTab === 0) drawModuleA(ctx, w, h);
+  else if (activeTab === 1) drawModuleB(ctx, w, h);
+  else drawModuleC(ctx, w, h);
+}
+
+function drawModuleA(ctx, w, h) {
+  const step = document.getElementById('supStep').value;
+  const Vs = parseFloat(document.getElementById('vsASlider').value);
+  const Is = parseFloat(document.getElementById('isASlider').value);
+  const R1 = parseFloat(document.getElementById('r1ASlider').value);
+  const R2 = parseFloat(document.getElementById('r2ASlider').value);
+
+  document.getElementById('vsAVal').textContent = Vs + ' V';
+  document.getElementById('isAVal').textContent = Is.toFixed(1) + ' A';
+  document.getElementById('r1AVal').textContent = R1 + ' \u03A9';
+  document.getElementById('r2AVal').textContent = R2 + ' \u03A9';
+
+  const Vo1 = Vs * (R2 / (R1 + R2));
+  const Vo2 = Is * ((R1 * R2) / (R1 + R2));
+  const VoTot = Vo1 + Vo2;
+  const VoActive = step === 's1' ? Vo1 : (step === 's2' ? Vo2 : VoTot);
+
+  document.getElementById('readout0').innerHTML = `
+    <div>Contribution 1 (<i>V</i><sub>s</sub> alone): <span class="badge-c">${Vo1.toFixed(2)} V</span></div>
+    <div>Contribution 2 (<i>I</i><sub>s</sub> alone): <span class="badge-g">${Vo2.toFixed(2)} V</span></div>
+    <div>Total Superposition Output (<i>V</i><sub>o</sub>): <span class="badge-a">${VoTot.toFixed(2)} V</span></div>
+    <hr style="border-color:#334155;margin:6px 0;">
+    <div>Currently Plotted <i>V</i><sub>o</sub>: <strong>${VoActive.toFixed(2)} V</strong></div>
+  `;
+
+  // Well-spaced 3-branch schematic
+  const xL = w * 0.16, xM = w * 0.48, xR = w * 0.78;
+  const yT = h * 0.25, yB = h * 0.75, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xL, yT); ctx.lineTo(xL + 24, yT);
+  ctx.moveTo(xM - 24, yT); ctx.lineTo(xR, yT);
+  ctx.moveTo(xL, yB); ctx.lineTo(xR, yB);
+  ctx.stroke();
+
+  // Left Branch: Vs (or Short in Step 2)
+  if (step === 's2') {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(xL, yT); ctx.lineTo(xL, yB); ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText('Vs = 0V (Short)', xL - 42, yMid);
+  } else {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(xL, yT); ctx.lineTo(xL, yMid - 24);
+    ctx.moveTo(xL, yMid + 24); ctx.lineTo(xL, yB);
+    ctx.stroke();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(xL, yMid, 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText('+', xL - 5, yMid - 7);
+    ctx.fillText('−', xL - 5, yMid + 17);
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText(`Vs = ${Vs}V`, xL - 82, yMid + 5);
+  }
+
+  // Top Resistor R1
+  drawResistor(ctx, xL + 24, yT, xM - 24, yT, '#f59e0b');
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`R1 = ${R1}\u03A9`, (xL + xM)/2 - 28, yT - 15);
+
+  // Center Load Resistor R2 (+ Vo -)
+  drawResistor(ctx, xM, yT, xM, yB, '#fb7185');
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(`R2 = ${R2}\u03A9`, xM + 14, yMid - 8);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`+ Vo = ${VoActive.toFixed(2)}V −`, xM + 14, yMid + 14);
+
+  // Right Branch: Is (or Open in Step 1 — well separated from R2!)
+  if (step === 's1') {
+    ctx.strokeStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(xR, yT); ctx.lineTo(xR, yMid - 28);
+    ctx.moveTo(xR, yMid + 28); ctx.lineTo(xR, yB);
+    ctx.stroke();
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath(); ctx.arc(xR, yMid - 28, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(xR, yMid + 28, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText('Is = 0A (Open)', xR + 14, yMid + 5);
+  } else {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(xR, yT); ctx.lineTo(xR, yMid - 24);
+    ctx.moveTo(xR, yMid + 24); ctx.lineTo(xR, yB);
+    ctx.stroke();
+    ctx.strokeStyle = '#10b981';
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath(); ctx.arc(xR, yMid, 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xR, yMid + 13); ctx.lineTo(xR, yMid - 13); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xR, yMid - 15); ctx.lineTo(xR - 6, yMid - 5); ctx.lineTo(xR + 6, yMid - 5); ctx.fill();
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText(`Is = ${Is.toFixed(1)}A`, xR + 30, yMid + 5);
+  }
+}
+
+function drawModuleB(ctx, w, h) {
+  const Vin = parseFloat(document.getElementById('vinBSlider').value);
+  const k = parseFloat(document.getElementById('kBSlider').value);
+  const R = parseFloat(document.getElementById('rBSlider').value);
+
+  document.getElementById('vinBVal').textContent = Vin + ' V';
+  document.getElementById('kBVal').textContent = k.toFixed(1) + '\u00D7';
+  document.getElementById('rBVal').textContent = R + ' \u03A9';
+
+  const VoutBase = Vin * 0.5;
+  const VoutScaled = (k * Vin) * 0.5;
+
+  document.getElementById('readout1').innerHTML = `
+    <div>Unscaled Input (<i>V</i><sub>in</sub>): <strong>${Vin} V</strong> &rarr; <span class="badge-c">V_out = ${VoutBase.toFixed(2)} V</span></div>
+    <div>Scaled Input (<i>k&middot;V</i><sub>in</sub>): <strong>${(k*Vin).toFixed(1)} V</strong> &rarr; <span class="badge-g">V_out' = ${VoutScaled.toFixed(2)} V</span></div>
+    <div>Homogeneity Check: <strong>V_out' / V_out = ${(VoutScaled / VoutBase).toFixed(2)} = k</strong></div>
+  `;
+
+  const xL = w * 0.24, xR = w * 0.68, yT = h * 0.24, yB = h * 0.74, yMid = (yT + yB) / 2;
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xL, yMid - 24); ctx.lineTo(xL, yT); ctx.lineTo(xR, yT);
+  ctx.moveTo(xL, yMid + 24); ctx.lineTo(xL, yB); ctx.lineTo(xR, yB);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(xL, yMid, 24, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText('+', xL - 5, yMid - 7);
+  ctx.fillText('−', xL - 5, yMid + 17);
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`k·Vin = ${(k*Vin).toFixed(1)}V`, xL - 125, yMid + 5);
+
+  drawResistor(ctx, xR, yT, xR, yMid - 5, '#f59e0b');
+  drawResistor(ctx, xR, yMid + 5, xR, yB, '#10b981');
+
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`R1 = ${R}\u03A9`, xR + 16, (yT + yMid)/2);
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`R2 = ${R}\u03A9`, xR + 16, (yMid + yB)/2 + 12);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`+ Vout' = ${VoutScaled.toFixed(2)}V −`, xR + 16, yMid + 4);
+}
+
+function drawModuleC(ctx, w, h) {
+  const Vth = parseFloat(document.getElementById('vthCSlider').value);
+  const Rs = parseFloat(document.getElementById('rsCSlider').value);
+  const RL = parseFloat(document.getElementById('rlCSlider').value);
+
+  document.getElementById('vthCVal').textContent = Vth + ' V';
+  document.getElementById('rsCVal').textContent = Rs + ' \u03A9';
+  document.getElementById('rlCVal').textContent = RL + ' \u03A9';
+
+  const IN = Vth / Rs;
+  const VL = Vth * (RL / (Rs + RL));
+  const IL = VL / RL;
+
+  document.getElementById('readout2').innerHTML = `
+    <div>Norton Current (<i>I</i><sub>N</sub> = <i>V</i><sub>Th</sub>/<i>R</i><sub>s</sub>): <span class="badge-g">${IN.toFixed(2)} A</span></div>
+    <div>Identical Load Voltage (<i>V</i><sub>L</sub>): <span class="badge-c">${VL.toFixed(2)} V</span></div>
+    <div>Identical Load Current (<i>I</i><sub>L</sub>): <span class="badge-a">${IL.toFixed(2)} A</span></div>
+  `;
+
+  // Left: Thévenin Equivalent Circuit
+  const yT = h * 0.26, yB = h * 0.74, yMid = (yT + yB) / 2;
+  const tL = w * 0.11, tR = w * 0.42;
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('1. Thévenin Source Equivalent', tL - 10, yT - 26);
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(tL, yMid - 22); ctx.lineTo(tL, yT); ctx.lineTo(tL + 20, yT);
+  ctx.moveTo(tR - 40, yT); ctx.lineTo(tR, yT);
+  ctx.moveTo(tL, yMid + 22); ctx.lineTo(tL, yB); ctx.lineTo(tR, yB);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(tL, yMid, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('+', tL - 4, yMid - 6);
+  ctx.fillText('−', tL - 4, yMid + 16);
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`VTh=${Vth}V`, tL - 66, yMid + 5);
+
+  drawResistor(ctx, tL + 20, yT, tR - 40, yT, '#f59e0b');
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`Rs=${Rs}\u03A9`, (tL + tR)/2 - 28, yT - 14);
+
+  drawResistor(ctx, tR, yT, tR, yB, '#fb7185');
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(`RL=${RL}\u03A9`, tR + 8, yMid - 6);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`VL=${VL.toFixed(1)}V`, tR + 8, yMid + 14);
+
+  // Right: Norton Equivalent Circuit
+  const nL = w * 0.56, nM = w * 0.72, nR = w * 0.88;
+  ctx.fillStyle = '#10b981';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText('2. Norton Source Equivalent', nL - 10, yT - 26);
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.moveTo(nL, yMid - 22); ctx.lineTo(nL, yT); ctx.lineTo(nR, yT);
+  ctx.moveTo(nL, yMid + 22); ctx.lineTo(nL, yB); ctx.lineTo(nR, yB);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#10b981';
+  ctx.fillStyle = '#10b981';
+  ctx.beginPath(); ctx.arc(nL, yMid, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(nL, yMid + 12); ctx.lineTo(nL, yMid - 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(nL, yMid - 14); ctx.lineTo(nL - 5, yMid - 5); ctx.lineTo(nL + 5, yMid - 5); ctx.fill();
+  ctx.font = 'bold 13px system-ui';
+  ctx.fillText(`IN=${IN.toFixed(1)}A`, nL - 64, yMid + 5);
+
+  drawResistor(ctx, nM, yT, nM, yB, '#f59e0b');
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`Rs=${Rs}\u03A9`, nM + 8, yMid + 5);
+
+  drawResistor(ctx, nR, yT, nR, yB, '#fb7185');
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(`RL=${RL}\u03A9`, nR + 8, yMid - 6);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`VL=${VL.toFixed(1)}V`, nR + 8, yMid + 14);
+}
+
+window.addEventListener('resize', draw);
+window.addEventListener('load', () => requestAnimationFrame(draw));
 </script>
 </body>
 </html>
