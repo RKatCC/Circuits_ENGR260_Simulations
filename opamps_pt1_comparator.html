@@ -375,11 +375,13 @@ function drawModuleA(ctx, w, h) {
   ctx.font = 'bold 14px system-ui';
   ctx.fillText('Inverting Amplifier Schematic', 35, 34);
 
-  drawResistor(ctx, 55, cy - 18, cx - 65, cy - 18, '#f59e0b');
+  const rinStart = 52;
+  const rinEnd = cx - 65;
+  drawResistor(ctx, rinStart, cy - 18, rinEnd, cy - 18, '#f59e0b');
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(cx - 65, cy - 18); ctx.lineTo(cx - 40, cy - 18);
+  ctx.moveTo(rinEnd, cy - 18); ctx.lineTo(cx - 40, cy - 18);
   ctx.moveTo(cx - 60, cy - 18); ctx.lineTo(cx - 60, cy - 75); ctx.lineTo(cx - 25, cy - 75);
   ctx.moveTo(cx + 25, cy - 75); ctx.lineTo(cx + 58, cy - 75); ctx.lineTo(cx + 58, cy);
   ctx.moveTo(cx + 42, cy); ctx.lineTo(cx + 75, cy);
@@ -387,13 +389,20 @@ function drawModuleA(ctx, w, h) {
   ctx.moveTo(cx - 72, cy + 42); ctx.lineTo(cx - 48, cy + 42);
   ctx.stroke();
 
+  // Input terminal dot
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(rinStart, cy - 18, 4, 0, Math.PI * 2); ctx.fill();
+
   drawResistor(ctx, cx - 25, cy - 75, cx + 25, cy - 75, '#10b981');
   drawOpAmpTriangle(ctx, cx, cy);
 
-  ctx.fillStyle = '#f59e0b';
   ctx.font = 'bold 12px system-ui';
-  ctx.fillText(`Vin=${Vin}V`, 24, cy - 26);
-  ctx.fillText(`Rin=${Rin}k`, 72, cy - 30);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(`Vin=${Vin}V`, 24, cy + 4);
+  ctx.fillStyle = '#f59e0b';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Rin=${Rin}k`, (rinStart + rinEnd) / 2, cy - 32);
+  ctx.textAlign = 'left';
   ctx.fillStyle = '#10b981';
   ctx.fillText(`Rf=${Rf}k`, cx - 18, cy - 88);
   ctx.fillStyle = '#38bdf8';
