@@ -1,250 +1,548 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>ENGR 260 — AC Ch 7 (Part 2): Power Triangle, PF Correction &amp; Efficiency</title>
-	<style>
-		:root {
-			--bg: #0f172a; --panel: #1e293b; --border: #334155;
-			--text: #f8fafc; --muted: #94a3b8;
-			--accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
-		}
-		* { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-		body { margin: 0; background: var(--bg); color: var(--text); }
-		header {
-			background: #020617; border-bottom: 1px solid var(--border);
-			padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-		}
-		header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
-		header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
-		.tabs { display: flex; gap: 8px; }
-		.tab-btn {
-			background: var(--panel); color: var(--text); border: 1px solid var(--border);
-			padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;
-		}
-		.tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
-		main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
-		.tab-content { display: none; }
-		.tab-content.active { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
-		@media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
-		.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-		.card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-		.control-group { margin-bottom: 11px; }
-		.control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
-		.control-group label span { color: var(--text); font-weight: 700; }
-		input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-		.telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-		.metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-		.metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
-		.metric .m-val { font-size: 1.05rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
-		canvas { width: 100%; height: 430px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
-		.formula-box {
-			background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
-			margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.84rem; color: var(--accent);
-		}
-	</style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENGR 260 — AC Power (Part 2): Complex Power Triangle &amp; Power Factor Correction</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #0b1324;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 640px;
+    max-height: 640px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; }
+  .title-block p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 98px;
+  }
+  .live-btn.paused { background: #d97706; border-color: #fbbf24; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 7px; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sym { display: inline-flex; align-items: baseline; }
+  .sym sub { font-size: 10px; line-height: 1; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .metrics {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-label { color: var(--muted); font-size: 11px; }
+  .metric-val { font-weight: 700; font-size: 13px; }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .preset-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .preset-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #475569; }
+  .preset-text { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .canvas-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+  }
+</style>
 </head>
 <body>
+
 <header>
-	<div>
-		<h1>ENGR 260: AC Ch 7 (Part 2) — Power Triangle, PF Correction &amp; Efficiency</h1>
-		<p>Cañada College Engineering • Parallel RL Power Triangle (Ex #7.3) &amp; Motor Efficiency + Unity PF Lab (Ex 7-4-1 &amp; 7-6)</p>
-	</div>
-	<div class="tabs">
-		<button class="tab-btn active" onclick="switchTab('p1', this)">1. Parallel RL Power Triangle (Ex #7.3)</button>
-		<button class="tab-btn" onclick="switchTab('p2', this)">2. Motor Efficiency &amp; Unity PF (Ex 7-4-1 &amp; 7-6)</button>
-	</div>
+  <div class="title-block">
+    <h1>AC Power (Part 2): Complex Power Triangle &amp; Power Factor Correction</h1>
+    <p>Analyze <strong>S</strong> = <em>P</em> + <em>jQ</em> = <strong>V</strong><sub>rms</sub><strong>I</strong><sub>rms</sub>* and size parallel compensating capacitance <em>C</em> = <em>Q</em><sub>C</sub>/(&omega;<em>V</em><sub>rms</sub><sup>2</sup>) to reduce line current.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-mod="1">Item 1: Complex Power S = P + jQ</button>
+    <button class="tab-btn" data-mod="2">Item 2: PF Correction Capacitor</button>
+  </div>
+  <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
 </header>
 
-<main>
-	<!-- TAB 1: PARALLEL RL POWER TRIANGLE (EX #7.3) -->
-	<section id="p1" class="tab-content active">
-		<div class="card">
-			<h2>Parallel RL Parameters (Ex #7.3)</h2>
-			<div class="control-group">
-				<label>Source RMS (E<sub>rms</sub>) <span id="l_e1">120 V</span></label>
-				<input type="range" id="i_e1" min="60" max="240" step="10" value="120" oninput="drawP1()">
-			</div>
-			<div class="control-group">
-				<label>Frequency (f) <span id="l_f1">60 Hz</span></label>
-				<input type="range" id="i_f1" min="50" max="400" step="10" value="60" oninput="drawP1()">
-			</div>
-			<div class="control-group">
-				<label>Parallel Resistor (R) <span id="l_r1">160 &Omega;</span></label>
-				<input type="range" id="i_r1" min="40" max="300" step="10" value="160" oninput="drawP1()">
-			</div>
-			<div class="control-group">
-				<label>Parallel Inductor (L) <span id="l_l1">150 mH</span></label>
-				<input type="range" id="i_l1" min="50" max="500" step="10" value="150" oninput="drawP1()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Real Power (P)</div><div class="m-val" id="o_p1" style="color:var(--accent3);">90.0 W</div></div>
-				<div class="metric"><div class="m-label">Reactive Power (Q<sub>L</sub>)</div><div class="m-val" id="o_q1" style="color:var(--warn);">254.6 VAR</div></div>
-				<div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s1" style="color:var(--accent);">270.1 VA</div></div>
-				<div class="metric"><div class="m-label">Power Factor</div><div class="m-val" id="o_pf1" style="color:var(--text);">0.333 Lag</div></div>
-			</div>
-			<div class="formula-box" id="f_p1">PF = cos(70.5°) = P / S = 0.333 lagging</div>
-		</div>
-		<div class="card">
-			<h2>Live Power Triangle (P [Green], +jQ<sub>L</sub> [Amber], and S [Cyan])</h2>
-			<canvas id="c1" width="760" height="430"></canvas>
-		</div>
-	</section>
-
-	<!-- TAB 2: MOTOR EFFICIENCY & UNITY PF CORRECTION (EX 7-4-1 & 7-6) -->
-	<section id="p2" class="tab-content">
-		<div class="card">
-			<h2>Motor &amp; PF Correction (Ex 7-4-1 &amp; 7-6)</h2>
-			<div class="control-group">
-				<label>Line Voltage (V<sub>rms</sub>) <span id="l_v2">120 V</span></label>
-				<input type="range" id="i_v2" min="110" max="240" step="10" value="120" oninput="drawP2()">
-			</div>
-			<div class="control-group">
-				<label>Mechanical Output (HP) <span id="l_hp2">1.2 HP</span></label>
-				<input type="range" id="i_hp2" min="0.5" max="5.0" step="0.1" value="1.2" oninput="drawP2()">
-			</div>
-			<div class="control-group">
-				<label>Motor Efficiency (&eta;) <span id="l_eff2">90%</span></label>
-				<input type="range" id="i_eff2" min="70" max="98" step="1" value="90" oninput="drawP2()">
-			</div>
-			<div class="control-group">
-				<label>Initial Lagging PF <span id="l_pf2">0.85</span></label>
-				<input type="range" id="i_pf2" min="0.60" max="0.99" step="0.01" value="0.85" oninput="drawP2()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Apparent Power (S)</div><div class="m-val" id="o_s2" style="color:var(--accent);">1170 VA</div></div>
-				<div class="metric"><div class="m-label">Correction Cap (C<sub>corr</sub>)</div><div class="m-val" id="o_c2" style="color:var(--accent2);">113.5 &mu;F</div></div>
-				<div class="metric"><div class="m-label">Uncorrected I<sub>rms</sub></div><div class="m-val" id="o_iold2" style="color:var(--warn);">9.75 A</div></div>
-				<div class="metric"><div class="m-label">Corrected I<sub>rms</sub> (PF=1)</div><div class="m-val" id="o_inew2" style="color:var(--accent3);">8.29 A</div></div>
-			</div>
-			<div class="formula-box" id="f_p2">P_in = 994.3 W | Q_L = 616.2 VAR | Q_C = -616.2 VAR</div>
-		</div>
-		<div class="card">
-			<h2>Before vs. After Unity Power Factor Correction Triangle (60 Hz)</h2>
-			<canvas id="c2" width="760" height="430"></canvas>
-		</div>
-	</section>
-</main>
+<div class="workspace">
+  <div class="controls">
+    <div id="sliders" class="slider-group"></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="preset-box">
+      <button id="presetBtn" class="preset-btn">Generate Randomized Validation Preset</button>
+      <div id="presetText" class="preset-text">Click to load randomized verification values.</div>
+    </div>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <span id="panelTitle">Item 1: Complex Power Triangle (P, Q, S &amp; Power Factor Angle θ)</span>
+      <div id="legend" class="legend"></div>
+    </div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
 
 <script>
-	function switchTab(id, btn) {
-		document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-		document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-		document.getElementById(id).classList.add('active');
-		btn.classList.add('active');
-		if (id === 'p1') drawP1();
-		if (id === 'p2') drawP2();
-	}
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slidersEl = document.getElementById('sliders');
+const metricsEl = document.getElementById('metrics');
+const presetTextEl = document.getElementById('presetText');
+const panelTitleEl = document.getElementById('panelTitle');
+const legendEl = document.getElementById('legend');
+const liveBtn = document.getElementById('liveBtn');
 
-	function drawTriangle(ctx, W, H, P, QL, QC) {
-		ctx.clearRect(0, 0, W, H);
-		const ox = 110, oy = QC > 0 ? H * 0.56 : H - 70;
-		const maxDim = Math.max(P, QL, QC, 100);
-		const scX = (W - 220) / maxDim;
-		const scY = (QC > 0 ? 160 : 280) / maxDim;
+let currentMod = '1';
+let isLive = false;
+let animId = null;
 
-		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-		ctx.beginPath(); ctx.moveTo(60, oy); ctx.lineTo(W - 40, oy); ctx.stroke();
-		ctx.beginPath(); ctx.moveTo(ox, 30); ctx.lineTo(ox, H - 30); ctx.stroke();
+const state = {
+  1: { vrms: 120, irms: 10.0, theta: 36.9 },
+  2: { vrms: 120, pLoad: 1200, pfOld: 0.70, pfTarget: 0.95 }
+};
 
-		const xP = ox + P * scX;
-		const yQL = oy - QL * scY;
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
-		// Real Power P -> Green (#10b981)
-		ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4;
-		ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(xP, oy); ctx.stroke();
-		ctx.fillStyle = '#10b981'; ctx.font = 'bold 14px sans-serif';
-		ctx.fillText(`Real Power P = ${P.toFixed(1)} W`, ox + (P * scX) * 0.30, oy - 10);
+function buildUI() {
+  if (currentMod === '1') {
+    panelTitleEl.textContent = 'Item 1: Complex Power Triangle S = P + jQ (W, VAR, VA)';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; Real Power P (W)</span>
+      <span style="color:#fb7185">&#9632; Reactive Power Q (VAR)</span>
+      <span style="color:#34d399">&#9632; Apparent Power S (VA)</span>
+    `;
+    const st = state[1];
+    slidersEl.innerHTML = `
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">RMS Voltage V<sub>rms</sub></span><span id="val_vrms" class="c-cyan">${st.vrms} V</span></div>
+        <input type="range" id="rng_vrms" min="100" max="240" step="10" value="${st.vrms}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">RMS Current I<sub>rms</sub></span><span id="val_irms" class="c-amber">${st.irms.toFixed(1)} A</span></div>
+        <input type="range" id="rng_irms" min="2" max="15" step="0.5" value="${st.irms}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Power Factor Angle &theta;</span><span id="val_theta" class="c-green">${st.theta.toFixed(1)}&deg;</span></div>
+        <input type="range" id="rng_theta" min="-75" max="75" step="5" value="${st.theta}">
+      </div>
+    `;
+    ['vrms', 'irms', 'theta'].forEach(k => {
+      document.getElementById(`rng_${k}`).addEventListener('input', e => {
+        state[1][k] = parseFloat(e.target.value);
+        document.getElementById('val_vrms').textContent = `${state[1].vrms} V`;
+        document.getElementById('val_irms').textContent = `${state[1].irms.toFixed(1)} A`;
+        document.getElementById('val_theta').innerHTML = `${state[1].theta.toFixed(1)}&deg;`;
+        updateMetrics(); draw();
+      });
+    });
+  } else {
+    panelTitleEl.textContent = 'Item 2: Shunt Capacitor Power Factor Correction (60 Hz Line)';
+    legendEl.innerHTML = `
+      <span style="color:#fb7185">&#9632; Uncorrected Sold (Dashed)</span>
+      <span style="color:#34d399">&#9632; Corrected Snew (Solid)</span>
+      <span style="color:#fbbf24">&#9632; Capacitor −jQC</span>
+    `;
+    const st = state[2];
+    slidersEl.innerHTML = `
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Line Voltage V<sub>rms</sub> (60 Hz)</span><span id="val_vrms" class="c-cyan">${st.vrms} V</span></div>
+        <input type="range" id="rng_vrms" min="110" max="240" step="10" value="${st.vrms}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Load Real Power P</span><span id="val_pLoad" class="c-cyan">${st.pLoad} W</span></div>
+        <input type="range" id="rng_pLoad" min="600" max="2400" step="100" value="${st.pLoad}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Initial Lagging PF<sub>old</sub></span><span id="val_pfOld" class="c-rose">${st.pfOld.toFixed(2)}</span></div>
+        <input type="range" id="rng_pfOld" min="0.50" max="0.90" step="0.02" value="${st.pfOld}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Target Lagging PF<sub>target</sub></span><span id="val_pfTarget" class="c-green">${st.pfTarget.toFixed(2)}</span></div>
+        <input type="range" id="rng_pfTarget" min="0.80" max="1.00" step="0.01" value="${st.pfTarget}">
+      </div>
+    `;
+    ['vrms', 'pLoad', 'pfOld', 'pfTarget'].forEach(k => {
+      document.getElementById(`rng_${k}`).addEventListener('input', e => {
+        state[2][k] = parseFloat(e.target.value);
+        if (state[2].pfTarget < state[2].pfOld) {
+          state[2].pfTarget = state[2].pfOld;
+          document.getElementById('rng_pfTarget').value = state[2].pfTarget;
+        }
+        document.getElementById('val_vrms').textContent = `${state[2].vrms} V`;
+        document.getElementById('val_pLoad').textContent = `${state[2].pLoad} W`;
+        document.getElementById('val_pfOld').textContent = state[2].pfOld.toFixed(2);
+        document.getElementById('val_pfTarget').textContent = state[2].pfTarget.toFixed(2);
+        updateMetrics(); draw();
+      });
+    });
+  }
+  generatePreset(true);
+  updateMetrics();
+  resizeCanvas();
+  draw();
+}
 
-		// Reactive Power +QL -> Amber (#f59e0b)
-		ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
-		ctx.beginPath(); ctx.moveTo(xP, oy); ctx.lineTo(xP, yQL); ctx.stroke();
-		ctx.fillStyle = '#f59e0b';
-		ctx.fillText(`+Q_L = ${QL.toFixed(1)} VAR`, xP + 10, (oy + yQL) / 2);
+function calcPFC() {
+  const st = state[2];
+  const thOld = Math.acos(st.pfOld);
+  const thNew = Math.acos(st.pfTarget);
+  const qOld = st.pLoad * Math.tan(thOld);
+  const qNew = st.pLoad * Math.tan(thNew);
+  const qCap = qOld - qNew;
+  const sOld = st.pLoad / st.pfOld;
+  const sNew = st.pLoad / st.pfTarget;
+  const iOld = sOld / st.vrms;
+  const iNew = sNew / st.vrms;
+  const w = 2 * Math.PI * 60;
+  const cMicroF = (qCap / (w * st.vrms * st.vrms)) * 1e6;
+  return { qOld, qNew, qCap, sOld, sNew, iOld, iNew, cMicroF };
+}
 
-		// Apparent Power S -> Cyan (#38bdf8)
-		const S = Math.hypot(P, QL);
-		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
-		ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(xP, yQL); ctx.stroke();
-		ctx.fillStyle = '#38bdf8';
-		ctx.fillText(`S = ${S.toFixed(1)} VA`, ox + (P * scX) * 0.25, (oy + yQL) / 2 - 12);
+function updateMetrics() {
+  if (currentMod === '1') {
+    const st = state[1];
+    const rad = (st.theta * Math.PI) / 180;
+    const S = st.vrms * st.irms;
+    const P = S * Math.cos(rad);
+    const Q = S * Math.sin(rad);
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Real Power P</span><span class="metric-val c-cyan">${P.toFixed(1)} W</span></div>
+      <div class="metric-item"><span class="metric-label">Reactive Power Q</span><span class="metric-val c-rose">${Q.toFixed(1)} VAR</span></div>
+      <div class="metric-item"><span class="metric-label">Apparent Power S</span><span class="metric-val c-green">${S.toFixed(1)} VA</span></div>
+      <div class="metric-item"><span class="metric-label">Power Factor cos(&theta;)</span><span class="metric-val c-amber">${Math.cos(rad).toFixed(3)} ${st.theta>=0?'Lag':'Lead'}</span></div>
+    `;
+  } else {
+    const res = calcPFC();
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Required Cap Q<sub>C</sub></span><span class="metric-val c-amber">${res.qCap.toFixed(1)} VAR</span></div>
+      <div class="metric-item"><span class="metric-label">Shunt Capacitor C</span><span class="metric-val c-green">${res.cMicroF.toFixed(1)} &mu;F</span></div>
+      <div class="metric-item"><span class="metric-label">Line Current I<sub>old</sub> &rarr; I<sub>new</sub></span><span class="metric-val c-cyan">${res.iOld.toFixed(2)}A &rarr; ${res.iNew.toFixed(2)}A</span></div>
+      <div class="metric-item"><span class="metric-label">Current Reduction</span><span class="metric-val c-rose">&minus;${(((res.iOld-res.iNew)/res.iOld)*100).toFixed(1)}%</span></div>
+    `;
+  }
+}
 
-		// Capacitive Correction -QC -> Rose (#f43f5e)
-		if (QC > 0) {
-			const yQC = oy + QC * scY;
-			ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
-			ctx.beginPath(); ctx.moveTo(xP, oy); ctx.lineTo(xP, yQC); ctx.stroke();
-			ctx.fillStyle = '#f43f5e';
-			ctx.fillText(`-Q_C = -${QC.toFixed(1)} VAR (Cap)`, xP + 10, (oy + yQC) / 2);
+function generatePreset(initial = false) {
+  if (!initial) {
+    if (currentMod === '1') {
+      state[1].vrms = [120, 208, 240][Math.floor(Math.random()*3)];
+      state[1].irms = [5, 8, 10, 12][Math.floor(Math.random()*4)];
+      state[1].theta = [-45, -30, 0, 30, 45, 60][Math.floor(Math.random()*6)];
+      ['vrms', 'irms', 'theta'].forEach(k => document.getElementById(`rng_${k}`).value = state[1][k]);
+      document.getElementById('val_vrms').textContent = `${state[1].vrms} V`;
+      document.getElementById('val_irms').textContent = `${state[1].irms.toFixed(1)} A`;
+      document.getElementById('val_theta').innerHTML = `${state[1].theta.toFixed(1)}&deg;`;
+    } else {
+      state[2].vrms = [120, 208, 240][Math.floor(Math.random()*3)];
+      state[2].pLoad = [1000, 1200, 1500, 2000][Math.floor(Math.random()*4)];
+      state[2].pfOld = [0.60, 0.65, 0.72, 0.75][Math.floor(Math.random()*4)];
+      state[2].pfTarget = [0.92, 0.95, 0.98, 1.00][Math.floor(Math.random()*4)];
+      ['vrms', 'pLoad', 'pfOld', 'pfTarget'].forEach(k => document.getElementById(`rng_${k}`).value = state[2][k]);
+      document.getElementById('val_vrms').textContent = `${state[2].vrms} V`;
+      document.getElementById('val_pLoad').textContent = `${state[2].pLoad} W`;
+      document.getElementById('val_pfOld').textContent = state[2].pfOld.toFixed(2);
+      document.getElementById('val_pfTarget').textContent = state[2].pfTarget.toFixed(2);
+    }
+    updateMetrics(); draw();
+  }
 
-			ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3.5;
-			ctx.beginPath(); ctx.moveTo(ox, oy + 7); ctx.lineTo(xP, oy + 7); ctx.stroke();
-			ctx.fillStyle = '#10b981';
-			ctx.fillText(`After Unity PF: S_new = P = ${P.toFixed(1)} VA`, ox + (P * scX) * 0.25, oy + 26);
-		}
-	}
+  if (currentMod === '1') {
+    const st = state[1];
+    const S = st.vrms * st.irms;
+    const rad = (st.theta * Math.PI) / 180;
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> S = ${S.toFixed(0)} VA &rarr; P = <strong>${(S*Math.cos(rad)).toFixed(1)} W</strong>, Q = <strong>${(S*Math.sin(rad)).toFixed(1)} VAR</strong>.`;
+  } else {
+    const res = calcPFC();
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> Adding C = <strong>${res.cMicroF.toFixed(1)} &mu;F</strong> supplies Q<sub>C</sub> = <strong>${res.qCap.toFixed(0)} VAR</strong>, cutting line current from ${res.iOld.toFixed(2)}A to <strong>${res.iNew.toFixed(2)}A</strong>.`;
+  }
+}
 
-	function drawP1() {
-		const e = parseFloat(document.getElementById('i_e1').value);
-		const f = parseFloat(document.getElementById('i_f1').value);
-		const r = parseFloat(document.getElementById('i_r1').value);
-		const l = parseFloat(document.getElementById('i_l1').value) * 1e-3;
+document.getElementById('presetBtn').addEventListener('click', () => generatePreset(false));
 
-		document.getElementById('l_e1').textContent = `${e} V`;
-		document.getElementById('l_f1').textContent = `${f} Hz`;
-		document.getElementById('l_r1').textContent = `${r} Ω`;
-		document.getElementById('l_l1').textContent = `${(l * 1e3).toFixed(0)} mH`;
+function drawArrow(x1, y1, x2, y2, color, label, offsetX = 8, offsetY = -4, dashed = false) {
+  ctx.save();
+  if (dashed) ctx.setLineDash([7, 5]);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 11 * Math.cos(ang - 0.35), y2 - 11 * Math.sin(ang - 0.35));
+  ctx.lineTo(x2 - 11 * Math.cos(ang + 0.35), y2 - 11 * Math.sin(ang + 0.35));
+  ctx.closePath(); ctx.fill();
+  if (label) {
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(label, x2 + offsetX, y2 + offsetY);
+  }
+  ctx.restore();
+}
 
-		const xl = 2 * Math.PI * f * l;
-		const P = (e * e) / r;
-		const QL = (e * e) / xl;
-		const S = Math.hypot(P, QL);
-		const pf = P / S;
-		const deg = (Math.acos(pf) * 180) / Math.PI;
+function drawPFCInset(ix, iy, iw, ih, cMicroF) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+  ctx.fillRect(ix, iy, iw, ih); ctx.strokeRect(ix, iy, iw, ih);
 
-		document.getElementById('o_p1').textContent = `${P.toFixed(1)} W`;
-		document.getElementById('o_q1').textContent = `${QL.toFixed(1)} VAR`;
-		document.getElementById('o_s1').textContent = `${S.toFixed(1)} VA`;
-		document.getElementById('o_pf1').textContent = `${pf.toFixed(3)} Lag`;
-		document.getElementById('f_p1').textContent = `PF = cos(${deg.toFixed(1)}°) = P / S = ${pf.toFixed(3)} lagging`;
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Parallel PF Correction Topology', ix + 10, iy + 20);
 
-		const c = document.getElementById('c1');
-		drawTriangle(c.getContext('2d'), c.width, c.height, P, QL, 0);
-	}
+  const x0 = ix + 34, xCap = ix + 108, xLoad = ix + 178;
+  const yT = iy + 36, yB = iy + ih - 16, yC = (yT + yB) / 2;
 
-	function drawP2() {
-		const v = parseFloat(document.getElementById('i_v2').value);
-		const hp = parseFloat(document.getElementById('i_hp2').value);
-		const eff = parseFloat(document.getElementById('i_eff2').value) / 100;
-		const pf = parseFloat(document.getElementById('i_pf2').value);
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x0, yT); ctx.lineTo(xLoad, yT);
+  ctx.moveTo(x0, yB); ctx.lineTo(xLoad, yB);
+  ctx.stroke();
 
-		document.getElementById('l_v2').textContent = `${v} V`;
-		document.getElementById('l_hp2').textContent = `${hp.toFixed(1)} HP`;
-		document.getElementById('l_eff2').textContent = `${(eff * 100).toFixed(0)}%`;
-		document.getElementById('l_pf2').textContent = `${pf.toFixed(2)}`;
+  // Source
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(x0, yC, 11, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, yT); ctx.lineTo(x0, yC - 11); ctx.moveTo(x0, yC + 11); ctx.lineTo(x0, yB); ctx.stroke();
 
-		const Pout = hp * 745.7;
-		const Pin = Pout / eff;
-		const S = Pin / pf;
-		const th = Math.acos(pf);
-		const QL = S * Math.sin(th);
-		const Iold = S / v;
-		const Inew = Pin / v;
-		const Xc = (v * v) / QL;
-		const C_uF = (1 / (2 * Math.PI * 60 * Xc)) * 1e6;
+  // Shunt C
+  ctx.strokeStyle = '#fbbf24';
+  ctx.beginPath(); ctx.moveTo(xCap, yT); ctx.lineTo(xCap, yC - 4); ctx.moveTo(xCap, yC + 4); ctx.lineTo(xCap, yB); ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(xCap - 9, yC - 4); ctx.lineTo(xCap + 9, yC - 4); ctx.moveTo(xCap - 9, yC + 4); ctx.lineTo(xCap + 9, yC + 4); ctx.stroke();
 
-		document.getElementById('o_s2').textContent = `${S.toFixed(1)} VA`;
-		document.getElementById('o_c2').textContent = `${C_uF.toFixed(1)} μF`;
-		document.getElementById('o_iold2').textContent = `${Iold.toFixed(2)} A`;
-		document.getElementById('o_inew2').textContent = `${Inew.toFixed(2)} A`;
-		document.getElementById('f_p2').textContent = `P_in = ${Pin.toFixed(1)} W | Q_L = ${QL.toFixed(1)} VAR | Q_C = -${QL.toFixed(1)} VAR`;
+  // Inductive Load box
+  ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(xLoad, yT); ctx.lineTo(xLoad, yC - 14); ctx.moveTo(xLoad, yC + 14); ctx.lineTo(xLoad, yB); ctx.stroke();
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(xLoad - 22, yC - 14, 44, 28); ctx.strokeRect(xLoad - 22, yC - 14, 44, 28);
+  ctx.fillStyle = '#fb7185'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('R + jXL', xLoad, yC + 4);
 
-		const c = document.getElementById('c2');
-		drawTriangle(c.getContext('2d'), c.width, c.height, Pin, QL, QL);
-	}
+  ctx.fillStyle = '#fbbf24'; ctx.textAlign = 'right';
+  ctx.fillText(`${cMicroF.toFixed(1)}μF`, xCap - 11, yC + 4);
+  ctx.restore();
+}
 
-	drawP1();
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (currentMod === '1') {
+    const st = state[1];
+    const ox = 85, oy = h / 2;
+    const rad = (st.theta * Math.PI) / 180;
+    const S = st.vrms * st.irms;
+    const P = S * Math.cos(rad);
+    const Q = S * Math.sin(rad);
+
+    const maxScale = Math.max(S, 3600);
+    const scale = Math.min(w - 260, h * 0.85) / maxScale;
+
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(40, oy); ctx.lineTo(w - 30, oy);
+    ctx.moveTo(ox, 24); ctx.lineTo(ox, h - 32);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText('Real Power Axis P (W)', w - 35, oy - 8);
+    ctx.textAlign = 'left'; ctx.fillText('+j Reactive Power Axis Q (VAR)', ox + 10, 36);
+
+    const xP = ox + P * scale;
+    const yQ = oy - Q * scale;
+
+    drawArrow(ox, oy, xP, oy, '#38bdf8', `P = ${P.toFixed(0)} W`, 8, 18);
+    drawArrow(xP, oy, xP, yQ, '#fb7185', `Q = ${Q.toFixed(0)} VAR`, 10, Q >= 0 ? 4 : 10, true);
+    drawArrow(ox, oy, xP, yQ, '#34d399', `S = ${S.toFixed(0)}∠${st.theta.toFixed(1)}° VA`, 10, Q >= 0 ? -12 : 24);
+  } else {
+    const st = state[2];
+    const res = calcPFC();
+    const ox = 85, oy = h - 76;
+    const maxP = 2800, maxQ = 2600;
+    const scaleX = (w - 280) / maxP;
+    const scaleY = (h - 125) / maxQ;
+
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(40, oy); ctx.lineTo(w - 30, oy);
+    ctx.moveTo(ox, 24); ctx.lineTo(ox, oy + 20);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText('Real Power P (W) — Constant!', w - 35, oy + 22);
+    ctx.textAlign = 'left'; ctx.fillText('+j Reactive Power Q (VAR)', ox + 10, 36);
+
+    const xP = ox + st.pLoad * scaleX;
+    const yOld = oy - res.qOld * scaleY;
+    const yNew = oy - res.qNew * scaleY;
+
+    // P base vector
+    drawArrow(ox, oy, xP, oy, '#38bdf8', `P = ${st.pLoad} W`, 8, 16);
+    // Uncorrected Sold (dashed rose)
+    drawArrow(ox, oy, xP, yOld, '#fb7185', `Sold = ${res.sOld.toFixed(0)} VA (PF=${st.pfOld.toFixed(2)})`, 10, -4, true);
+    // Corrected Snew (solid green)
+    drawArrow(ox, oy, xP, yNew, '#34d399', `Snew = ${res.sNew.toFixed(0)} VA (PF=${st.pfTarget.toFixed(2)})`, 10, 4, false);
+    // Compensating capacitor −jQC downward arrow
+    if (res.qCap > 10) {
+      drawArrow(xP, yOld, xP, yNew, '#fbbf24', `−jQC = −${res.qCap.toFixed(0)} VAR`, 10, (yNew - yOld) / 2);
+    }
+
+    drawPFCInset(w - 255, 24, 240, 114, res.cMicroF);
+  }
+}
+
+function tick() {
+  if (!isLive) return;
+  if (currentMod === '1') {
+    state[1].theta = -75 + ((state[1].theta + 75 + 0.8) % 150);
+    document.getElementById('rng_theta').value = state[1].theta;
+    document.getElementById('val_theta').innerHTML = `${state[1].theta.toFixed(1)}&deg;`;
+  } else {
+    state[2].pfTarget = 0.80 + ((state[2].pfTarget - 0.80 + 0.002) % 0.20);
+    if (state[2].pfTarget < state[2].pfOld) state[2].pfTarget = state[2].pfOld;
+    document.getElementById('rng_pfTarget').value = state[2].pfTarget;
+    document.getElementById('val_pfTarget').textContent = state[2].pfTarget.toFixed(2);
+  }
+  updateMetrics(); draw();
+  animId = requestAnimationFrame(tick);
+}
+
+liveBtn.addEventListener('click', () => {
+  isLive = !isLive;
+  liveBtn.textContent = isLive ? '⏸ Pause' : '▶ Live Sim';
+  liveBtn.classList.toggle('paused', isLive);
+  if (isLive) tick();
+  else cancelAnimationFrame(animId);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMod = btn.dataset.mod;
+    buildUI();
+  });
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+buildUI();
 </script>
 </body>
 </html>
