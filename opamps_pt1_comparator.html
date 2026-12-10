@@ -304,7 +304,7 @@ function drawOpAmpTriangle(ctx, cx, cy) {
   ctx.fillText('+', cx - 32, cy + 24);
 }
 
-function drawTransferPlot(ctx, gx, gy, gw, gh, gain, vcc, vin, vout) {
+function drawTransferPlot(ctx, gx, gy, gw, gh, gain, vcc, vin, vout, offset=0, xAxisLabel='Vin (V)') {
   const cx = gx + gw / 2, cy = gy + gh / 2;
   ctx.strokeStyle = '#475569';
   ctx.strokeRect(gx, gy, gw, gh);
@@ -316,8 +316,8 @@ function drawTransferPlot(ctx, gx, gy, gw, gh, gain, vcc, vin, vout) {
 
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 13px system-ui';
-  ctx.fillText('Voltage Transfer Characteristic (Vout vs. Vin)', gx, gy - 12);
-  ctx.fillText('Vin (V)', gx + gw - 45, cy - 8);
+  ctx.fillText(`Voltage Transfer Characteristic (Vout vs. ${xAxisLabel.split(' ')[0]})`, gx, gy - 12);
+  ctx.fillText(xAxisLabel, gx + gw - 45, cy - 8);
   ctx.fillText('Vout (V)', cx + 8, gy + 16);
 
   const maxVin = 5, maxVout = 20;
@@ -326,7 +326,7 @@ function drawTransferPlot(ctx, gx, gy, gw, gh, gain, vcc, vin, vout) {
   ctx.beginPath();
   for (let px = 0; px <= gw; px += 2) {
     const vi = ((px - gw / 2) / (gw / 2)) * maxVin;
-    const vo = Math.max(-vcc, Math.min(vcc, gain * vi));
+    const vo = Math.max(-vcc, Math.min(vcc, gain * vi + offset));
     const py = cy - (vo / maxVout) * (gh / 2);
     if (px === 0) ctx.moveTo(gx + px, py); else ctx.lineTo(gx + px, py);
   }
@@ -334,7 +334,7 @@ function drawTransferPlot(ctx, gx, gy, gw, gh, gain, vcc, vin, vout) {
 
   const opX = cx + (vin / maxVin) * (gw / 2);
   const opY = cy - (vout / maxVout) * (gh / 2);
-  ctx.fillStyle = Math.abs(gain * vin) > vcc ? '#fb7185' : '#10b981';
+  ctx.fillStyle = Math.abs(gain * vin + offset) > vcc ? '#fb7185' : '#10b981';
   ctx.beginPath(); ctx.arc(opX, opY, 6, 0, Math.PI * 2); ctx.fill();
 }
 
@@ -370,23 +370,19 @@ function drawModuleA(ctx, w, h) {
     <div>Output Voltage (<i>V</i><sub>out</sub>): <span class="${sat ? 'badge-r' : 'badge-g'}">${Vout.toFixed(2)} V ${sat ? '(SATURATED!)' : '(Linear)'}</span></div>
   `;
 
-  // Left: Inverting Op-Amp Schematic
   const cx = w * 0.28, cy = h * 0.54;
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 14px system-ui';
   ctx.fillText('Inverting Amplifier Schematic', 35, 34);
 
-  // Input Rin to inverting terminal (cy - 18)
   drawResistor(ctx, 55, cy - 18, cx - 65, cy - 18, '#f59e0b');
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(cx - 65, cy - 18); ctx.lineTo(cx - 40, cy - 18);
-  // Feedback loop Rf
   ctx.moveTo(cx - 60, cy - 18); ctx.lineTo(cx - 60, cy - 75); ctx.lineTo(cx - 25, cy - 75);
   ctx.moveTo(cx + 25, cy - 75); ctx.lineTo(cx + 58, cy - 75); ctx.lineTo(cx + 58, cy);
   ctx.moveTo(cx + 42, cy); ctx.lineTo(cx + 75, cy);
-  // Non-inverting terminal grounded
   ctx.moveTo(cx - 40, cy + 18); ctx.lineTo(cx - 60, cy + 18); ctx.lineTo(cx - 60, cy + 42);
   ctx.moveTo(cx - 72, cy + 42); ctx.lineTo(cx - 48, cy + 42);
   ctx.stroke();
@@ -403,8 +399,7 @@ function drawModuleA(ctx, w, h) {
   ctx.fillStyle = '#38bdf8';
   ctx.fillText(`Vout=${Vout.toFixed(1)}V`, cx + 62, cy - 10);
 
-  // Right: Transfer Characteristic
-  drawTransferPlot(ctx, w * 0.55, 55, w * 0.40, h - 105, Av, Vcc, Vin, Vout);
+  drawTransferPlot(ctx, w * 0.55, 55, w * 0.40, h - 105, Av, Vcc, Vin, Vout, 0, 'Vin (V)');
 }
 
 function drawModuleB(ctx, w, h) {
@@ -437,9 +432,7 @@ function drawModuleB(ctx, w, h) {
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  // Vin into + terminal (cy + 18)
   ctx.moveTo(45, cy + 18); ctx.lineTo(cx - 40, cy + 18);
-  // Feedback divider at - terminal (cy - 18)
   ctx.moveTo(cx - 40, cy - 18); ctx.lineTo(cx - 65, cy - 18);
   ctx.lineTo(cx - 65, cy - 72); ctx.lineTo(cx - 25, cy - 72);
   ctx.moveTo(cx + 25, cy - 72); ctx.lineTo(cx + 58, cy - 72); ctx.lineTo(cx + 58, cy);
@@ -460,7 +453,7 @@ function drawModuleB(ctx, w, h) {
   ctx.fillStyle = '#38bdf8';
   ctx.fillText(`Vout=${Vout.toFixed(1)}V`, cx + 62, cy - 10);
 
-  drawTransferPlot(ctx, w * 0.55, 55, w * 0.40, h - 105, Av, Vcc, Vin, Vout);
+  drawTransferPlot(ctx, w * 0.55, 55, w * 0.40, h - 105, Av, Vcc, Vin, Vout, 0, 'Vin (V)');
 }
 
 function drawModuleC(ctx, w, h) {
@@ -473,7 +466,8 @@ function drawModuleC(ctx, w, h) {
   document.getElementById('rfCVal').textContent = Rf + ' k\u03A9';
 
   const Vcc = 15;
-  const Videal = -((Rf / 10) * V1 + (Rf / 20) * V2);
+  const v2Offset = -(Rf / 20) * V2;
+  const Videal = -(Rf / 10) * V1 + v2Offset;
   const sat = Math.abs(Videal) > Vcc;
   const Vout = Math.max(-Vcc, Math.min(Vcc, Videal));
 
@@ -514,7 +508,7 @@ function drawModuleC(ctx, w, h) {
   ctx.fillStyle = '#fff';
   ctx.fillText(`Vout=${Vout.toFixed(1)}V`, cx + 62, cy - 10);
 
-  drawTransferPlot(ctx, w * 0.56, 55, w * 0.39, h - 105, -(Rf / 10), Vcc, V1, Vout);
+  drawTransferPlot(ctx, w * 0.56, 55, w * 0.39, h - 105, -(Rf / 10), Vcc, V1, Vout, v2Offset, 'V1 (V)');
 }
 
 window.addEventListener('resize', draw);
