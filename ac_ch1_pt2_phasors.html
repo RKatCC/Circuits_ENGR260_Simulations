@@ -1,336 +1,643 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset="UTF-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>ENGR 260 — AC Ch 1 (Part 2): Phasors &amp; R/L/C Transformations</title>
-	<style>
-		:root {
-			--bg: #0f172a; --panel: #1e293b; --border: #334155;
-			--text: #f8fafc; --muted: #94a3b8;
-			--accent: #38bdf8; --accent2: #f43f5e; --accent3: #10b981; --warn: #f59e0b;
-		}
-		* { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-		body { margin: 0; background: var(--bg); color: var(--text); }
-		header {
-			background: #020617; border-bottom: 1px solid var(--border);
-			padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-		}
-		header h1 { margin: 0; font-size: 1.22rem; color: var(--accent); }
-		header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
-		.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-		.tab-btn {
-			background: var(--panel); color: var(--text); border: 1px solid var(--border);
-			padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem;
-		}
-		.tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
-		main { max-width: 1180px; margin: 20px auto; padding: 0 20px; }
-		.tab-content { display: none; }
-		.tab-content.active { display: grid; grid-template-columns: 365px 1fr; gap: 20px; }
-		@media (max-width: 880px) { .tab-content.active { grid-template-columns: 1fr; } }
-		.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-		.card h2 { margin-top: 0; font-size: 1.05rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-		.control-group { margin-bottom: 11px; }
-		.control-group label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; color: var(--muted); }
-		.control-group label span { color: var(--text); font-weight: 700; }
-		input[type="range"], select { width: 100%; accent-color: var(--accent); cursor: pointer; }
-		select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 7px; border-radius: 6px; }
-		.telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-		.metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-		.metric .m-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
-		.metric .m-val { font-size: 1.03rem; font-weight: 700; color: var(--accent3); margin-top: 2px; }
-		canvas { width: 100%; height: 420px; background: #020617; border: 1px solid var(--border); border-radius: 8px; display: block; }
-		.formula-box {
-			background: #020617; border-left: 3px solid var(--accent); padding: 10px 14px;
-			margin-top: 12px; font-family: 'Courier New', monospace; font-size: 0.84rem; color: var(--accent);
-		}
-	</style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENGR 260 — AC Analysis (Part 2): Phasor Transformations &amp; R/L/C Phase</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #0b1324;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 640px;
+    max-height: 640px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .title-block h1 { font-size: 15px; font-weight: 700; }
+  .title-block p { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .live-btn {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-width: 98px;
+  }
+  .live-btn.paused { background: #d97706; border-color: #fbbf24; }
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 8px; }
+  .slider-row { display: flex; flex-direction: column; gap: 3px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sym { display: inline-flex; align-items: baseline; }
+  .sym sub { font-size: 10px; line-height: 1; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  select {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .metrics {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .metric-item { display: flex; flex-direction: column; }
+  .metric-label { color: var(--muted); font-size: 11px; }
+  .metric-val { font-weight: 700; font-size: 13px; }
+  .c-cyan { color: var(--cyan); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-rose { color: var(--rose); }
+  .preset-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .preset-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #475569; }
+  .preset-text { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .canvas-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: block;
+  }
+</style>
 </head>
 <body>
+
 <header>
-	<div>
-		<h1>ENGR 260: AC Ch 1 (Part 2) — Phasors &amp; Circuit Element Transformations</h1>
-		<p>Cañada College Engineering • Cosine-Reference Phasor Plane, Tip-to-Tail Phasor Addition &amp; R / L / C Phase Explorer</p>
-	</div>
-	<div class="tabs">
-		<button class="tab-btn active" onclick="switchTab('t1', this)">1. Time &harr; Phasor Plane</button>
-		<button class="tab-btn" onclick="switchTab('t2', this)">2. Phasor Addition (Tip-to-Tail)</button>
-		<button class="tab-btn" onclick="switchTab('t3', this)">3. R / L / C Element Phase</button>
-	</div>
+  <div class="title-block">
+    <h1>AC Analysis (Part 2): Phasor Transformations &amp; R/L/C Phase</h1>
+    <p>Connect time-domain cosine reference phase angles <em>V</em><sub>m</sub>&ang;&theta; with complex plane phasors and ELI-the-ICE-man phase shifts.</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-mod="1">Item 1: Time &harr; Phasor</button>
+    <button class="tab-btn" data-mod="2">Item 2: R / L / C V-I Phase</button>
+    <button class="tab-btn" data-mod="3">Item 3: Phasor Addition</button>
+  </div>
+  <button id="liveBtn" class="live-btn">&#9654; Live Sim</button>
 </header>
 
-<main>
-	<!-- TAB 1: TIME <-> PHASOR PLANE -->
-	<section id="t1" class="tab-content active">
-		<div class="card">
-			<h2>Sinusoid Parameters</h2>
-			<div class="control-group">
-				<label>Trig Function Form</label>
-				<select id="i_fn1" onchange="drawTab1()">
-					<option value="cos">Cosine Reference: Vm cos(&omega;t + &phi;)</option>
-					<option value="sin">Sine Form: Vm sin(&omega;t + &phi;)</option>
-				</select>
-			</div>
-			<div class="control-group">
-				<label>Peak Amplitude (V<sub>m</sub>) <span id="l_vm1">10 V</span></label>
-				<input type="range" id="i_vm1" min="2" max="20" step="1" value="10" oninput="drawTab1()">
-			</div>
-			<div class="control-group">
-				<label>Written Phase (&phi;) <span id="l_ph1">30&deg;</span></label>
-				<input type="range" id="i_ph1" min="-180" max="180" step="5" value="30" oninput="drawTab1()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Polar Phasor (Cos Ref)</div><div class="m-val" id="o_pol1">10.0 &ang; 30.0&deg; V</div></div>
-				<div class="metric"><div class="m-label">Rectangular Form</div><div class="m-val" id="o_rec1" style="color:var(--accent);">8.66 + j5.00 V</div></div>
-				<div class="metric"><div class="m-label">RMS Phasor Mag</div><div class="m-val" id="o_rms1" style="color:var(--warn);">7.071 V rms</div></div>
-				<div class="metric"><div class="m-label">j&omega; Derivative Mag</div><div class="m-val" id="o_der1" style="color:var(--accent2);">+90&deg; Lead</div></div>
-			</div>
-			<div class="formula-box" id="f_t1">v(t) = 10 cos(ωt + 30°) → V = 10 ∠ 30° V</div>
-		</div>
-		<div class="card">
-			<h2>Complex Phasor Plane (Re / Im) &amp; Cosine Projection</h2>
-			<canvas id="c1" width="760" height="420"></canvas>
-		</div>
-	</section>
-
-	<!-- TAB 2: PHASOR ADDITION -->
-	<section id="t2" class="tab-content">
-		<div class="card">
-			<h2>Sum Two Sinusoids: i<sub>T</sub>(t) = i<sub>1</sub>(t) + i<sub>2</sub>(t)</h2>
-			<div class="control-group">
-				<label>i<sub>1</sub> Magnitude (I<sub>1</sub>) <span id="l_m1">8.0 A</span></label>
-				<input type="range" id="i_m1" min="1" max="15" step="0.5" value="8" oninput="drawTab2()">
-			</div>
-			<div class="control-group">
-				<label>i<sub>1</sub> Cos-Ref Angle (&theta;<sub>1</sub>) <span id="l_a1">0&deg;</span></label>
-				<input type="range" id="i_a1" min="-180" max="180" step="5" value="0" oninput="drawTab2()">
-			</div>
-			<div class="control-group">
-				<label>i<sub>2</sub> Magnitude (I<sub>2</sub>) <span id="l_m2">6.0 A</span></label>
-				<input type="range" id="i_m2" min="1" max="15" step="0.5" value="6" oninput="drawTab2()">
-			</div>
-			<div class="control-group">
-				<label>i<sub>2</sub> Cos-Ref Angle (&theta;<sub>2</sub>) <span id="l_a2">90&deg;</span></label>
-				<input type="range" id="i_a2" min="-180" max="180" step="5" value="90" oninput="drawTab2()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Resultant Polar I<sub>T</sub></div><div class="m-val" id="o_it2">10.00 &ang; 36.9&deg; A</div></div>
-				<div class="metric"><div class="m-label">Resultant Rect</div><div class="m-val" id="o_rec2" style="color:var(--accent);">8.00 + j6.00 A</div></div>
-			</div>
-			<div class="formula-box" id="f_t2">i_T(t) = 10.00 cos(ωt + 36.9°) A</div>
-		</div>
-		<div class="card">
-			<h2>Tip-to-Tail Phasor Vector Addition: I<sub>T</sub> = I<sub>1</sub> + I<sub>2</sub></h2>
-			<canvas id="c2" width="760" height="420"></canvas>
-		</div>
-	</section>
-
-	<!-- TAB 3: R / L / C ELEMENT PHASE -->
-	<section id="t3" class="tab-content">
-		<div class="card">
-			<h2>Element Phasor Relationship (ELI the ICE man)</h2>
-			<div class="control-group">
-				<label>Circuit Element</label>
-				<select id="i_el3" onchange="drawTab3()">
-					<option value="R">Resistor R (V and I In-Phase: 0&deg;)</option>
-					<option value="L">Inductor L (V = j&omega;LI: V Leads I by 90&deg;)</option>
-					<option value="C">Capacitor C (I = j&omega;CV: I Leads V by 90&deg;)</option>
-				</select>
-			</div>
-			<div class="control-group">
-				<label>Angular Frequency (&omega;) <span id="l_w3">100 rad/s</span></label>
-				<input type="range" id="i_w3" min="20" max="500" step="20" value="100" oninput="drawTab3()">
-			</div>
-			<div class="control-group">
-				<label>Voltage Peak (V<sub>m</sub>, 0&deg; Ref) <span id="l_v3">12 V</span></label>
-				<input type="range" id="i_v3" min="2" max="24" step="2" value="12" oninput="drawTab3()">
-			</div>
-			<div class="control-group">
-				<label>Element Value (R &Omega; / L mH / C &mu;F) <span id="l_val3">10</span></label>
-				<input type="range" id="i_val3" min="2" max="50" step="2" value="10" oninput="drawTab3()">
-			</div>
-			<div class="telemetry">
-				<div class="metric"><div class="m-label">Impedance Z</div><div class="m-val" id="o_z3">10.0 &ang; 0.0&deg; &Omega;</div></div>
-				<div class="metric"><div class="m-label">Current Phasor I</div><div class="m-val" id="o_i3" style="color:var(--warn);">1.20 &ang; 0.0&deg; A</div></div>
-			</div>
-			<div class="formula-box" id="f_t3">V = I·R → Voltage and Current are in exact phase (0°)</div>
-		</div>
-		<div class="card">
-			<h2>Time-Domain v(t) [Cyan] &amp; i(t) [Amber] Phase Shift</h2>
-			<canvas id="c3" width="760" height="420"></canvas>
-		</div>
-	</section>
-</main>
+<div class="workspace">
+  <div class="controls">
+    <div id="sliders" class="slider-group"></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="preset-box">
+      <button id="presetBtn" class="preset-btn">Generate Randomized Validation Preset</button>
+      <div id="presetText" class="preset-text">Click to load randomized verification values.</div>
+    </div>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <span id="panelTitle">Item 1: Sinusoid Cosine Reference &amp; Complex Phasor V = Vm∠θ</span>
+      <div id="legend" class="legend"></div>
+    </div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
 
 <script>
-	function switchTab(id, btn) {
-		document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-		document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-		document.getElementById(id).classList.add('active');
-		btn.classList.add('active');
-		if (id === 't1') drawTab1();
-		if (id === 't2') drawTab2();
-		if (id === 't3') drawTab3();
-	}
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const slidersEl = document.getElementById('sliders');
+const metricsEl = document.getElementById('metrics');
+const presetTextEl = document.getElementById('presetText');
+const panelTitleEl = document.getElementById('panelTitle');
+const legendEl = document.getElementById('legend');
+const liveBtn = document.getElementById('liveBtn');
 
-	function normDeg(d) {
-		while (d > 180) d -= 360;
-		while (d <= -180) d += 360;
-		return d;
-	}
+let currentMod = '1';
+let isLive = false;
+let animId = null;
 
-	function drawTab1() {
-		const fn = document.getElementById('i_fn1').value;
-		const vm = parseFloat(document.getElementById('i_vm1').value);
-		const phi = parseFloat(document.getElementById('i_ph1').value);
-		document.getElementById('l_vm1').textContent = `${vm} V`;
-		document.getElementById('l_ph1').textContent = `${phi}°`;
+const state = {
+  1: { vm: 10.0, theta: 45, wtDeg: 0 },
+  2: { elem: 'L', vm: 12.0, im: 3.0 },
+  3: { v1m: 8.0, th1: 30, v2m: 6.0, th2: -60 }
+};
 
-		const cosDeg = fn === 'cos' ? phi : normDeg(phi - 90);
-		const rad = cosDeg * Math.PI / 180;
-		const re = vm * Math.cos(rad);
-		const im = vm * Math.sin(rad);
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
-		document.getElementById('o_pol1').textContent = `${vm.toFixed(1)} ∠ ${cosDeg.toFixed(1)}° V`;
-		document.getElementById('o_rec1').textContent = `${re.toFixed(2)} ${im >= 0 ? '+' : '-'} j${Math.abs(im).toFixed(2)} V`;
-		document.getElementById('o_rms1').textContent = `${(vm / Math.SQRT2).toFixed(3)} V rms`;
-		document.getElementById('o_der1').textContent = `${normDeg(cosDeg + 90).toFixed(1)}° angle`;
-		document.getElementById('f_t1').textContent = fn === 'cos'
-			? `v(t) = ${vm} cos(ωt ${phi >= 0 ? '+' : '-'} ${Math.abs(phi)}°) → V = ${vm} ∠ ${cosDeg.toFixed(0)}° V`
-			: `v(t) = ${vm} sin(ωt ${phi >= 0 ? '+' : '-'} ${Math.abs(phi)}°) = ${vm} cos(ωt ${cosDeg >= 0 ? '+' : '-'} ${Math.abs(cosDeg)}°) → V = ${vm} ∠ ${cosDeg.toFixed(0)}° V`;
+function buildUI() {
+  if (currentMod === '1') {
+    panelTitleEl.textContent = 'Item 1: Time-Domain Cosine v(t) = Vm·cos(ωt + θ) ↔ Complex Phasor V = Vm∠θ';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; Phasor V = Vm∠θ</span>
+      <span style="color:#34d399">&#9632; Real Projection Re{V·e^(jωt)}</span>
+    `;
+    const st = state[1];
+    slidersEl.innerHTML = `
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Phasor Magnitude V<sub>m</sub></span><span id="val_vm" class="c-cyan">${st.vm.toFixed(1)} V</span></div>
+        <input type="range" id="rng_vm" min="2" max="15" step="0.5" value="${st.vm}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Cosine Phase Angle &theta;</span><span id="val_theta" class="c-amber">${st.theta}&deg;</span></div>
+        <input type="range" id="rng_theta" min="-180" max="180" step="15" value="${st.theta}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Rotation Angle &omega;t</span><span id="val_wtDeg" class="c-green">${Math.round(st.wtDeg)}&deg;</span></div>
+        <input type="range" id="rng_wtDeg" min="0" max="360" step="5" value="${st.wtDeg}">
+      </div>
+    `;
+    ['vm', 'theta', 'wtDeg'].forEach(k => {
+      document.getElementById(`rng_${k}`).addEventListener('input', e => {
+        state[1][k] = parseFloat(e.target.value);
+        document.getElementById('val_vm').textContent = `${state[1].vm.toFixed(1)} V`;
+        document.getElementById('val_theta').innerHTML = `${state[1].theta}&deg;`;
+        document.getElementById('val_wtDeg').innerHTML = `${Math.round(state[1].wtDeg)}&deg;`;
+        updateMetrics(); draw();
+      });
+    });
+  } else if (currentMod === '2') {
+    panelTitleEl.textContent = 'Item 2: Pure R, L, C Voltage–Current Phase Shift (Δθ = θv − θi)';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; Voltage v(t) (Solid)</span>
+      <span style="color:#34d399">&#9632; Current i(t) (Dashed)</span>
+    `;
+    const st = state[2];
+    slidersEl.innerHTML = `
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Circuit Element</span><span class="c-amber">ELI the ICE man</span></div>
+        <select id="sel_elem">
+          <option value="R" ${st.elem==='R'?'selected':''}>Pure Resistor (R): v &amp; i in phase (0°)</option>
+          <option value="L" ${st.elem==='L'?'selected':''}>Pure Inductor (L): v leads i by +90° (ELI)</option>
+          <option value="C" ${st.elem==='C'?'selected':''}>Pure Capacitor (C): i leads v by +90° (ICE)</option>
+        </select>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Voltage Peak V<sub>m</sub></span><span id="val_vm" class="c-cyan">${st.vm.toFixed(1)} V</span></div>
+        <input type="range" id="rng_vm" min="4" max="16" step="1" value="${st.vm}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">Current Peak I<sub>m</sub></span><span id="val_im" class="c-green">${st.im.toFixed(1)} A</span></div>
+        <input type="range" id="rng_im" min="1" max="8" step="0.5" value="${st.im}">
+      </div>
+    `;
+    document.getElementById('sel_elem').addEventListener('change', e => {
+      state[2].elem = e.target.value; updateMetrics(); draw();
+    });
+    ['vm', 'im'].forEach(k => {
+      document.getElementById(`rng_${k}`).addEventListener('input', e => {
+        state[2][k] = parseFloat(e.target.value);
+        document.getElementById('val_vm').textContent = `${state[2].vm.toFixed(1)} V`;
+        document.getElementById('val_im').textContent = `${state[2].im.toFixed(1)} A`;
+        updateMetrics(); draw();
+      });
+    });
+  } else {
+    panelTitleEl.textContent = 'Item 3: Complex Phasor Addition Vtot = V1 + V2 (KVL in Phasor Domain)';
+    legendEl.innerHTML = `
+      <span style="color:#38bdf8">&#9632; Phasor V₁</span>
+      <span style="color:#fbbf24">&#9632; Phasor V₂</span>
+      <span style="color:#34d399">&#9632; Sum Vtot = V₁ + V₂</span>
+    `;
+    const st = state[3];
+    slidersEl.innerHTML = `
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">V<sub>1</sub> Magnitude</span><span id="val_v1m" class="c-cyan">${st.v1m.toFixed(1)} V</span></div>
+        <input type="range" id="rng_v1m" min="2" max="12" step="0.5" value="${st.v1m}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">V<sub>1</sub> Phase Angle &theta;<sub>1</sub></span><span id="val_th1" class="c-cyan">${st.th1}&deg;</span></div>
+        <input type="range" id="rng_th1" min="-180" max="180" step="15" value="${st.th1}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">V<sub>2</sub> Magnitude</span><span id="val_v2m" class="c-amber">${st.v2m.toFixed(1)} V</span></div>
+        <input type="range" id="rng_v2m" min="2" max="12" step="0.5" value="${st.v2m}">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span class="sym">V<sub>2</sub> Phase Angle &theta;<sub>2</sub></span><span id="val_th2" class="c-amber">${st.th2}&deg;</span></div>
+        <input type="range" id="rng_th2" min="-180" max="180" step="15" value="${st.th2}">
+      </div>
+    `;
+    ['v1m', 'th1', 'v2m', 'th2'].forEach(k => {
+      document.getElementById(`rng_${k}`).addEventListener('input', e => {
+        state[3][k] = parseFloat(e.target.value);
+        document.getElementById('val_v1m').textContent = `${state[3].v1m.toFixed(1)} V`;
+        document.getElementById('val_th1').innerHTML = `${state[3].th1}&deg;`;
+        document.getElementById('val_v2m').textContent = `${state[3].v2m.toFixed(1)} V`;
+        document.getElementById('val_th2').innerHTML = `${state[3].th2}&deg;`;
+        updateMetrics(); draw();
+      });
+    });
+  }
+  generatePreset(true);
+  updateMetrics();
+  resizeCanvas();
+  draw();
+}
 
-		const c = document.getElementById('c1');
-		const ctx = c.getContext('2d');
-		const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
-		ctx.clearRect(0, 0, W, H);
-		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-		ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
-		ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
+function updateMetrics() {
+  if (currentMod === '1') {
+    const st = state[1];
+    const rad = (st.theta * Math.PI) / 180;
+    const re = st.vm * Math.cos(rad);
+    const im = st.vm * Math.sin(rad);
+    const inst = st.vm * Math.cos(((st.wtDeg + st.theta) * Math.PI) / 180);
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Polar Form</span><span class="metric-val c-cyan">${st.vm.toFixed(1)} &ang; ${st.theta}&deg; V</span></div>
+      <div class="metric-item"><span class="metric-label">Rectangular (a + jb)</span><span class="metric-val c-amber">${re.toFixed(2)} ${im>=0?'+':'−'} j${Math.abs(im).toFixed(2)}</span></div>
+      <div class="metric-item"><span class="metric-label">Instantaneous v(&omega;t)</span><span class="metric-val c-green">${inst.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Phase Meaning</span><span class="metric-val c-rose">Shift vs cos(&omega;t)</span></div>
+    `;
+  } else if (currentMod === '2') {
+    const st = state[2];
+    const shift = st.elem === 'R' ? 0 : (st.elem === 'L' ? 90 : -90);
+    const zMag = st.vm / st.im;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Phase Shift (&theta;<sub>v</sub> &minus; &theta;<sub>i</sub>)</span><span class="metric-val c-amber">${shift > 0 ? '+90° (v leads)' : (shift < 0 ? '−90° (i leads)' : '0° (In-phase)')}</span></div>
+      <div class="metric-item"><span class="metric-label">|Z| = V<sub>m</sub> / I<sub>m</sub></span><span class="metric-val c-cyan">${zMag.toFixed(2)} &Omega;</span></div>
+      <div class="metric-item"><span class="metric-label">Impedance Angle &theta;<sub>Z</sub></span><span class="metric-val c-green">${shift}&deg;</span></div>
+      <div class="metric-item"><span class="metric-label">Power Factor cos(&theta;<sub>Z</sub>)</span><span class="metric-val c-rose">${Math.cos((shift*Math.PI)/180).toFixed(2)}</span></div>
+    `;
+  } else {
+    const st = state[3];
+    const r1 = (st.th1 * Math.PI) / 180, r2 = (st.th2 * Math.PI) / 180;
+    const xTot = st.v1m * Math.cos(r1) + st.v2m * Math.cos(r2);
+    const yTot = st.v1m * Math.sin(r1) + st.v2m * Math.sin(r2);
+    const mag = Math.hypot(xTot, yTot);
+    const ang = (Math.atan2(yTot, xTot) * 180) / Math.PI;
+    metricsEl.innerHTML = `
+      <div class="metric-item"><span class="metric-label">Resultant |V<sub>tot</sub>|</span><span class="metric-val c-green">${mag.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Resultant Angle &theta;<sub>tot</sub></span><span class="metric-val c-green">${ang.toFixed(1)}&deg;</span></div>
+      <div class="metric-item"><span class="metric-label">Real Part Re(V<sub>tot</sub>)</span><span class="metric-val c-cyan">${xTot.toFixed(2)} V</span></div>
+      <div class="metric-item"><span class="metric-label">Imag Part Im(V<sub>tot</sub>)</span><span class="metric-val c-amber">${yTot.toFixed(2)} V</span></div>
+    `;
+  }
+}
 
-		const sc = 165 / 20;
-		ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.arc(cx, cy, vm * sc, 0, Math.PI * 2); ctx.stroke();
+function generatePreset(initial = false) {
+  if (!initial) {
+    if (currentMod === '1') {
+      state[1].vm = [6, 8, 10, 12][Math.floor(Math.random()*4)];
+      state[1].theta = [-60, -30, 30, 60, 120][Math.floor(Math.random()*5)];
+      state[1].wtDeg = 0;
+      ['vm', 'theta', 'wtDeg'].forEach(k => document.getElementById(`rng_${k}`).value = state[1][k]);
+      document.getElementById('val_vm').textContent = `${state[1].vm.toFixed(1)} V`;
+      document.getElementById('val_theta').innerHTML = `${state[1].theta}&deg;`;
+      document.getElementById('val_wtDeg').innerHTML = `0&deg;`;
+    } else if (currentMod === '2') {
+      state[2].elem = ['R', 'L', 'C'][Math.floor(Math.random()*3)];
+      state[2].vm = [8, 10, 12, 15][Math.floor(Math.random()*4)];
+      state[2].im = [2, 3, 4, 5][Math.floor(Math.random()*4)];
+      document.getElementById('sel_elem').value = state[2].elem;
+      ['vm', 'im'].forEach(k => document.getElementById(`rng_${k}`).value = state[2][k]);
+      document.getElementById('val_vm').textContent = `${state[2].vm.toFixed(1)} V`;
+      document.getElementById('val_im').textContent = `${state[2].im.toFixed(1)} A`;
+    } else {
+      state[3].v1m = [6, 8, 10][Math.floor(Math.random()*3)];
+      state[3].th1 = [0, 30, 45, 60][Math.floor(Math.random()*4)];
+      state[3].v2m = [4, 6, 8][Math.floor(Math.random()*3)];
+      state[3].th2 = [-90, -60, -30, 90][Math.floor(Math.random()*4)];
+      ['v1m', 'th1', 'v2m', 'th2'].forEach(k => document.getElementById(`rng_${k}`).value = state[3][k]);
+      document.getElementById('val_v1m').textContent = `${state[3].v1m.toFixed(1)} V`;
+      document.getElementById('val_th1').innerHTML = `${state[3].th1}&deg;`;
+      document.getElementById('val_v2m').textContent = `${state[3].v2m.toFixed(1)} V`;
+      document.getElementById('val_th2').innerHTML = `${state[3].th2}&deg;`;
+    }
+    updateMetrics(); draw();
+  }
 
-		const px = cx + re * sc, py = cy - im * sc;
-		ctx.setLineDash([5, 4]); ctx.strokeStyle = '#64748b';
-		ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.moveTo(px, py); ctx.lineTo(cx, py); ctx.stroke();
-		ctx.setLineDash([]);
+  if (currentMod === '1') {
+    const st = state[1];
+    const rad = (st.theta * Math.PI) / 180;
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> ${st.vm}cos(&omega;t ${st.theta>=0?'+':''}${st.theta}&deg;) &hArr; <strong>${st.vm}&ang;${st.theta}&deg; V</strong> = ${(st.vm*Math.cos(rad)).toFixed(2)} + j${(st.vm*Math.sin(rad)).toFixed(2)} V.`;
+  } else if (currentMod === '2') {
+    const st = state[2];
+    const rule = st.elem === 'R' ? '0° in phase' : (st.elem === 'L' ? 'Voltage leads current by 90° (ELI)' : 'Current leads voltage by 90° (ICE)');
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> Element <strong>${st.elem}</strong> &rarr; ${rule}; |Z| = <strong>${(st.vm/st.im).toFixed(2)} &Omega;</strong>.`;
+  } else {
+    const st = state[3];
+    const xTot = st.v1m * Math.cos((st.th1*Math.PI)/180) + st.v2m * Math.cos((st.th2*Math.PI)/180);
+    const yTot = st.v1m * Math.sin((st.th1*Math.PI)/180) + st.v2m * Math.sin((st.th2*Math.PI)/180);
+    presetTextEl.innerHTML = `<strong>Validation Check:</strong> V<sub>1</sub> + V<sub>2</sub> = <strong>${Math.hypot(xTot, yTot).toFixed(2)} &ang; ${((Math.atan2(yTot, xTot)*180)/Math.PI).toFixed(1)}&deg; V</strong>.`;
+  }
+}
 
-		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
-		ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
-		ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
-		ctx.font = 'bold 13px sans-serif';
-		ctx.fillText(`V = ${vm.toFixed(1)} ∠ ${cosDeg.toFixed(0)}° V`, px + 10, py - 8);
-	}
+document.getElementById('presetBtn').addEventListener('click', () => generatePreset(false));
 
-	function drawTab2() {
-		const m1 = parseFloat(document.getElementById('i_m1').value);
-		const a1 = parseFloat(document.getElementById('i_a1').value);
-		const m2 = parseFloat(document.getElementById('i_m2').value);
-		const a2 = parseFloat(document.getElementById('i_a2').value);
-		document.getElementById('l_m1').textContent = `${m1.toFixed(1)} A`;
-		document.getElementById('l_a1').textContent = `${a1}°`;
-		document.getElementById('l_m2').textContent = `${m2.toFixed(1)} A`;
-		document.getElementById('l_a2').textContent = `${a2}°`;
+function drawArrow(x1, y1, x2, y2, color, label) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 11 * Math.cos(ang - 0.35), y2 - 11 * Math.sin(ang - 0.35));
+  ctx.lineTo(x2 - 11 * Math.cos(ang + 0.35), y2 - 11 * Math.sin(ang + 0.35));
+  ctx.closePath(); ctx.fill();
+  if (label) {
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(label, x2 + 8, y2 - 4);
+  }
+  ctx.restore();
+}
 
-		const r1 = a1 * Math.PI / 180, r2 = a2 * Math.PI / 180;
-		const x1 = m1 * Math.cos(r1), y1 = m1 * Math.sin(r1);
-		const x2 = m2 * Math.cos(r2), y2 = m2 * Math.sin(r2);
-		const xt = x1 + x2, yt = y1 + y2;
-		const mt = Math.hypot(xt, yt), at = Math.atan2(yt, xt) * 180 / Math.PI;
+function draw() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, w, h);
 
-		document.getElementById('o_it2').textContent = `${mt.toFixed(2)} ∠ ${at.toFixed(1)}° A`;
-		document.getElementById('o_rec2').textContent = `${xt.toFixed(2)} ${yt >= 0 ? '+' : '-'} j${Math.abs(yt).toFixed(2)} A`;
-		document.getElementById('f_t2').textContent = `i_T(t) = ${mt.toFixed(2)} cos(ωt ${at >= 0 ? '+' : '-'} ${Math.abs(at).toFixed(1)}°) A`;
+  if (currentMod === '1') {
+    const st = state[1];
+    const cx = Math.min(200, w * 0.28), cy = h / 2 - 8;
+    const radScale = Math.min(125, h * 0.34);
 
-		const c = document.getElementById('c2');
-		const ctx = c.getContext('2d');
-		const W = c.width, H = c.height, cx = W / 2, cy = H / 2;
-		ctx.clearRect(0, 0, W, H);
-		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-		ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(W - 40, cy); ctx.stroke();
-		ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, H - 25); ctx.stroke();
+    // Complex plane axes on left
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - radScale - 15, cy); ctx.lineTo(cx + radScale + 15, cy);
+    ctx.moveTo(cx, cy - radScale - 15); ctx.lineTo(cx, cy + radScale + 15);
+    ctx.stroke();
 
-		const maxM = Math.max(mt, m1 + m2, 5);
-		const sc = 165 / maxM;
-		const p1x = cx + x1 * sc, p1y = cy - y1 * sc;
-		const ptx = cx + xt * sc, pty = cy - yt * sc;
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, (st.vm / 15) * radScale, 0, Math.PI * 2); ctx.stroke();
 
-		ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
-		ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p1x, p1y); ctx.stroke();
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Real Axis (Re)', cx, cy + radScale + 32);
+    ctx.fillText('+j Im', cx, cy - radScale - 20);
 
-		ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
-		ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(ptx, pty); ctx.stroke();
+    const totalRad = ((st.theta + st.wtDeg) * Math.PI) / 180;
+    const rPx = (st.vm / 15) * radScale;
+    const tipX = cx + rPx * Math.cos(totalRad);
+    const tipY = cy - rPx * Math.sin(totalRad);
 
-		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
-		ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ptx, pty); ctx.stroke();
+    // Dotted projection to Real axis
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(tipX, cy); ctx.stroke(); ctx.restore();
+    drawArrow(cx, cy, tipX, tipY, '#38bdf8', `${st.vm}∠${st.theta}°`);
 
-		ctx.font = 'bold 12px sans-serif';
-		ctx.fillStyle = '#10b981'; ctx.fillText(`I1 = ${m1}∠${a1}°`, p1x + 6, p1y + 14);
-		ctx.fillStyle = '#38bdf8'; ctx.fillText(`IT = ${mt.toFixed(2)}∠${at.toFixed(1)}° A`, ptx + 8, pty - 8);
-	}
+    // Right: Time-domain waveform
+    const gx = cx + radScale + 68, gy = 30, gw = w - gx - 26, gh = h - 78;
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(gx, gy, gw, gh);
+    const midY = gy + gh / 2;
+    ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
 
-	function drawTab3() {
-		const el = document.getElementById('i_el3').value;
-		const w = parseFloat(document.getElementById('i_w3').value);
-		const vm = parseFloat(document.getElementById('i_v3').value);
-		const rawVal = parseFloat(document.getElementById('i_val3').value);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const deg = (i / 140) * 360;
+      const val = st.vm * Math.cos(((deg + st.theta) * Math.PI) / 180);
+      const px = gx + (i / 140) * gw;
+      const py = midY - (val / 15) * (gh / 2);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
 
-		document.getElementById('l_w3').textContent = `${w} rad/s`;
-		document.getElementById('l_v3').textContent = `${vm} V`;
+    // Current wt marker
+    const curX = gx + ((st.wtDeg % 360) / 360) * gw;
+    const curVal = st.vm * Math.cos(totalRad);
+    const curY = midY - (curVal / 15) * (gh / 2);
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(curX, gy); ctx.lineTo(curX, gy + gh); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2); ctx.fill();
 
-		let zMag = 10, zAng = 0, unitLbl = '';
-		if (el === 'R') {
-			zMag = rawVal; zAng = 0; unitLbl = `${rawVal} Ω`;
-			document.getElementById('f_t3').textContent = `V = I·R → Voltage and Current are in exact phase (0°)`;
-		} else if (el === 'L') {
-			const L = rawVal * 1e-3;
-			zMag = w * L; zAng = 90; unitLbl = `${rawVal} mH`;
-			document.getElementById('f_t3').textContent = `V = jωL·I → ELI: Voltage leads Inductor Current by +90°`;
-		} else {
-			const C = rawVal * 1e-6;
-			zMag = 1 / (w * C); zAng = -90; unitLbl = `${rawVal} μF`;
-			document.getElementById('f_t3').textContent = `I = jωC·V → ICE: Capacitor Current leads Voltage by +90°`;
-		}
-		document.getElementById('l_val3').textContent = unitLbl;
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Phase Progression ωt (Degrees)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 42, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Instantaneous Voltage v(t) (V)', 0, 0); ctx.restore();
 
-		const iMag = vm / zMag;
-		const iAng = -zAng;
-		document.getElementById('o_z3').textContent = `${zMag.toFixed(2)} ∠ ${zAng >= 0 ? '+' : ''}${zAng.toFixed(0)}° Ω`;
-		document.getElementById('o_i3').textContent = `${iMag.toFixed(3)} ∠ ${iAng >= 0 ? '+' : ''}${iAng.toFixed(0)}° A`;
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 90, 180, 270, 360].forEach(d => ctx.fillText(`${d}°`, gx + (d / 360) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    [15, 0, -15].forEach(v => ctx.fillText(`${v}V`, gx - 6, midY - (v / 15) * (gh / 2) + 5));
+  } else if (currentMod === '2') {
+    const st = state[2];
+    const gx = 68, gy = 28, gw = w - 96, gh = h - 78;
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(gx, gy, gw, gh);
+    const midY = gy + gh / 2;
+    ctx.beginPath(); ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY); ctx.stroke();
 
-		const c = document.getElementById('c3');
-		const ctx = c.getContext('2d');
-		const W = c.width, H = c.height, midY = H / 2;
-		ctx.clearRect(0, 0, W, H);
-		ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-		ctx.beginPath(); ctx.moveTo(40, midY); ctx.lineTo(W - 20, midY); ctx.stroke();
+    const iAngleOffset = st.elem === 'R' ? 0 : (st.elem === 'L' ? -Math.PI / 2 : Math.PI / 2);
 
-		const scV = (midY - 35) / 24;
-		const scI = (midY - 35) / Math.max(iMag * 1.2, 0.5);
-		const iRad = iAng * Math.PI / 180;
+    // Solid Voltage v(t) = Vm cos(wt)
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const th = (i / 160) * Math.PI * 4;
+      const v = st.vm * Math.cos(th);
+      const px = gx + (i / 160) * gw;
+      const py = midY - (v / 16) * (gh / 2);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
 
-		ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.8; ctx.beginPath();
-		for (let x = 40; x <= W - 20; x++) {
-			const wt = ((x - 40) / (W - 60)) * 4 * Math.PI;
-			const y = midY - vm * Math.cos(wt) * scV;
-			x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-		}
-		ctx.stroke();
+    // Dashed Current i(t) = Im cos(wt + offset)
+    ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const th = (i / 160) * Math.PI * 4 + iAngleOffset;
+      const cur = st.im * Math.cos(th);
+      const px = gx + (i / 160) * gw;
+      const py = midY - (cur / 8) * (gh / 2);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.restore();
 
-		ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.8; ctx.beginPath();
-		for (let x = 40; x <= W - 20; x++) {
-			const wt = ((x - 40) / (W - 60)) * 4 * Math.PI;
-			const y = midY - iMag * Math.cos(wt + iRad) * scI;
-			x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-		}
-		ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Electrical Angle ωt (Degrees — 2 Cycles)', gx + gw / 2, gy + gh + 36);
+    ctx.save(); ctx.translate(gx - 46, gy + gh / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Voltage v(t) [16V FS] / Current i(t) [8A FS]', 0, 0); ctx.restore();
 
-		ctx.font = 'bold 13px sans-serif';
-		ctx.fillStyle = '#38bdf8'; ctx.fillText(`v(t) = ${vm} cos(ωt) V`, 50, 26);
-		ctx.fillStyle = '#f59e0b'; ctx.fillText(`i(t) = ${iMag.toFixed(3)} cos(ωt ${iAng >= 0 ? '+' : '-'} ${Math.abs(iAng)}°) A`, 210, 26);
-	}
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px sans-serif';
+    [0, 180, 360, 540, 720].forEach(d => ctx.fillText(`${d}°`, gx + (d / 720) * gw, gy + gh + 18));
+    ctx.textAlign = 'right';
+    ctx.fillText('+16V / +8A', gx - 6, gy + 14);
+    ctx.fillText('0', gx - 6, midY + 5);
+    ctx.fillText('-16V / -8A', gx - 6, gy + gh);
+  } else {
+    const st = state[3];
+    const cx = w / 2, cy = h / 2 - 8;
+    const scale = Math.min(w, h) * 0.022;
 
-	drawTab1();
+    // Complex plane axes
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(40, cy); ctx.lineTo(w - 40, cy);
+    ctx.moveTo(cx, 24); ctx.lineTo(cx, h - 38);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText('Real Axis Re(V) (V)', w - 45, cy - 8);
+    ctx.textAlign = 'left'; ctx.fillText('+j Imaginary Axis Im(V) (V)', cx + 10, 36);
+
+    const r1 = (st.th1 * Math.PI) / 180, r2 = (st.th2 * Math.PI) / 180;
+    const x1 = cx + st.v1m * scale * Math.cos(r1);
+    const y1 = cy - st.v1m * scale * Math.sin(r1);
+    const dx2 = st.v2m * scale * Math.cos(r2);
+    const dy2 = -st.v2m * scale * Math.sin(r2);
+    const x2 = cx + dx2, y2 = cy + dy2;
+    const xTot = x1 + dx2, yTot = y1 + dy2;
+
+    // Parallelogram tip-to-tail dashed lines
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(xTot, yTot);
+    ctx.moveTo(x2, y2); ctx.lineTo(xTot, yTot);
+    ctx.stroke(); ctx.restore();
+
+    drawArrow(cx, cy, x1, y1, '#38bdf8', `V₁ = ${st.v1m}∠${st.th1}°`);
+    drawArrow(cx, cy, x2, y2, '#fbbf24', `V₂ = ${st.v2m}∠${st.th2}°`);
+    const mag = Math.hypot((xTot - cx) / scale, (cy - yTot) / scale);
+    const ang = (Math.atan2(cy - yTot, xTot - cx) * 180) / Math.PI;
+    drawArrow(cx, cy, xTot, yTot, '#34d399', `Vtot = ${mag.toFixed(1)}∠${ang.toFixed(1)}°`);
+  }
+}
+
+function tick() {
+  if (!isLive) return;
+  if (currentMod === '1') {
+    state[1].wtDeg = (state[1].wtDeg + 2) % 360;
+    document.getElementById('rng_wtDeg').value = state[1].wtDeg;
+    document.getElementById('val_wtDeg').innerHTML = `${Math.round(state[1].wtDeg)}&deg;`;
+  } else if (currentMod === '3') {
+    state[3].th2 = -180 + ((state[3].th2 + 180 + 1) % 360);
+    document.getElementById('rng_th2').value = state[3].th2;
+    document.getElementById('val_th2').innerHTML = `${Math.round(state[3].th2)}&deg;`;
+  }
+  updateMetrics(); draw();
+  animId = requestAnimationFrame(tick);
+}
+
+liveBtn.addEventListener('click', () => {
+  isLive = !isLive;
+  liveBtn.textContent = isLive ? '⏸ Pause' : '▶ Live Sim';
+  liveBtn.classList.toggle('paused', isLive);
+  if (isLive) tick();
+  else cancelAnimationFrame(animId);
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMod = btn.dataset.mod;
+    buildUI();
+  });
+});
+
+window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+buildUI();
 </script>
 </body>
 </html>
